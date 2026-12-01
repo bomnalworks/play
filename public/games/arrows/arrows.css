@@ -13,15 +13,6 @@
 .ar-hearts { font-size: 1.05rem; color: #b3261e; letter-spacing: 0.06em; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .ar-hearts { color: #f0786e; } }
 
-/* 보통·전문가 고르기와 시계 (전문가, 보통 21단계부터) */
-.ar-sub { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.ar-modes { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.ar-modes button { border: 0; border-radius: 0; padding: 5px 12px; font-size: 0.82rem; background: transparent; color: var(--ink-soft); }
-.ar-modes button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand-2); font-weight: 700; }
-.ar-clock { margin-left: auto; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brand); white-space: nowrap; }
-.ar-clock.low { color: #b3261e; }
-@media (prefers-color-scheme: dark) { .ar-clock.low { color: #f0786e; } }
-
 /* 판 상자. 폭죽 캔버스(.confetti)가 위에 겹친다 */
 .ar-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
 .ar-canvas {
@@ -50,8 +41,6 @@
   .ar-bar { gap: 8px; margin-bottom: 6px; }
   .ar-bar button { padding: 7px 9px; }
   .ar-level { font-size: 1.2rem; }
-  .ar-sub { margin-bottom: 6px; }
-  .ar-modes button { padding: 4px 10px; }
 }
 /* 320px 폭 폰 - 버튼 셋과 하트가 한 줄에 들어가게 */
 @media (max-width: 360px) {

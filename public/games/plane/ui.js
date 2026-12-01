@@ -1,14 +1,19 @@
 // 봄날 종이비행기 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 최고 기록과 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js)
+// 최고 기록(모드별)과 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드만)
+// 전문가 모드는 게임 시간을 빠르게 돌린다 - 배속은 logic.js expertSpeed (250m 마다 2%)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
-import { W, H, COL, PLANE_X, PLANE, createGame, start, step, meters } from './logic.js'
+import { createShare } from '../../js/share.js'
+import { W, H, COL, PLANE_X, PLANE, createGame, start, step, meters, expertSpeed } from './logic.js'
 
-const BEST_KEY = 'bomnal-plane-best-v1'
+// 최고 기록은 모드별로 따로 (보통은 예전 키 그대로)
+const BEST_KEYS = { normal: 'bomnal-plane-best-v1', expert: 'bomnal-plane-expert-best-v1' }
+const MODE_KEY = 'bomnal-plane-mode-v1'
+const SPEEDUP_MS = 1300 // 빨라졌다는 글자가 떠 있는 시간
 const SOUND_KEY = 'bomnal-plane-sound-v1'
 const STEP = 1 / 120
 const OVER_HOLD_MS = 700 // 부딪힌 직후 누르고 있던 손 때문에 바로 새 판이 열리지 않게
@@ -42,12 +47,23 @@ const ctx = canvas.getContext('2d')
 const startBtn = $('#start')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('plane')
-let best = store.read(BEST_KEY, 0) || 0
+const share = createShare({ wrap: canvas.parentElement, game: '봄날 종이비행기', path: '/games/plane/' })
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+let best = store.read(BEST_KEYS[mode], 0) || 0
+// 방문 통계 이름 - 보통은 plane_start/plane_over, 전문가는 plane_expert_start/over
+const eventName = (name) => (mode === 'expert' ? `plane_expert_${name}` : `plane_${name}`)
+let runId = 0 // 판마다 하나씩 - 지난 판의 이니셜 창이 늦게 닫혀도 새 판에 공유 단추가 뜨지 않게
+let speedUpAt = -Infinity // 전문가: 마지막으로 빨라진 때 (판 위에 잠깐 알린다)
+let shownSpeed = 0
 
 let game = createGame()
+// 지금 배속 (보통은 1)
+const speed = () => (mode === 'expert' ? expertSpeed(meters(game)) : 1)
 let overAt = 0
 let newRecord = false
 const trail = [] // 지나온 자리 (그리기만, 판정 없음)
@@ -104,6 +120,8 @@ window.addEventListener('blur', () => pressing.clear())
 /* ---------- 한 판 ---------- */
 
 function reset() {
+  runId += 1
+  share.hide()
   statusBox.textContent = ''
   game = createGame()
   trail.length = 0
@@ -113,8 +131,12 @@ function reset() {
 }
 
 function begin() {
+  runId += 1
+  share.hide()
   start(game)
-  track('plane_start')
+  shownSpeed = speed()
+  speedUpAt = -Infinity
+  track(eventName('start'))
   Sound.play('start')
   canvas.focus({ preventScroll: true })
   say('출발! 누르고 있으면 오릅니다')
@@ -128,11 +150,28 @@ function finish() {
   newRecord = m > best
   if (newRecord) {
     best = m
-    store.write(BEST_KEY, best)
+    store.write(BEST_KEYS[mode], best)
   }
-  track('plane_over')
+  track(eventName('over'))
   Sound.play(newRecord ? 'record' : 'crash')
-  hall.offer('all', m) // 1~5등에 들면 이니셜을 받는다
+  // 카드에 넣을 화면: 부딪힌 순간의 동굴 (끝 화면 글자 없이)
+  drawScene()
+  const shot = document.createElement('canvas')
+  shot.width = canvas.width
+  shot.height = canvas.height
+  shot.getContext('2d').drawImage(canvas, 0, 0)
+  const record = {
+    mode,
+    headline: `${m}m`,
+    detail: [newRecord ? '내 최고 기록' : `최고 ${best}m`, mode === 'expert' && `속도 ×${speed().toFixed(2)}`].filter(Boolean).join(' · '),
+    shot,
+  }
+  // 명예의 전당(보통 모드만) 이니셜 창이 닫힌 뒤 '기록 공유' 단추를 띄운다
+  const run = runId
+  const offered = mode === 'normal' ? hall.offer('all', m) : Promise.resolve() // 1~5등에 들면 이니셜을 받는다
+  offered.then(() => {
+    if (run === runId && game.phase === 'over') share.show(record)
+  })
   say(newRecord ? `${m}m, 최고 기록입니다` : `${m}m 에서 부딪혔어요. 최고 ${best}m`)
 }
 
@@ -141,6 +180,36 @@ startBtn.addEventListener('click', () => {
   begin()
 })
 bindSoundButton(soundBtn, Sound)
+
+// 모드를 바꾸면 하던 판은 접고 시작 화면으로
+function setMode(next) {
+  if (next === mode) return
+  mode = next
+  store.write(MODE_KEY, mode)
+  best = store.read(BEST_KEYS[mode], 0) || 0
+  pressing.clear()
+  reset()
+  showMode()
+  lastStill = ''
+  say(mode === 'expert' ? '전문가 모드. 250m 마다 2%씩 빨라집니다' : '보통 모드')
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
+
+// 전문가 모드면 판 위에 지금 빠르기를 적는다
+let shownClock = ''
+function showMode() {
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  clockBox.hidden = mode !== 'expert'
+  showSpeed()
+}
+// 지금 배속 글자 - 매 프레임 불리니 글자가 그대로면 DOM 을 건드리지 않는다
+function showSpeed() {
+  const text = mode === 'expert' ? `속도 ×${speed().toFixed(2)}` : ''
+  if (text === shownClock) return
+  shownClock = text
+  clockBox.textContent = text
+}
 
 function say(text = '') {
   startBtn.textContent = game.phase === 'ready' ? '시작' : '다시'
@@ -283,12 +352,31 @@ function drawCenter(lines) {
   })
 }
 
-function draw() {
+// 동굴·비행기·점수판 (가운데 글자 없이 - 공유 카드도 이것만 쓴다)
+function drawScene() {
   ctx.fillStyle = COLORS.sky
   ctx.fillRect(0, 0, W, H)
   drawCave()
   drawPlane()
   drawHud()
+}
+
+// 전문가: 빨라진 순간 점수판 아래에 잠깐 "빨라져요 ×1.12"
+function drawSpeedUp() {
+  const p = (performance.now() - speedUpAt) / SPEEDUP_MS
+  if (p < 0 || p >= 1) return
+  ctx.globalAlpha = p < 0.15 ? p / 0.15 : p > 0.7 ? (1 - p) / 0.3 : 1
+  ctx.font = `700 16px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  ctx.fillStyle = '#e0b35a'
+  ctx.fillText(`빨라져요 ×${shownSpeed.toFixed(2)}`, W / 2, 40)
+  ctx.globalAlpha = 1
+}
+
+function draw() {
+  drawScene()
+  if (game.phase === 'playing') drawSpeedUp()
   if (game.phase === 'ready') {
     drawCenter([['봄날 종이비행기', 22, COLORS.hud], ['누르고 있으면 올라요', 14, COLORS.hudSoft], ['눌러서 시작', 14, COLORS.hudSoft]])
   } else if (game.phase === 'over') {
@@ -308,7 +396,9 @@ let last = 0
 let lastTrail = 0
 function frame(ts) {
   if (!last) last = ts
-  acc += Math.min((ts - last) / 1000, 0.1) // 탭을 다시 열었을 때 한꺼번에 계산하지 않게 자른다
+  // 탭을 다시 열었을 때 한꺼번에 계산하지 않게 자른다. 전문가는 배속을 곱한다 -
+  // 한 걸음(STEP) 크기는 그대로고 걸음 수만 늘어서 벽·종유석을 뚫고 지나가지 않는다
+  acc += Math.min((ts - last) / 1000, 0.1) * speed()
   last = ts
   while (acc >= STEP) {
     const was = game.phase
@@ -316,6 +406,11 @@ function frame(ts) {
     if (was === 'playing' && game.phase === 'over') finish()
     acc -= STEP
   }
+  if (mode === 'expert' && game.phase === 'playing' && speed() > shownSpeed) {
+    shownSpeed = speed()
+    speedUpAt = performance.now()
+  }
+  showSpeed()
   if (game.phase === 'playing' && game.dist - lastTrail > COL) {
     lastTrail = game.dist
     trail.push({ d: game.dist, y: game.y })
@@ -335,6 +430,7 @@ document.addEventListener('visibilitychange', () => {
 
 resize()
 window.addEventListener('resize', resize)
+showMode()
 say()
 requestAnimationFrame(frame)
 hall.show('all')

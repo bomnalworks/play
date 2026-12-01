@@ -1,36 +1,44 @@
 // 봄날 스도쿠 - 화면·입력 (규칙과 문제 만들기는 logic.js)
 //
 // 기록과 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js)
+// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드만)
+// 전문가 모드: 레벨마다 제한 시간(logic.js expertLimitMs). '눌러서 시작'부터 재고, 시간이 다 되면 같은 레벨 새 문제.
 import { track, store } from '../../js/browser.js'
-import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
+import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sound.js'
 import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
+import { createShare } from '../../js/share.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
 import {
   MAX_LEVEL, clampLevel, generateAsync, createBoard, isFixed, legalMask, openMask, has,
   place, erase, toggleMark, undo, isFull, checkDone, wrongCells, stuckCells,
-  canErase, canUndo, pressableMask,
+  canErase, canUndo, pressableMask, expertLimitMs,
   ROW_OF, COL_OF, BOX_OF,
 } from './logic.js'
 
-const BEST_KEY = 'bomnal-sudoku-best-v1'
+const BEST_KEY = 'bomnal-sudoku-best-v1' // 보통 모드 레벨별 최고 기록 (예전부터 쓰던 키 그대로)
 const PREF_KEY = 'bomnal-sudoku-pref-v1'
 const SOUND_KEY = 'bomnal-sudoku-sound-v1'
+const MODE_KEY = 'bomnal-sudoku-mode-v1'
+const EXPERT_KEY = 'bomnal-sudoku-expert-v1' // 전문가 모드 { level, clears: { 레벨: 푼 수 }, best: { 레벨: ms } }
 const CELEBRATE_MS = 2600 // 폭죽이 터지는 동안
-const NEXT_AFTER_MS = 3200 // 그 뒤 새 문제로 넘어간다
+const NEXT_AFTER_MS = 5000 // 그 뒤 새 문제로 넘어간다 ('기록 공유'를 누를 틈을 둔다. 누르면 넘어가지 않는다)
+const LOW_MS = 60000 // 남은 시간이 이보다 적으면 시계가 빨개진다
 
 const TUNES = {
   place: [[880, 0.05, 0]],
   mark: [[520, 0.05, 0]],
   erase: [[420, 0.05, 0]],
+  go: GO,
+  over: TIME_UP,
   // 빵빠레
   fanfare: FANFARE,
 }
 
 const $ = (sel) => document.querySelector(sel)
 const boardBox = $('#board')
+const wrapBox = boardBox.parentElement
 const numpad = $('#numpad')
 const levelBox = $('#levels')
 const timerBox = $('#timer')
@@ -44,14 +52,30 @@ const undoBtn = $('#undo')
 const candBtn = $('#cands')
 const soundBtn = $('#sound')
 const confetti = $('#confetti')
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+const clockBox = $('#clock')
+const coverBox = $('#cover')
+const coverGo = $('#cover-go')
+const hallHere = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('sudoku')
+const share = createShare({ wrap: wrapBox, game: '봄날 스도쿠', path: '/games/sudoku/', onOpen: () => holdForShare() })
 
 // 다음에 와도 그대로이길 바라는 설정은 pref, 이번 판에만 쓰는 것은 view
 const pref = { level: 3, candidates: true, ...store.read(PREF_KEY, {}) }
 pref.level = clampLevel(pref.level)
 const bests = store.read(BEST_KEY, {})
+const expert = { level: 3, clears: {}, best: {}, ...store.read(EXPERT_KEY, {}) }
+expert.level = clampLevel(expert.level)
+// 망가진 저장값(null 등)은 빈 기록으로
+for (const k of ['clears', 'best']) if (!expert[k] || typeof expert[k] !== 'object') expert[k] = {}
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+const isExpert = () => mode === 'expert'
+// 지금 모드의 레벨 - 보통·전문가는 레벨을 따로 기억한다
+const level = () => (isExpert() ? expert.level : pref.level)
+// 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (sudoku_start / sudoku_expert_start …)
+const logEvent = (name) => track(isExpert() ? `sudoku_expert_${name}` : `sudoku_${name}`)
 
 const view = {
   board: null,
@@ -61,6 +85,10 @@ const view = {
   busy: false,
   paused: false,
   nextPuzzle: 0, // 다 푼 뒤 새 문제로 넘어가려고 걸어 둔 예약
+  holdNext: false, // '기록 공유'를 눌렀다 - 자동으로 넘어가지 않는다
+  started: true, // 전문가 모드에서 '눌러서 시작'을 눌렀는지 (보통 모드는 늘 true)
+  over: false, // 전문가 모드에서 시간이 다 됐다
+  limit: 0, // 전문가 모드 제한 시간 (ms)
 }
 
 /* ---------- 칸·숫자판 만들기 (한 번만) ---------- */
@@ -126,44 +154,117 @@ for (let lv = 1; lv <= MAX_LEVEL; lv++) {
 
 /* ---------- 문제 내기 ---------- */
 
-async function newPuzzle(level) {
+// go: 전문가 모드에서 '눌러서 다시'로 온 것 - 문제가 나오면 '눌러서 시작' 없이 바로 시계를 돌린다
+async function newPuzzle(lv, { go = false } = {}) {
   if (view.busy) return
   clearTimeout(view.nextPuzzle) // 자동으로 넘어가려던 예약이 있으면 거둔다
   view.busy = true
-  pref.level = clampLevel(level)
+  if (isExpert()) {
+    expert.level = clampLevel(lv)
+    store.write(EXPERT_KEY, expert)
+  } else {
+    pref.level = clampLevel(lv)
+    store.write(PREF_KEY, pref)
+  }
   view.selected = -1
   view.paused = false
   view.timer = createTimer()
-  store.write(PREF_KEY, pref)
+  view.holdNext = false
+  view.over = false
+  view.started = !isExpert()
+  view.limit = isExpert() ? expertLimitMs(level(), expert.clears[level()] ?? 0) : 0
+  share.hide()
+  coverBox.hidden = true
 
-  note(`${pref.level}레벨 문제를 만드는 중…`)
-  hall.show(pref.level)
+  note(`${level()}레벨 문제를 만드는 중…`)
+  if (!isExpert()) hall.show(level())
   lockButtons(true)
 
-  const made = await generateAsync(pref.level)
+  const made = await generateAsync(level())
   view.board = createBoard(made)
 
   lockButtons(false)
   view.busy = false
-  track('sudoku_start')
-  note(hintLine())
+  if (!isExpert()) logEvent('start')
+  if (isExpert() && go) begin()
+  else if (isExpert()) showCover('start')
+  else note(hintLine())
   render()
 }
 
 function lockButtons(locked) {
   for (const btn of levelButtons) btn.disabled = locked
   newBtn.disabled = locked
+  for (const btn of Object.values(modeBtns)) btn.disabled = locked
 }
 
 const hintLine = () => {
-  const best = bests[pref.level]
-  return best ? `${pref.level}레벨 최고 기록 ${formatTime(best)}` : `${pref.level}레벨 - 첫 기록을 남겨 보세요`
+  if (isExpert()) {
+    const best = expert.best[level()]
+    return `전문가 ${level()}레벨 · ${formatTime(view.limit)} 안에${best ? ` · 최고 ${formatTime(best)}` : ''}`
+  }
+  const best = bests[level()]
+  return best ? `${level()}레벨 최고 기록 ${formatTime(best)}` : `${level()}레벨 - 첫 기록을 남겨 보세요`
 }
+
+/* ---------- 전문가 모드: 눌러서 시작 · 시간 끝 ---------- */
+
+// 판을 가리는 덮개. kind 'start' 눌러서 시작 · 'over' 시간이 다 됐다
+function showCover(kind) {
+  coverBox.dataset.kind = kind
+  if (kind === 'start') {
+    $('#cover-title').textContent = `전문가 ${level()}레벨`
+    $('#cover-sub').textContent = `${formatTime(view.limit)} 안에 풀기`
+    coverGo.textContent = '눌러서 시작'
+    note(`전문가 ${level()}레벨 - 누르면 시계가 돕니다`)
+  } else {
+    $('#cover-title').textContent = '시간이 다 됐어요'
+    $('#cover-sub').textContent = `${level()}레벨 새 문제로 다시 합니다`
+    coverGo.textContent = '눌러서 다시'
+  }
+  coverBox.hidden = false
+  coverGo.focus({ preventScroll: true })
+  render()
+}
+
+function coverAction() {
+  if (coverBox.hidden || view.busy) return
+  if (coverBox.dataset.kind === 'start') begin()
+  else newPuzzle(level(), { go: true })
+}
+
+function begin() {
+  coverBox.hidden = true
+  view.started = true
+  startTimer(view.timer, Date.now())
+  logEvent('start')
+  Sound.play('go')
+  note(hintLine())
+  // 문제를 만드는 사이 다른 탭으로 갔으면 시계를 켠 채 바로 멈춘다 (가린 탭에서 시간이 흐르지 않게)
+  if (document.hidden) togglePause()
+  render()
+}
+
+function expire() {
+  view.over = true
+  view.selected = -1
+  pauseTimer(view.timer, Date.now())
+  logEvent('over')
+  Sound.play('over')
+  note(`시간이 다 됐어요. 누르면 ${level()}레벨 새 문제로 다시 합니다`)
+  showCover('over')
+}
+
+// 남은 시간 (ms). 전문가 모드가 아니면 0
+const timeLeft = () => (isExpert() ? Math.max(0, view.limit - timerMs(view.timer, Date.now())) : 0)
 
 /* ---------- 고르기·넣기 ---------- */
 
+// 지금 판을 만질 수 있나 (전문가 모드 시작 전·시간 끝에는 못 만진다)
+const playable = () => view.board && !view.paused && view.started && !view.over
+
 function select(i) {
-  if (!view.board || view.paused) return
+  if (!playable()) return
   view.selected = view.selected === i ? -1 : i
   render()
 }
@@ -171,7 +272,7 @@ function select(i) {
 function useDigit(d) {
   const board = view.board
   const i = view.selected
-  if (!board || view.paused || !has(pressableMask(board, i, view.markMode), d)) return
+  if (!playable() || !has(pressableMask(board, i, view.markMode), d)) return
 
   const ok = view.markMode ? toggleMark(board, i, d) : place(board, i, d)
   if (!ok) return // 못 넣는 수였다면 시계도 건드리지 않는다
@@ -182,7 +283,7 @@ function useDigit(d) {
 }
 
 function eraseCell() {
-  if (!view.board || view.paused) return
+  if (!playable()) return
   if (!erase(view.board, view.selected)) return
   Sound.play('erase')
   render()
@@ -194,30 +295,93 @@ function finishCheck() {
   if (checkDone(board)) {
     pauseTimer(view.timer, Date.now())
     const ms = timerMs(view.timer, Date.now())
-    const best = bests[pref.level]
-    const record = !best || ms < best
-    if (record) {
-      bests[pref.level] = ms
-      store.write(BEST_KEY, bests)
+    const lv = level()
+    let detail
+    if (isExpert()) {
+      const left = timeLeft()
+      expert.clears[lv] = (expert.clears[lv] ?? 0) + 1
+      const best = expert.best[lv]
+      const record = !best || ms < best
+      if (record) expert.best[lv] = ms
+      store.write(EXPERT_KEY, expert)
+      detail = `${formatTime(left)} 남기고${record ? ' · 최고 기록' : ''}`
+      note(`완성! ${formatTime(ms)} · ${formatTime(left)} 남기고${record ? ' - 최고 기록이에요' : ''} · 다음은 ${formatTime(expertLimitMs(lv, expert.clears[lv]))} 안에`)
+    } else {
+      const best = bests[lv]
+      const record = !best || ms < best
+      if (record) {
+        bests[lv] = ms
+        store.write(BEST_KEY, bests)
+      }
+      detail = record ? '최고 기록' : `최고 기록 ${formatTime(best)}`
+      note(`완성! ${formatTime(ms)}${record ? ' - 최고 기록이에요' : ` · 최고 ${formatTime(best)}`} · 곧 새 문제로 넘어갑니다`)
     }
-    note(`완성! ${formatTime(ms)}${record ? ' - 최고 기록이에요' : ` · 최고 ${formatTime(best)}`} · 곧 새 문제로 넘어갑니다`)
-    track('sudoku_clear')
+    logEvent('clear')
     Sound.play('fanfare')
     celebrate(confetti, { duration: CELEBRATE_MS })
-    // 1~5등에 들면 이니셜을 받고, 창을 닫은 뒤에 새 문제로 넘어간다 (그사이 다른 문제를 골랐으면 넘기지 않는다)
-    hall.offer(pref.level, ms).then(() => {
-      if (view.board === board) view.nextPuzzle = setTimeout(() => newPuzzle(pref.level), NEXT_AFTER_MS)
+    share.show({ mode, headline: `${lv}레벨 ${formatTime(ms)}`, detail, shot: () => gridShot(board) })
+    // 1~5등에 들면 이니셜을 받고(보통 모드만), 창을 닫은 뒤에 새 문제로 넘어간다
+    // (그사이 다른 문제를 골랐거나 '기록 공유'를 눌렀으면 넘기지 않는다)
+    const offered = isExpert() ? Promise.resolve() : hall.offer(lv, ms)
+    offered.then(() => {
+      if (view.board === board && !view.holdNext) view.nextPuzzle = setTimeout(() => newPuzzle(level()), NEXT_AFTER_MS)
     })
   } else {
     note('다 채웠지만 틀린 칸이 있어요. 빨간 칸을 다시 보세요.')
   }
 }
 
+// '기록 공유'를 누르면 자동으로 새 문제로 넘어가지 않는다 (공유하는 사이 판이 바뀌지 않게)
+function holdForShare() {
+  view.holdNext = true
+  clearTimeout(view.nextPuzzle)
+  note('공유를 마치면 새 문제를 누르세요')
+}
+
+// 공유 카드에 넣을 다 푼 판 - 주어진 숫자는 진하게, 내가 넣은 숫자는 초록으로 (늘 밝은 색)
+function gridShot(board) {
+  const S = 60
+  const pad = 6
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = S * 9 + pad * 2
+  const ctx = cv.getContext('2d')
+  ctx.fillStyle = '#fffdf8'
+  ctx.fillRect(0, 0, cv.width, cv.height)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  for (let i = 0; i < 81; i++) {
+    const x = pad + COL_OF[i] * S
+    const y = pad + ROW_OF[i] * S
+    const fixed = isFixed(board, i)
+    if (fixed) {
+      ctx.fillStyle = '#f0e9dc'
+      ctx.fillRect(x, y, S, S)
+    }
+    ctx.fillStyle = fixed ? '#3a322c' : '#5e6d52'
+    ctx.font = `${fixed ? 800 : 600} 32px Pretendard, "Malgun Gothic", sans-serif`
+    ctx.fillText(String(board.grid[i] || ''), x + S / 2, y + S / 2 + 2)
+  }
+  for (let k = 0; k <= 9; k++) {
+    const thick = k % 3 === 0
+    ctx.strokeStyle = thick ? '#6b5f55' : '#e4dacb'
+    ctx.lineWidth = thick ? 3 : 1
+    ctx.beginPath()
+    ctx.moveTo(pad + k * S, pad)
+    ctx.lineTo(pad + k * S, pad + S * 9)
+    ctx.moveTo(pad, pad + k * S)
+    ctx.lineTo(pad + S * 9, pad + k * S)
+    ctx.stroke()
+  }
+  return cv
+}
+
 /* ---------- 그리기 ---------- */
 
 function render() {
   const board = view.board
-  boardBox.classList.toggle('paused', view.paused)
+  // 멈춤·전문가 시작 전·시간 끝에는 판을 가린다 (덮개 뒤에서 미리 풀어 두지 못하게)
+  boardBox.classList.toggle('paused', view.paused || (isExpert() && !view.started) || view.over)
+  showMode()
   if (!board) return
 
   const sel = view.selected
@@ -257,7 +421,7 @@ function render() {
   }
 
   // 무엇을 누를 수 있는지는 규칙 쪽(logic.js)이 정한다
-  const open = pressableMask(board, sel, view.markMode)
+  const open = playable() ? pressableMask(board, sel, view.markMode) : 0
   const legal = sel < 0 ? 0 : legalMask(board, sel)
   for (let d = 1; d <= 9; d++) {
     const key = padKeys[d - 1]
@@ -270,30 +434,58 @@ function render() {
 
   const left = board.grid.reduce((n, v) => (v ? n : n + 1), 0)
   leftBox.textContent = board.done ? '완성' : `빈칸 ${left}`
-  for (let lv = 1; lv <= MAX_LEVEL; lv++) levelButtons[lv - 1].classList.toggle('on', lv === pref.level)
+  for (let lv = 1; lv <= MAX_LEVEL; lv++) levelButtons[lv - 1].classList.toggle('on', lv === level())
   markBtn.classList.toggle('on', view.markMode)
   markBtn.setAttribute('aria-pressed', String(view.markMode))
   candBtn.classList.toggle('on', pref.candidates)
   candBtn.setAttribute('aria-pressed', String(pref.candidates))
-  undoBtn.disabled = !canUndo(board)
-  eraseBtn.disabled = !canErase(board, sel)
+  undoBtn.disabled = !playable() || !canUndo(board)
+  eraseBtn.disabled = !playable() || !canErase(board, sel)
   pauseBtn.textContent = view.paused ? '이어서 하기' : '잠깐 멈춤'
-  pauseBtn.disabled = !isRunning(view.timer) && !view.paused
+  pauseBtn.disabled = (!isRunning(view.timer) && !view.paused) || view.over
 }
 
 const note = (text) => {
   noteBox.textContent = text
 }
 
+/* ---------- 모드 ---------- */
+
+function showMode() {
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  clockBox.hidden = !isExpert()
+  hallHere.hidden = isExpert() // 명예의 전당은 보통 모드 기록만
+}
+
+function setMode(next) {
+  if (next === mode || view.busy) return
+  mode = next
+  store.write(MODE_KEY, mode)
+  newPuzzle(level())
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
+
 /* ---------- 타이머 ---------- */
 
+let shownClock = ''
 setInterval(() => {
   const shown = formatTime(timerMs(view.timer, Date.now()))
   if (timerBox.textContent !== shown) timerBox.textContent = shown // 4번 중 3번은 같은 글자다
+  if (!isExpert()) return
+  // 전문가 모드: 남은 시간을 세고, 다 되면 끝
+  if (view.started && !view.over && view.board && !view.board.done && timeLeft() <= 0) expire()
+  const left = view.limit ? timeLeft() : 0
+  const text = `⏱ ${formatTime(view.started ? left + 999 : view.limit)}` // 남은 초는 올려서 (0:00 이 되면 끝)
+  if (text !== shownClock) {
+    shownClock = text
+    clockBox.textContent = text
+  }
+  clockBox.classList.toggle('low', view.started && !view.over && !view.board?.done && left < LOW_MS)
 }, 250)
 
 function togglePause() {
-  if (!view.board) return
+  if (!view.board || view.over) return
   if (view.paused) {
     view.paused = false
     startTimer(view.timer, Date.now())
@@ -315,10 +507,10 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- 버튼 ---------- */
 
 pauseBtn.addEventListener('click', togglePause)
-newBtn.addEventListener('click', () => newPuzzle(pref.level))
+newBtn.addEventListener('click', () => newPuzzle(level()))
 eraseBtn.addEventListener('click', eraseCell)
 undoBtn.addEventListener('click', () => {
-  if (view.board && canUndo(view.board) && undo(view.board)) render()
+  if (playable() && canUndo(view.board) && undo(view.board)) render()
 })
 markBtn.addEventListener('click', () => {
   view.markMode = !view.markMode
@@ -326,6 +518,7 @@ markBtn.addEventListener('click', () => {
   render()
 })
 bindSoundButton(soundBtn, Sound)
+coverBox.addEventListener('click', coverAction)
 
 candBtn.addEventListener('click', () => {
   pref.candidates = !pref.candidates
@@ -340,14 +533,20 @@ const MOVES = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }
 window.addEventListener('keydown', (e) => {
   if (!view.board) return
   if (e.ctrlKey && e.code === 'KeyZ') {
-    if (canUndo(view.board) && undo(view.board)) render()
+    if (playable() && canUndo(view.board) && undo(view.board)) render()
     return
   }
   if (e.ctrlKey || e.altKey || e.metaKey) return
+  // 덮개가 떠 있으면 엔터·스페이스로 시작/다시 (덮개 단추에 초점이 있으면 단추가 받는다)
+  if (!coverBox.hidden && (e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button')) {
+    e.preventDefault()
+    coverAction()
+    return
+  }
 
   if (e.code in MOVES) {
     e.preventDefault()
-    if (view.paused) return
+    if (!playable()) return
     if (view.selected < 0) {
       view.selected = e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? 80 : 0
       render()
@@ -381,6 +580,6 @@ window.addEventListener('keydown', (e) => {
 
 /* ---------- 시작 ---------- */
 
-newPuzzle(pref.level)
+newPuzzle(level())
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
 mountAd()

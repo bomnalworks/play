@@ -10,6 +10,12 @@ export const other = (mark) => 3 - mark
 export const LEVELS = ['easy', 'normal', 'hard']
 export const LEVEL_NAME = { easy: '초급', normal: '중급', hard: '고급' }
 
+// 전문가 모드: 사람이 한 수를 둘 시간(초). 전문가로 연승할수록 EXPERT_DROP 만큼씩 줄고 EXPERT_MIN_SECONDS 에서 멈춘다.
+// 4초에서 시작해 10연승이면 3.3초, 49연승쯤 바닥 1.5초. 지면 연승이 끊겨 다시 4초. 시간 안에 못 두면 그 판은 진다
+export const EXPERT_START_SECONDS = 4
+export const EXPERT_MIN_SECONDS = 1.5
+export const EXPERT_DROP = 0.02
+
 const LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -18,6 +24,20 @@ const LINES = [
 
 export const emptyBoard = () => new Array(9).fill(EMPTY)
 export const openCells = (board) => board.flatMap((v, i) => (v === EMPTY ? [i] : []))
+
+/** 전문가 모드에서 한 수에 주는 시간(초). streak 는 지금 그 난이도의 전문가 연승 수 */
+export const moveSeconds = (streak = 0) =>
+  Math.max(EXPERT_MIN_SECONDS, EXPERT_START_SECONDS * (1 - EXPERT_DROP) ** Math.max(0, Math.floor(streak) || 0))
+
+/** 시간이 다 돼 loser 가 진다. 이미 끝난 판이면 false */
+export function timeOut(game, loser) {
+  if (game.over) return false
+  game.over = true
+  game.result = other(loser)
+  game.line = null
+  game.timeUp = true
+  return true
+}
 
 /** 세 줄을 이룬 쪽과 그 줄. 없으면 null. */
 export function winLine(board) {

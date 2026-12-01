@@ -58,6 +58,14 @@ const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
 const randInt = (n) => Math.floor(Math.random() * n)
 const pickOne = (arr) => arr[randInt(arr.length)]
 
+// 전문가 모드: 게임 시간 전체를 빠르게 돌린다 (적·너구리 걸음·중력·배고픔이 같은 비율로 빨라진다).
+// 판 모양은 그대로라 뛰어넘을 수 없는 구멍이 생기지 않는다. 1단계 ×1.1, 단계마다 ×1.02, ×2 에서 멈춘다 (32단계부터)
+export const EXPERT_START = 1.1
+export const EXPERT_STEP = 0.02
+export const EXPERT_MAX = 2
+/** 전문가 모드에서 이 단계의 배속 */
+export const expertSpeed = (stage) => Math.min(EXPERT_MAX, EXPERT_START * (1 + EXPERT_STEP) ** (Math.max(1, Math.floor(stage)) - 1))
+
 // 배가 다 고파지기까지 걸리는 시간. 단계가 오를수록 짧다.
 export const hungerSeconds = (stage) => Math.max(42, 78 - stage * 5)
 const FRUIT_FEED = 0.045 // 과일 하나를 먹으면 이만큼 배가 찬다

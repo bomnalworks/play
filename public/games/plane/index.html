@@ -33,6 +33,7 @@
 <link rel="modulepreload" href="/js/scores-rules.js" />
 <link rel="modulepreload" href="/games/memory/logic.js" />
 <link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/js/share.js" />
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -52,9 +53,19 @@
   <p class="lead intro"><strong>누르고 있으면 오르고, 떼면 내려갑니다.</strong> 동굴 벽과 종유석에 닿지 않고 멀리 날아 보세요.</p>
 
   <div class="plane play">
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
     <div class="fit">
-      <canvas id="board" class="pl-sky fit-board" width="360" height="480" tabindex="0"
-        aria-label="봄날 종이비행기 게임 화면. 누르고 있으면 오르고 떼면 내려갑니다."></canvas>
+      <!-- 게임 화면 상자. 판이 끝나면 '기록 공유' 단추가 이 안에 뜬다 (/js/share.js) -->
+      <div class="pl-wrap fit-board">
+        <canvas id="board" class="pl-sky" width="360" height="480" tabindex="0"
+          aria-label="봄날 종이비행기 게임 화면. 누르고 있으면 오르고 떼면 내려갑니다."></canvas>
+      </div>
     </div>
     <p id="status" class="sr" role="status" aria-live="polite"></p>
     <div class="pl-bar">
@@ -76,6 +87,7 @@
       <dt>동굴</dt><dd>위아래 벽과 종유석에 닿으면 끝입니다. <strong>멀리 갈수록 동굴이 좁아지고 빨라집니다.</strong> 1~2분에 한 번쯤 비행기 세 대 길이만 남는 좁은 굴이 나옵니다.</dd>
       <dt>요령</dt><dd>꾹 누르고 있기보다 톡톡 끊어 누르면 높이를 맞추기 쉽습니다. 종유석은 미리 보고 틈이 넓은 쪽으로 옮겨 두세요. 위아래 종유석 사이로 빠져나갈 때도 있습니다.</dd>
       <dt>기록</dt><dd>날아간 거리(m)가 점수입니다. 최고 기록이 이 브라우저에 남습니다.</dd>
+      <dt>전문가 모드</dt><dd>판 위 '전문가'를 고르면 <strong>모든 게 빨라집니다</strong> - 동굴이 흐르는 빠르기도, 비행기가 오르내리는 빠르기도. 출발부터 1.1배, <strong>250m 마다 2%씩 더 빨라져</strong> 2배까지. 굴 모양은 같아서 지나갈 수 없는 굴은 없습니다. 지금 빠르기는 판 위 '속도 ×1.10'에 나옵니다. 최고 기록은 보통과 따로 남고, 명예의 전당은 보통 모드 기록만 받습니다.</dd>
       <dt>자판</dt><dd>스페이스·↑·W 날기 · M 소리</dd>
     </dl>
   </section>
@@ -84,7 +96,8 @@
     <h2 id="notes-title">알려 드립니다</h2>
     <ul>
       <li>동굴은 판마다 <strong>이 브라우저에서 새로 만듭니다.</strong> 매번 길이 다릅니다.</li>
-      <li>최고 기록은 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다.</li>
+      <li>최고 기록(보통·전문가 따로)과 모드·소리 설정은 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>(보통 모드)에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다.</li>
+      <li>부딪히면 '기록 공유'로 거리 이미지를 만들어 인스타그램·틱톡·스레드 등에 올릴 수 있습니다. 이미지는 이 브라우저에서 만들고, 봄날웍스 서버로 보내지 않습니다.</li>
       <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·끝났다는 사실만 집계하며 <strong>기록이나 조작은 보내지 않습니다.</strong></li>
     </ul>
   </section>

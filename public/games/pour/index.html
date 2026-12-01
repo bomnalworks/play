@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>봄날 물감 퍼즐 - 봄날 운세 오락실</title>
+<meta name="description" content="섞인 물감을 시험관끼리 옮겨 담아 한 관에 한 색씩 모으는 퍼즐. 맨 위 색이 같은 관이나 빈 관에만 부을 수 있습니다. 단계마다 색이 늘어납니다." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/games/pour/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="봄날 운세 오락실" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="봄날 물감 퍼즐 - 봄날 운세 오락실" />
+<meta property="og:description" content="섞인 물감을 옮겨 담아 한 관에 한 색씩. 같은 색 위나 빈 관에만 부을 수 있어요." />
+<meta property="og:url" content="https://play.bomnalworks.com/games/pour/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="pour.css" />
+<!-- 방문 통계(Google 애널리틱스). 단계나 조작은 보내지 않고, 시작·통과했다는 사실만 남긴다. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="ui.js" />
+<link rel="modulepreload" href="logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>봄날 운세 오락실 <span class="brand-sub">봄날웍스 · 놀이</span></p>
+    <nav class="nav" aria-label="메뉴">
+      <a href="/" class="on" aria-current="page">추억의 게임</a>
+      <a href="/tojeong/">2027 토정비결</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>봄날 물감 퍼즐</h1>
+  <p class="lead intro">관을 <strong>하나 누르고 다른 관을 누르면</strong> 맨 위 물감이 옮겨 갑니다. 같은 색 위나 빈 관에만 부을 수 있어요. 모든 관을 한 색씩 채우면 통과.</p>
+
+  <div class="pour play">
+    <div class="po-bar">
+      <span class="po-level" id="level">1단계</span>
+      <span class="po-moves" id="moves">0번</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">다시</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">소리 켜짐</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="po-wrap fit-board">
+        <canvas id="board" class="po-canvas" width="360" height="468" tabindex="0"
+          aria-label="봄날 물감 퍼즐 게임 화면. 관을 하나 누르고 부을 관을 누릅니다. 자판으로는 방향키로 관 고르기, 엔터로 집기·붓기, Z 되돌리기, H 힌트."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <!-- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻는다 (2단계 이상까지 갔던 사람만) -->
+        <div class="po-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="po-ask-title" id="ask-title">지난번 2단계까지 했어요</p>
+          <p class="po-ask-best" id="ask-best"></p>
+          <div class="po-ask-btns">
+            <button type="button" class="primary" id="ask-continue">이어서</button>
+            <button type="button" class="plain" id="ask-restart">1단계부터 다시</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="undo">되돌리기 5</button>
+      <button type="button" class="plain" id="add">관 더하기 1</button>
+      <button type="button" class="plain" id="hint">힌트 2</button>
+      <button type="button" class="plain" id="marks" aria-pressed="false">무늬</button>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- 광고 자리. 페이지를 열면 바로 쿠팡 광고가 들어온다 (/js/ad.js) -->
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">놀이 방법</h2>
+    <dl>
+      <dt>붓기</dt><dd>관을 <strong>하나 누르면 살짝 들리고</strong>, 다른 관을 누르면 맨 위 물감이 그쪽으로 옮겨 갑니다. 같은 색이 위에 여러 칸 이어져 있으면 들어갈 만큼 한꺼번에 갑니다. 들린 관을 한 번 더 누르면 내려놓습니다.</dd>
+      <dt>부을 수 있는 곳</dt><dd><strong>빈 관</strong>이나 <strong>맨 위가 같은 색인 관</strong>에만 부을 수 있습니다. 관 하나에는 네 칸까지 들어갑니다.</dd>
+      <dt>통과</dt><dd>모든 관이 <strong>한 색으로 꽉 차거나 비면</strong> 다음 단계로. 색 3가지에서 시작해 단계가 오를수록 늘어 17단계부터 12가지입니다. 같은 단계는 누구에게나 같은 판이고, 모두 풀리는 판인지 확인한 뒤 냅니다.</dd>
+      <dt>가린 판</dt><dd>20단계부터 짝수 단계, 40단계부터는 모든 단계에서 <strong>맨 위 칸만 보입니다.</strong> 위 칸을 부어 내면 그 아래 색이 드러납니다.</dd>
+      <dt>도움</dt><dd>단계마다 <strong>되돌리기 5번 · 빈 관 하나 더 · 힌트 2번</strong>. 30단계부터 되돌리기 3번 · 힌트 1번, 50단계부터 관 더하기 없음, 60단계부터 되돌리기 1번, 70단계부터 힌트 없음. 45·70단계부터는 판을 여러 번 만들어 그중 가장 엉킨 판을 냅니다. 힌트는 지금 판에서 끝까지 풀리는 길의 다음 한 수를 알려 줍니다. 이미 막힌 판이면 되돌리라고 알려 주고 힌트는 줄지 않습니다.</dd>
+      <dt>전문가 모드</dt><dd>같은 판을 <strong>시간 안에</strong> 풉니다. 1단계 36초(색 하나에 12초)에서 시작해 단계마다 2%씩 줄고, 가린 판은 시간을 조금 더 줍니다. 관 하나를 처음 다 채우면 몇 초 더 받습니다. '눌러서 시작'부터 재고, 다른 탭을 보는 동안은 멈춥니다. 시간이 다 되면 그 단계를 처음부터. 보통·전문가 단계는 따로 이어 가며, 전문가는 하던 판을 저장하지 않습니다.</dd>
+      <dt>무늬</dt><dd>색이 헷갈리면 '무늬'를 켜세요. 색마다 다른 모양이 물감 위에 찍힙니다.</dd>
+      <dt>요령</dt><dd>빈 관은 아껴 두세요. 같은 색을 한 관에 모아 가며, 빈 관에는 꼭 필요할 때만 붓습니다. 막힌 것 같으면 되돌리기로 몇 수 물러나 다른 길을 찾아보세요.</dd>
+      <dt>자판</dt><dd>방향키 관 고르기 · 엔터(스페이스) 집기·붓기 · Esc 내려놓기 · Z 되돌리기 · H 힌트 · M 소리</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">알려 드립니다</h2>
+    <ul>
+      <li>판은 단계 번호로 <strong>이 브라우저에서 만듭니다.</strong> 판을 받아 오지 않습니다.</li>
+      <li>지금 단계·하던 판·최고 기록·모드·무늬 설정은 <strong>이 브라우저에만</strong> 남습니다(보통·전문가 따로). 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>
+      <li>단계를 통과하고 '기록 공유'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>
+      <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·통과했다는 사실만 집계하며 <strong>단계나 조작은 보내지 않습니다.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>봄날 운세 오락실 · <a href="https://bomnalworks.com" rel="noopener">봄날웍스</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a></p>
+    <p class="small">봄날의곰 (Bomnal Works) · 사업자등록번호 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>

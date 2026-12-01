@@ -6,6 +6,7 @@ import {
   countSolutions, hasUniqueSolution, fullSolution, rate, generate,
   createBoard, legalMask, openMask, maskToDigits, has, place, erase, toggleMark, undo,
   isFull, checkDone, wrongCells, stuckCells, canErase, canUndo, pressableMask,
+  expertLimitMs, EXPERT_FLOOR,
 } from '../public/games/sudoku/logic.js'
 import {
   createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime,
@@ -253,4 +254,15 @@ test('기법 판정: 단순한 판은 싱글만으로, 어려운 판은 기본 �
 
   const empty = new Int8Array(81)
   assert.equal(rate(empty).hardest, TECH.BEYOND) // 빈 판은 답이 여러 개라 논리로 못 푼다
+})
+
+test('전문가 시간: 1레벨 5분 · 10레벨 23분, 풀 때마다 2%씩 줄고 처음의 절반에서 멈춘다', () => {
+  assert.equal(expertLimitMs(1), 5 * 60000)
+  assert.equal(expertLimitMs(5), 13 * 60000)
+  assert.equal(expertLimitMs(10), 23 * 60000)
+  for (let lv = 2; lv <= MAX_LEVEL; lv++) assert.ok(expertLimitMs(lv) > expertLimitMs(lv - 1), `${lv}레벨이 더 짧다`)
+  for (let n = 1; n < 100; n++) assert.ok(expertLimitMs(7, n) <= expertLimitMs(7, n - 1), `${n}번째에 늘었다`)
+  assert.equal(expertLimitMs(7, 1), Math.ceil(17 * 60 * 0.98) * 1000)
+  assert.equal(expertLimitMs(10, 9999), 23 * 60000 * EXPERT_FLOOR)
+  assert.equal(expertLimitMs(3, 0) % 1000, 0) // 초 단위
 })

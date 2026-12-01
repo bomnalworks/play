@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   SIZE, TRAY, COLORS, EMPTY, COMBO_GRACE, PERFECT_BONUS, SHAPES,
   emptyBoard, comboLeft, canPlace, findSpot, fullLines, linesIf, lineScore, deal, createGame, place, restore, snapshot,
+  pieceSeconds, expire, PIECE_SECONDS, MIN_PIECE_SECONDS,
 } from '../public/games/blocks/logic.js'
 
 // 늘 같은 순서로 나오는 난수 (테스트가 매번 같게 돌도록 - plane·reversi 테스트와 같은 식)
@@ -18,7 +19,7 @@ const shapeOf = (art) => {
   return i
 }
 const at = (r, c) => r * SIZE + c
-const blankGame = (tray) => ({ board: emptyBoard(), tray, score: 0, combo: 0, idle: 0, moves: 0, over: false })
+const blankGame = (tray) => ({ board: emptyBoard(), tray, score: 0, combo: 0, idle: 0, moves: 0, dealt: 0, lines: 0, bestCombo: 0, over: false, timeUp: false })
 
 test('모양은 서로 다르고, 칸이 이어져 있고, 5×5 안에 든다', () => {
   const keys = new Set()
@@ -167,4 +168,49 @@ test('저장한 판을 그대로 되살리고, 망가진 저장은 버린다', (
   assert.equal(restore({ ...snapshot(g), tray: [{ shape: 9999, color: 0 }, null, null] }), null)
   assert.equal(restore({ ...snapshot(g), score: -5 }), null)
   assert.equal(restore({ ...snapshot(g), combo: 2, idle: COMBO_GRACE }), null) // 콤보가 끊겼어야 할 값
+})
+
+test('예전 저장(묶음 수·지운 줄 없음)도 되살린다', () => {
+  const g = createGame(seeded(5))
+  const { dealt, lines, bestCombo, ...old } = snapshot(g)
+  const back = restore(JSON.parse(JSON.stringify(old)))
+  assert.ok(back)
+  assert.deepEqual([back.dealt, back.lines, back.bestCombo], [0, 0, 0])
+  assert.equal(restore({ ...snapshot(g), dealt: -1 }), null)
+})
+
+test('지운 줄과 가장 큰 콤보, 새로 나온 묶음 수를 센다', () => {
+  const rand = seeded(11)
+  const g = createGame(rand)
+  let guard = 0
+  let comboSeen = 0
+  let linesSeen = 0
+  while (!g.over && guard++ < 400) {
+    const slot = g.tray.findIndex((p) => p && findSpot(g.board, p.shape))
+    const { r, c } = findSpot(g.board, g.tray[slot].shape)
+    const res = place(g, slot, r, c, rand)
+    linesSeen += res.lines
+    comboSeen = Math.max(comboSeen, res.combo)
+  }
+  assert.equal(g.lines, linesSeen)
+  assert.equal(g.bestCombo, comboSeen)
+  assert.equal(g.dealt, Math.floor(g.moves / TRAY))
+})
+
+test('전문가 시간: 조각 하나에 8초, 묶음마다 2%씩 줄고 3초에서 멈춘다', () => {
+  assert.equal(pieceSeconds(0), PIECE_SECONDS)
+  assert.ok(Math.abs(pieceSeconds(1) - PIECE_SECONDS * 0.98) < 1e-9)
+  for (let n = 1; n < 300; n++) assert.ok(pieceSeconds(n) <= pieceSeconds(n - 1), `${n}묶음에서 시간이 늘었다`)
+  assert.equal(pieceSeconds(1000), MIN_PIECE_SECONDS)
+  assert.ok(pieceSeconds(48) > MIN_PIECE_SECONDS && pieceSeconds(49) === MIN_PIECE_SECONDS)
+})
+
+test('시간이 다 되면 끝나고 더 못 놓는다', () => {
+  const rand = seeded(2)
+  const g = createGame(rand)
+  assert.ok(expire(g))
+  assert.ok(g.over && g.timeUp)
+  assert.equal(expire(g), false)
+  const { r, c } = findSpot(g.board, g.tray[0].shape)
+  assert.equal(place(g, 0, r, c, rand), null)
 })

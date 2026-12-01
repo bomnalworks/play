@@ -31,6 +31,7 @@
 <link rel="modulepreload" href="logic.js" />
 <link rel="modulepreload" href="/js/celebrate.js" />
 <link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/js/share.js" />
 <link rel="modulepreload" href="/js/scores.js" />
 <link rel="modulepreload" href="/js/scores-rules.js" />
 </head>
@@ -63,9 +64,23 @@
       <button type="button" class="primary" id="new">다시</button>
     </div>
 
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+
     <div class="mm-wrap fit">
       <div class="mm-board fit-board" id="board" role="group" aria-label="카드 판"></div>
       <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      <!-- 전문가 모드: 판을 가리고 '눌러서 시작' / 시간이 다 되면 '눌러서 다시' -->
+      <div class="mm-cover" id="cover" hidden>
+        <p class="mm-cover-title" id="cover-title"></p>
+        <p class="mm-cover-sub" id="cover-sub"></p>
+        <button type="button" class="primary" id="cover-go">눌러서 시작</button>
+      </div>
     </div>
     <p class="note" id="note" role="status" aria-live="polite"></p>
 
@@ -88,7 +103,8 @@
       <dt>그림</dt><dd><strong>아기자기</strong>(동물·탈것) · <strong>학생</strong>(캐릭터) · <strong>추억</strong>(옛 물건) 중에서 고릅니다. 학생 그림은 닮은 아이들이 많아 조금 더 어렵습니다.</dd>
       <dt>단계</dt><dd>1단계 2×2 (2쌍) · 2단계 3×4 (6쌍) · 3단계 4×5 (10쌍) · 4단계 5×6 (15쌍) · 5단계 6×7 (21쌍)</dd>
       <dt>시간</dt><dd>미리 보기가 끝나고 첫 카드를 뒤집을 때부터 잽니다. 단계별로 <strong>가장 빠른 시간</strong>과 <strong>가장 적게 뒤집은 횟수</strong>가 이 브라우저에 남습니다.</dd>
-      <dt>다 찾으면</dt><dd>폭죽이 터지고 <strong>다음 단계로 바로 넘어갑니다.</strong> 5단계를 깨면 5단계 새 판이 나옵니다.</dd>
+      <dt>다 찾으면</dt><dd>폭죽이 터지고 <strong>다음 단계로 곧 넘어갑니다.</strong> 5단계를 깨면 5단계 새 판이 나옵니다. '기록 공유'를 누르면 기록 이미지를 인스타그램·틱톡·스레드 등에 올릴 수 있습니다(누르면 자동으로 넘어가지 않습니다).</dd>
+      <dt>전문가 모드</dt><dd><strong>제한 시간 안에</strong> 다 찾습니다. 짝 하나에 5초(1단계 10초 · 3단계 50초 · 5단계 105초)에서 시작해, 전문가로 한 단계를 깰 때마다 2%씩 줄고 짝 하나에 2.5초에서 멈춥니다. '눌러서 시작' 뒤 3초 미리 보기가 끝나면 시계가 돕니다. 시간이 다 되면 같은 단계를 처음부터. 전문가 기록은 명예의 전당에 올리지 않고 이 브라우저에만 남습니다.</dd>
       <dt>요령</dt><dd>틀려도 기다릴 필요 없이 다음 카드를 누르면 바로 덮이고 넘어갑니다.</dd>
       <dt>자판</dt><dd>P 멈춤 · N 다시 · M 소리</dd>
     </dl>
@@ -99,7 +115,7 @@
     <ul>
       <li>카드는 열 때마다 <strong>이 브라우저에서 새로 섞습니다.</strong></li>
       <li>카드 그림은 봄날웍스가 AI(Google Gemini)의 도움을 받아 만들었습니다.</li>
-      <li>기록과 설정은 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다.</li>
+      <li>기록과 설정(보통·전문가 기록 따로, 모드)은 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다.</li>
       <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·완성 여부만 집계하며 <strong>기록이나 조작은 보내지 않습니다.</strong></li>
     </ul>
   </section>

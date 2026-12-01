@@ -1,16 +1,20 @@
 // 봄날 너구리 - 화면·소리·입력 (게임 규칙은 logic.js, 그림은 skin.js)
 //
-// 최고 점수와 소리 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js)
+// 최고 점수(모드별)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드만)
+// 전문가 모드는 게임 시간을 빠르게 돌린다 - 배속은 logic.js expertSpeed (단계마다 2%)
 import { track, store } from '../../js/browser.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createSound, bindSoundButton } from '../../js/sound.js'
+import { createShare } from '../../js/share.js'
 import { SKIN, loadSkinImages, paint, drawBackdrop } from './skin.js'
-import { W, H, HUD, WALL, SCORE, createGame, startGame, togglePause, step } from './logic.js'
+import { W, H, HUD, WALL, SCORE, createGame, startGame, togglePause, step, expertSpeed } from './logic.js'
 import { nextSwipe, swipeKeys, TAP_MS } from './touch.js'
 
-const BEST_KEY = 'bomnal-neoguri-best-v1'
+// 최고 점수는 모드별로 따로 (보통은 예전 키 그대로)
+const BEST_KEYS = { normal: 'bomnal-neoguri-best-v1', expert: 'bomnal-neoguri-expert-best-v1' }
+const MODE_KEY = 'bomnal-neoguri-mode-v1'
 const SOUND_KEY = 'bomnal-neoguri-sound-v1'
 const FACE = "'Pretendard Variable', Pretendard, -apple-system, 'Malgun Gothic', sans-serif"
 const FONT = `600 12px ${FACE}`
@@ -36,7 +40,7 @@ const Sound = createSound(SOUND_KEY, TUNES)
 // logic.js 가 알리는 일 → 무슨 소리를 내고, 읽어 줄지, 통계를 보낼지.
 // 이벤트를 늘릴 때 고칠 곳은 여기 하나다.
 const EVENTS = {
-  start: { say: true, track: 'game_start' },
+  start: { say: true, track: 'start' },
   pick: { tune: 'pick' },
   jump: { tune: 'jump' },
   fall: { tune: 'fall' },
@@ -47,7 +51,7 @@ const EVENTS = {
   hunger: { tune: 'starve', say: true },
   drop: { tune: 'crash', say: true },
   clear: { tune: 'clear', say: true },
-  over: { tune: 'over', say: true, track: 'game_over', record: true, hall: true },
+  over: { tune: 'over', say: true, track: 'over', record: true, hall: true, share: true },
 }
 
 /* ---------- 입력 ---------- */
@@ -67,31 +71,61 @@ const held = (name) => pad[name] || swipe[name] || KEYS[name].some((code) => key
 
 /* ---------- 상태 ---------- */
 
-let best = store.read(BEST_KEY, 0) || 0
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+let best = store.read(BEST_KEYS[mode], 0) || 0
 const hall = createHall('neoguri')
 
 const game = createGame()
 
+// 지금 배속 (보통은 1)
+const speed = () => (mode === 'expert' ? expertSpeed(game.stage) : 1)
+// 방문 통계 이름 - 보통은 예전 이름 그대로(game_start/game_over), 전문가는 neoguri_expert_start/over
+const eventName = (name) => (mode === 'expert' ? `neoguri_expert_${name}` : `game_${name}`)
+
 function drainEvents() {
+  let newRecord = false // 이번에 최고 기록을 넘었나 (같은 점수는 아니다 - 갱신 전에 잰다)
   for (const name of game.events) {
     const event = EVENTS[name]
     if (!event) continue
     if (event.tune) Sound.play(event.tune)
-    if (event.hall) hall.offer('all', game.score) // 1~5등에 들면 이니셜을 받는다
     if (event.record && game.score > best) {
+      newRecord = true
       best = game.score
-      store.write(BEST_KEY, best)
+      store.write(BEST_KEYS[mode], best)
     }
-    if (event.track) track(event.track)
+    if (event.share) offerShare(newRecord)
+    if (event.track) track(eventName(event.track))
     if (event.say) say()
   }
   game.events.length = 0
+}
+
+// 놀이가 끝났다: 명예의 전당(보통 모드만) 이니셜 창이 닫힌 뒤 '기록 공유' 단추를 띄운다.
+// 카드에 넣을 화면은 지금 캔버스(끝 화면 덮개를 칠하기 전 마지막 장면)를 떠 둔다
+function offerShare(newRecord) {
+  const shot = document.createElement('canvas')
+  shot.width = canvas.width
+  shot.height = canvas.height
+  shot.getContext('2d').drawImage(canvas, 0, 0)
+  const record = {
+    mode,
+    headline: `${num(game.score)}점`,
+    detail: [`${game.stage}단계까지`, mode === 'expert' && `속도 ×${speed().toFixed(2)}`, newRecord && '내 최고 기록'].filter(Boolean).join(' · '),
+    shot,
+  }
+  const run = runId
+  const offered = mode === 'normal' ? hall.offer('all', game.score) : Promise.resolve() // 1~5등에 들면 이니셜을 받는다
+  offered.then(() => {
+    if (run === runId && game.phase === 'over') share.show(record)
+  })
 }
 
 /* ---------- 그리기 ---------- */
 
 const canvas = document.getElementById('board')
 const ctx = canvas.getContext('2d')
+const share = createShare({ wrap: canvas.parentElement, game: '봄날 너구리', path: '/games/neoguri/' })
+let runId = 0 // 판마다 하나씩 - 지난 판의 이니셜 창이 늦게 닫혀도 새 판에 공유 단추가 뜨지 않게
 
 let dpr = 0
 function resize() {
@@ -181,7 +215,7 @@ const OVERLAYS = {
   ready: () => ['봄날 너구리', '시작을 누르세요'],
   paused: () => ['잠깐 멈춤', '계속하려면 다시 누르세요'],
   hit: () => ['앗!', `남은 목숨 ${game.lives}`],
-  cleared: () => [`${game.stage}단계 통과!`, `+${SCORE.stage}점`],
+  cleared: () => [`${game.stage}단계 통과!`, mode === 'expert' ? `+${SCORE.stage}점 · 다음 단계 속도 ×${expertSpeed(game.stage + 1).toFixed(2)}` : `+${SCORE.stage}점`],
   over: () => ['놀이 끝', `점수 ${num(game.score)} · 최고 ${num(best)}`],
 }
 
@@ -231,6 +265,40 @@ const statusBox = document.getElementById('status')
 const startBtn = document.getElementById('start')
 const pauseBtn = document.getElementById('pause')
 const soundBtn = document.getElementById('sound')
+const modeBtns = { normal: document.getElementById('mode-normal'), expert: document.getElementById('mode-expert') }
+const clockBox = document.getElementById('clock')
+
+// 전문가 모드면 판 위에 지금 빠르기를 적는다 (단계가 오르면 바뀐다)
+let shownSpeed = ''
+function showMode() {
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  clockBox.hidden = mode !== 'expert'
+  showSpeed()
+}
+// 지금 배속 글자 - 매 프레임 불리니 글자가 그대로면 DOM 을 건드리지 않는다
+function showSpeed() {
+  const text = mode === 'expert' ? `속도 ×${speed().toFixed(2)}` : ''
+  if (text === shownSpeed) return
+  shownSpeed = text
+  clockBox.textContent = text
+}
+
+// 모드를 바꾸면 하던 판은 접고 시작 화면으로
+function setMode(next) {
+  if (next === mode) return
+  mode = next
+  store.write(MODE_KEY, mode)
+  best = store.read(BEST_KEYS[mode], 0) || 0
+  runId += 1
+  share.hide()
+  Object.assign(game, createGame())
+  lastStill = ''
+  showMode()
+  say()
+  statusBox.textContent = mode === 'expert' ? '전문가 모드. 단계마다 2%씩 빨라집니다. 시작을 누르세요.' : '보통 모드. 시작을 누르세요.'
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
 
 const SPOKEN = {
   over: () => `놀이 끝. 점수 ${game.score}점, 최고 ${best}점.`,
@@ -251,6 +319,8 @@ function say() {
 /* ---------- 버튼 ---------- */
 
 function begin() {
+  runId += 1
+  share.hide()
   startGame(game)
   drainEvents()
   canvas.focus()
@@ -378,7 +448,9 @@ let lastStill = ''
 
 function frame(ts) {
   if (!last) last = ts
-  acc += Math.min((ts - last) / 1000, 0.1) // 탭을 다시 열었을 때 한꺼번에 계산하지 않게 자른다
+  // 탭을 다시 열었을 때 한꺼번에 계산하지 않게 자른다. 전문가는 배속을 곱한다 -
+  // 한 걸음(STEP) 크기는 그대로고 걸음 수만 늘어서 벽·적을 뚫고 지나가지 않는다
+  acc += Math.min((ts - last) / 1000, 0.1) * speed()
   last = ts
   while (acc >= STEP) {
     step(game, STEP, { left: held('left'), right: held('right'), up: held('up'), down: held('down'), jump: jumpEdge })
@@ -386,6 +458,7 @@ function frame(ts) {
     acc -= STEP
   }
   drainEvents()
+  showSpeed()
   // 단계 통과·되살아남은 알림 없이 넘어간다. 버튼 상태를 여기서 맞춘다.
   if (game.phase !== lastPhase) {
     lastPhase = game.phase
@@ -409,5 +482,6 @@ document.addEventListener('visibilitychange', () => {
 
 resize()
 window.addEventListener('resize', resize)
+showMode()
 say()
 loadSkinImages().then(() => requestAnimationFrame(frame))

@@ -15,6 +15,16 @@ export const COMBO_GRACE = 3 // 이만큼 연달아 한 줄도 못 지우면 콤
 export const PERFECT_BONUS = 300 // 판을 싹 비우면 더 주는 점수
 const DEAL_TRIES = 30 // 새 세 개가 하나도 안 들어가면 다시 뽑는 횟수
 
+// 전문가 모드: 조각 하나를 놓는 제한 시간. 처음 PIECE_SECONDS 초, 새 조각 세 개(한 묶음)가 나올 때마다
+// PIECE_TIME_DROP 만큼 줄고 MIN_PIECE_SECONDS 에서 멈춘다 (2% 면 49묶음 - 조각 150개쯤 - 에서 바닥).
+// 조각을 하나 놓을 때마다 시계를 다시 채운다. 첫 조각을 놓기 전에는 시계가 돌지 않는다 (ui.js)
+export const PIECE_SECONDS = 8
+export const PIECE_TIME_DROP = 0.02
+export const MIN_PIECE_SECONDS = 3
+
+/** 지금까지 새로 나온 조각 묶음 수(dealt)일 때 조각 하나에 주는 시간(초) */
+export const pieceSeconds = (dealt) => Math.max(MIN_PIECE_SECONDS, PIECE_SECONDS * (1 - PIECE_TIME_DROP) ** Math.max(0, dealt))
+
 // 기본 모양 - '#' 칸, '.' 빈 곳, '/' 줄바꿈. 돌린 모양(mirror 면 뒤집은 모양까지)은 아래에서 만든다.
 // weight 는 그 모양이 나올 몫이고, 돌린 모양끼리 똑같이 나눠 갖는다
 const BASES = [
@@ -164,7 +174,8 @@ export function deal(game, rand = Math.random) {
 const checkOver = (game) => !game.tray.some((p) => p && fitsAnywhere(game.board, p.shape))
 
 export function createGame(rand = Math.random) {
-  const game = { board: emptyBoard(), tray: [], score: 0, combo: 0, idle: 0, moves: 0, over: false }
+  // dealt: 처음 세 개 뒤로 새로 나온 묶음 수 · lines: 지운 줄 합 · bestCombo: 이 판 가장 큰 콤보 (공유 카드에 쓴다)
+  const game = { board: emptyBoard(), tray: [], score: 0, combo: 0, idle: 0, moves: 0, dealt: 0, lines: 0, bestCombo: 0, over: false, timeUp: false }
   deal(game, rand)
   game.over = checkOver(game)
   return game
@@ -193,6 +204,8 @@ export function place(game, slot, r, c, rand = Math.random) {
     }
     game.combo += 1
     game.idle = 0
+    game.lines += lines
+    game.bestCombo = Math.max(game.bestCombo, game.combo)
     gained += lineScore(lines) * game.combo
   } else {
     game.idle += 1
@@ -204,7 +217,10 @@ export function place(game, slot, r, c, rand = Math.random) {
   game.score += gained
   game.moves += 1
   const dealt = game.tray.every((p) => !p)
-  if (dealt) deal(game, rand)
+  if (dealt) {
+    deal(game, rand)
+    game.dealt += 1
+  }
   game.over = checkOver(game)
   return { gained, cells, rows, cols, lines, cleared, combo: lines ? game.combo : 0, perfect, dealt }
 }
@@ -213,21 +229,31 @@ export function place(game, slot, r, c, rand = Math.random) {
 export function restore(saved) {
   if (!saved || typeof saved !== 'object') return null
   const { board, tray, score, combo, idle, moves } = saved
+  // 예전 저장(dealt·lines·bestCombo 가 없던 때)은 0 으로 받는다
+  const { dealt = 0, lines = 0, bestCombo = 0 } = saved
   const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi
   if (!Array.isArray(board) || board.length !== SIZE * SIZE || !board.every((v) => int(v, EMPTY, COLORS - 1))) return null
   if (!Array.isArray(tray) || tray.length !== TRAY) return null
   if (!tray.every((p) => p === null || (p && int(p.shape, 0, SHAPES.length - 1) && int(p.color, 0, COLORS - 1)))) return null
   if (tray.every((p) => p === null)) return null
-  if (![score, combo, idle, moves].every((v) => int(v, 0, Number.MAX_SAFE_INTEGER))) return null
+  if (![score, combo, idle, moves, dealt, lines, bestCombo].every((v) => int(v, 0, Number.MAX_SAFE_INTEGER))) return null
   if (combo > 0 && idle >= COMBO_GRACE) return null // 이러면 콤보가 이미 끊겼어야 한다
   const game = {
     board: board.slice(),
     tray: tray.map((p) => (p ? { shape: p.shape, color: p.color } : null)),
-    score, combo, idle, moves, over: false,
+    score, combo, idle, moves, dealt, lines, bestCombo, over: false, timeUp: false,
   }
   game.over = checkOver(game)
   return game
 }
 
 /** 저장할 몫만 (over 는 되살릴 때 다시 센다) */
-export const snapshot = ({ board, tray, score, combo, idle, moves }) => ({ board, tray, score, combo, idle, moves })
+export const snapshot = ({ board, tray, score, combo, idle, moves, dealt, lines, bestCombo }) => ({ board, tray, score, combo, idle, moves, dealt, lines, bestCombo })
+
+/** 전문가 모드에서 시간이 다 됐다. 이미 끝난 판이면 false */
+export function expire(game) {
+  if (game.over) return false
+  game.over = true
+  game.timeUp = true
+  return true
+}

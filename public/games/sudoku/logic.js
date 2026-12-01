@@ -5,6 +5,21 @@
 //
 // 칸은 0~80 번, 값은 0(빈칸)~9. 후보는 9비트 숫자로 다룹니다 (1<<(d-1)).
 
+// 전문가 모드 제한 시간: (EXPERT_BASE_MIN + EXPERT_STEP_MIN × 레벨)분에서 시작해, 그 레벨을 전문가로 풀 때마다
+// EXPERT_DROP 만큼 줄고, 처음 시간의 EXPERT_FLOOR 아래로는 내려가지 않는다 (2% 면 35번 풀면 바닥).
+// 1레벨 5분 · 3레벨 9분 · 5레벨 13분 · 10레벨 23분 (처음)
+export const EXPERT_BASE_MIN = 3
+export const EXPERT_STEP_MIN = 2
+export const EXPERT_DROP = 0.02
+export const EXPERT_FLOOR = 0.5
+
+/** 전문가 모드에서 이 레벨의 제한 시간(ms, 초 단위로 올림). clears 는 이 레벨을 전문가로 푼 횟수 */
+export function expertLimitMs(level, clears = 0) {
+  const base = (EXPERT_BASE_MIN + EXPERT_STEP_MIN * level) * 60
+  const k = Math.max(EXPERT_FLOOR, (1 - EXPERT_DROP) ** Math.max(0, clears))
+  return Math.ceil(base * k) * 1000
+}
+
 const ALL = 0b111111111
 
 const rowOf = (i) => (i / 9) | 0

@@ -17,6 +17,8 @@
 .ttt-score b { font-size: 1.3rem; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 2px; }
 .ttt-score .spacer { flex: 1; }
 .ttt-score button { padding: 7px 12px; font-size: 0.85rem; }
+/* 기록 공유 단추는 판 위가 아니라 점수 줄에 (보통 모드는 다음 판이 저절로 열려 판 위 단추가 금방 사라진다) */
+.ttt-score .share-btn { position: static; transform: none; box-shadow: none; border-radius: 10px; font-weight: 600; }
 
 /* 판 - 칸 사이 틈으로 선을 그린다 */
 .ttt-wrap { position: relative; }
@@ -56,5 +58,6 @@
   .ttt-levels { flex: 1 1 0; }
   .ttt-sides { flex: 1.25 1 0; }
   .ttt-opt { font-size: 0.82rem; padding: 7px 2px; }
-  .ttt-score { margin-bottom: 6px; }
+  .ttt-score { margin-bottom: 6px; gap: 10px; }
+  .ttt-score button { padding: 7px 9px; }
 }

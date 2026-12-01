@@ -6,6 +6,7 @@ import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
+import { createShare } from '../../js/share.js'
 import {
   MAX_LEVEL, SHAPES, DR, DC, inBoard, levelSpec, secondsPerArrow, createGame, restart, arrowAt, headOf, tap, useHint, restore, snapshot, freshSnapshot,
   timeLimit, bonusSeconds, expire, prepare,
@@ -62,7 +63,7 @@ for (let n = 2; n <= MAX_RUN_TUNE; n++) {
 
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
-const ctx = canvas.getContext('2d')
+let ctx = canvas.getContext('2d') // 공유 카드에 넣을 판을 따로 그릴 때 잠깐 바꿔 낀다 (boardShot)
 const confetti = $('#confetti')
 const levelBox = $('#level')
 const heartsBox = $('#hearts')
@@ -77,6 +78,7 @@ const askContinue = $('#ask-continue')
 const askRestart = $('#ask-restart')
 
 const Sound = createSound(SOUND_KEY, TUNES)
+const share = createShare({ wrap: canvas.parentElement, game: '봄날 화살 퍼즐', path: '/games/arrows/' })
 
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 const modeTag = () => (mode === 'expert' ? '전문가 ' : '')
@@ -451,6 +453,7 @@ function retry() {
 // 새 판을 연다. 시계가 도는 판은 '눌러서 시작' 화면부터 (알림 글자가 판을 가리는 동안 시간이 흐르지 않게)
 function start(next) {
   game = next
+  share.hide()
   started = !timed()
   clock = createTimer()
   bonusMs = 0
@@ -842,12 +845,42 @@ function drawEnd(now) {
   if (game.won && since < 600) return // 마지막 화살이 빠지는 걸 먼저 보여 준다
   const fade = Math.min(1, (since - (game.won ? 600 : 350)) / 250)
   if (fade <= 0) return
-  let note = game.mistakes ? `부딪힌 횟수 ${game.mistakes}` : '한 번도 안 부딪혔어요'
-  if (game.won && timed()) note = `${(timeLeft(now) / 1000).toFixed(1)}초 남기고 · ${note}`
-  if (!game.won) note = '같은 판을 처음부터 다시 합니다'
+  const note = game.won ? clearNote(now) : '같은 판을 처음부터 다시 합니다'
   const title = game.won ? `${game.level}단계 통과` : game.timeUp ? '시간이 다 됐어요' : '하트를 다 썼어요'
   const ready = since > HOLD_MS
   cover(fade, title, note, ready && (game.won ? '눌러서 다음 단계 →' : '눌러서 다시'), game.won ? LOOK.gold : LOOK.soft)
+}
+
+// 통과 화면·공유 카드의 한 줄: "한 번도 안 부딪혔어요", 시계 판은 앞에 "12.3초 남기고"
+function clearNote(now) {
+  const note = game.mistakes ? `부딪힌 횟수 ${game.mistakes}` : '한 번도 안 부딪혔어요'
+  return timed() ? `${(timeLeft(now) / 1000).toFixed(1)}초 남기고 · ${note}` : note
+}
+
+// 공유 카드에 넣을 판: 통과하면 판이 비므로 그 단계를 시작할 때의 판(화살이 다 있는 판)을 그린다.
+// 덮개·글자·확대 없이 판만 잘라, 늘 밝은 색으로
+function boardShot() {
+  const x0 = bx - 10
+  const y0 = by - 10
+  const w = cell * game.cols + 20
+  const h = cell * game.rows + 20
+  const k = 2.5
+  const cv = document.createElement('canvas')
+  cv.width = Math.round(w * k)
+  cv.height = Math.round(h * k)
+  const keep = [ctx, LOOK]
+  try {
+    ctx = cv.getContext('2d')
+    ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+    LOOK = LIGHT
+    ctx.fillStyle = '#fffdf8'
+    ctx.fillRect(x0, y0, w, h)
+    drawBoard()
+    game.arrows.forEach((a, i) => drawArrow(a, 0, colorOf(i)))
+  } finally {
+    ;[ctx, LOOK] = keep // 그리다 실패해도 게임 화면은 원래 캔버스로
+  }
+  return cv
 }
 
 function draw(now) {
@@ -883,6 +916,10 @@ function frame(now) {
     dirty = true
   }
   showClock(now)
+  // 통과 화면이 다 뜨면 기록 공유 단추
+  if (game.won && !share.shown && now - endAt > HOLD_MS + 250) {
+    share.show({ mode, headline: `${game.level}단계 통과`, detail: clearNote(now), shot: boardShot })
+  }
   const hinting = hintAt.i !== -1 && now - hintAt.t0 < HINT_MS
   const ending = (game.won || game.over) && now - endAt < 1000 + HOLD_MS
   // 움직이는 게 있으면 매번, 없으면 바뀐 때만 그린다. 움직임이 막 끝난 프레임도 한 번 더 그린다

@@ -1,18 +1,24 @@
 // 봄날 블록 퍼즐 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 하던 판과 최고 점수는 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js)
+// 하던 판과 최고 점수는 이 브라우저(localStorage)에만 남는다. 보통·전문가 모드는 최고 점수를 따로 둔다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js, 보통 모드만)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
+import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
+import { createShare } from '../../js/share.js'
 import {
   SIZE, TRAY, EMPTY, COMBO_GRACE, SHAPES, at, createGame, canPlace, findSpot, fitsAnywhere, linesIf, lineCells, comboLeft, place, restore, snapshot,
+  pieceSeconds, expire,
 } from './logic.js'
 
+// 하던 판은 보통 모드만 저장한다 (전문가는 새로 고침으로 시간을 버는 꼼수를 막으려고 저장하지 않는다)
 const SAVE_KEY = 'bomnal-blocks-save-v1'
-const BEST_KEY = 'bomnal-blocks-best-v1'
+// 모드별 최고 점수 - 보통은 예전 키 그대로 (지금까지의 기록을 잇는다)
+const BEST_KEYS = { normal: 'bomnal-blocks-best-v1', expert: 'bomnal-blocks-expert-best-v1' }
+const MODE_KEY = 'bomnal-blocks-mode-v1'
 const SOUND_KEY = 'bomnal-blocks-sound-v1'
 const OVER_HOLD_MS = 700 // 끝난 직후 놓던 손 때문에 바로 새 판이 열리지 않게
 const AGAIN_MS = 2500 // 하던 판에서 '새 판'을 한 번 누르면 이만큼 기다리며 한 번 더 누르길 받는다
@@ -29,6 +35,8 @@ const TRAY_H = H - TRAY_Y - 6
 const SLOT_W = W / TRAY
 const MINI = 20 // 아래 줄 조각의 칸 크기
 const TOUCH_LIFT = 34 // 손가락으로 끌 때 조각을 손가락보다 이만큼 위에 띄운다
+const BAR_Y = BY + BOARD + 8 // 전문가 모드 남은 시간 막대 (판과 조각 줄 사이)
+const LOW_SECONDS = 5 // 남은 시간이 이보다 적고 제한의 절반도 안 남으면 빨갛게
 
 // 조각 색 7가지 (logic.js COLORS). 봄날웍스 세이지·베이지·갈색에 흙빛 몇 가지를 더했다
 const BLOCK = ['#87977b', '#c9a77c', '#9a7a62', '#c47a5a', '#e0b35a', '#7d97a8', '#a57f9a']
@@ -37,11 +45,11 @@ const num = new Intl.NumberFormat('ko-KR') // 1,234 (포맷터를 한 번만 만
 
 const LIGHT = {
   board: '#efe7da', slot: '#e4d9c8', ink: '#3a322c', soft: '#6b5f55', glow: 'rgba(255, 255, 255, 0.55)',
-  shade: 'rgba(247, 244, 237, 0.86)', bad: 'rgba(179, 38, 30, 0.55)', gold: '#a8781e',
+  shade: 'rgba(247, 244, 237, 0.86)', bad: 'rgba(179, 38, 30, 0.55)', gold: '#a8781e', low: '#b3261e',
 }
 const DARK = {
   board: '#1e1a16', slot: '#322b25', ink: '#ede6da', soft: '#b5a99a', glow: 'rgba(255, 250, 240, 0.32)',
-  shade: 'rgba(30, 26, 22, 0.86)', bad: 'rgba(240, 120, 110, 0.7)', gold: '#e0b35a',
+  shade: 'rgba(30, 26, 22, 0.86)', bad: 'rgba(240, 120, 110, 0.7)', gold: '#e0b35a', low: '#f0786e',
 }
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)')
 let LOOK = darkQuery?.matches ? DARK : LIGHT
@@ -67,7 +75,7 @@ const PRAISE = ['', '', '좋아요!', '멋져요!', '대단해요!'] // 한 번�
 
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
-const ctx = canvas.getContext('2d')
+let ctx = canvas.getContext('2d') // 공유 카드에 넣을 판을 따로 그릴 때 잠깐 바꿔 낀다 (boardShot)
 const confetti = $('#confetti')
 const scoreBox = $('#score')
 const comboBox = $('#combo')
@@ -75,13 +83,28 @@ const bestBox = $('#best')
 const newBtn = $('#new')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+const clockBox = $('#clock')
+const hallBox = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('blocks')
-let best = store.read(BEST_KEY, 0) || 0
+const share = createShare({ wrap: canvas.parentElement, game: '봄날 블록 퍼즐', path: '/games/blocks/' })
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+const expert = () => mode === 'expert'
+// 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (blocks_start / blocks_expert_start …)
+const logEvent = (name) => track(expert() ? `blocks_expert_${name}` : `blocks_${name}`)
+let best = store.read(BEST_KEYS[mode], 0) || 0
 
-let game = restore(store.read(SAVE_KEY, null))
-if (!game || game.over) game = createGame()
+// 보통 모드는 하던 판을 잇고, 전문가 모드는 늘 새 판
+function load() {
+  const saved = expert() ? null : restore(store.read(SAVE_KEY, null))
+  return saved && !saved.over ? saved : createGame()
+}
+let game = load()
+// 전문가 모드 시계: 조각 하나를 놓을 때마다 다시 채운다. 첫 조각을 놓기 전에는 돌지 않는다
+let clock = createTimer()
+let shownClock = '' // 시계 칸에 마지막으로 적은 글자 - 같으면 건드리지 않는다
 let overAt = 0
 let newRecord = false
 let drag = null // 끄는 중: { slot, x, y, touch, id } - x·y 는 손가락(마우스) 자리
@@ -224,8 +247,13 @@ function doPlace(slot, r, c) {
   const res = place(game, slot, r, c)
   if (!res) return
   keyPick = null
-  if (game.moves === 1) track('blocks_start')
+  if (game.moves === 1) logEvent('start')
   const now = performance.now()
+  // 전문가 모드: 놓을 때마다 다음 조각 시간을 새로 잰다 (첫 조각을 놓는 순간부터 돈다)
+  if (expert() && !game.over) {
+    clock = createTimer()
+    if (!document.hidden) startTimer(clock, now)
+  }
   fx.push({ kind: 'pop', t0: now, dur: 180, cells: res.cells, color })
   if (res.cleared.length) fx.push({ kind: 'clear', t0: now, dur: 380, cells: res.cleared })
 
@@ -263,7 +291,7 @@ function doPlace(slot, r, c) {
   say(said.join(', '))
 
   if (game.over) finish()
-  else store.write(SAVE_KEY, snapshot(game))
+  else if (!expert()) store.write(SAVE_KEY, snapshot(game))
   showScore()
   dirty = true
 }
@@ -309,41 +337,107 @@ function finish() {
   overAt = performance.now()
   drag = null
   keyPick = null
+  pauseTimer(clock, overAt)
   newRecord = game.score > best
   if (newRecord) {
     best = game.score
-    store.write(BEST_KEY, best)
+    store.write(BEST_KEYS[mode], best)
   }
-  store.remove(SAVE_KEY) // 끝난 판은 다시 열지 않는다
-  track('blocks_over')
+  if (!expert()) store.remove(SAVE_KEY) // 끝난 판은 다시 열지 않는다
+  logEvent('over')
   // 마지막 줄 지우는 소리와 겹치지 않게 조금 뒤에
   setTimeout(() => Sound.play(newRecord ? 'record' : 'over'), 350)
   if (newRecord) setTimeout(() => celebrate(confetti, { duration: 2400 }), 350)
-  hall.offer('all', game.score) // 1~5등에 들면 이니셜을 받는다
-  say(newRecord ? `더 놓을 곳이 없어요. ${game.score}점, 최고 기록입니다` : `더 놓을 곳이 없어요. ${game.score}점, 최고 ${best}점`)
+  if (!expert()) hall.offer('all', game.score) // 1~5등에 들면 이니셜을 받는다 (보통 모드만)
+  const why = game.timeUp ? '시간이 다 됐어요' : '더 놓을 곳이 없어요'
+  say(newRecord ? `${why}. ${game.score}점, 최고 기록입니다` : `${why}. ${game.score}점, 최고 ${best}점`)
+  dirty = true
+}
+
+// 공유 카드 한 줄: "24조각 · 9줄 지움 · 최고 콤보 ×3", 전문가는 끝에 "조각 하나 6.2초까지"
+function overNote() {
+  const parts = [`${game.moves}조각`, `${game.lines}줄 지움`]
+  if (game.bestCombo >= 2) parts.push(`최고 콤보 ×${game.bestCombo}`)
+  if (expert()) parts.push(`조각 하나 ${pieceSeconds(game.dealt).toFixed(1)}초까지`)
+  return parts.join(' · ')
+}
+
+// 끝나지 않은 판을 버려도 그 판에서 넘긴 최고 기록은 남긴다 (화면에는 이미 최고로 보였다)
+function keepBest() {
+  if (game.score > best) {
+    best = game.score
+    store.write(BEST_KEYS[mode], best)
+  }
 }
 
 function newGame() {
-  // 끝나지 않은 판을 '새 판'으로 버려도 그 판에서 넘긴 최고 기록은 남긴다 (화면에는 이미 최고로 보였다)
-  if (game.score > best) {
-    best = game.score
-    store.write(BEST_KEY, best)
-  }
-  game = createGame()
+  keepBest()
+  start(createGame())
+  say(expert() ? '새 판입니다. 첫 조각을 놓으면 시계가 돕니다' : '새 판입니다')
+}
+
+// 판을 연다 (새 판·모드 바꾸기)
+function start(next) {
+  game = next
+  clock = createTimer()
+  share.hide()
   drag = null
   keyPick = null
   fx = []
   parts = []
   shake = null
   newRecord = false
-  passedBest = false
-  shownScore = 0
+  shownScore = game.score
+  passedBest = best > 0 && game.score > best
   againUntil = 0
-  store.write(SAVE_KEY, snapshot(game))
+  newBtn.textContent = '새 판'
+  if (!expert()) store.write(SAVE_KEY, snapshot(game))
   showScore()
-  say('새 판입니다')
+  showMode()
   dirty = true
 }
+
+function setMode(next) {
+  if (next === mode) return
+  keepBest() // 바꾸기 전 모드의 최고 기록
+  mode = next
+  store.write(MODE_KEY, mode)
+  best = store.read(BEST_KEYS[mode], 0) || 0
+  start(load())
+  say(expert() ? '전문가 모드. 조각 하나를 놓을 시간이 정해져 있어요. 첫 조각을 놓으면 시계가 돕니다' : '보통 모드')
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
+
+function showMode() {
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  clockBox.hidden = !expert()
+  shownClock = ''
+  // 명예의 전당은 보통 모드만 (전문가는 이 브라우저 최고 점수만)
+  hallBox.hidden = expert()
+}
+
+/* ---------- 전문가 모드 시계 ---------- */
+
+const pieceLimit = () => pieceSeconds(game.dealt)
+// 남은 시간(ms). 첫 조각을 놓기 전에는 제한 그대로
+const timeLeft = (now) => Math.max(0, pieceLimit() * 1000 - timerMs(clock, now))
+const lowTime = (left) => left < Math.min(LOW_SECONDS, pieceLimit() / 2)
+function showClock(now) {
+  if (!expert()) return
+  const left = timeLeft(now) / 1000
+  const text = left.toFixed(1)
+  if (text === shownClock) return
+  shownClock = text
+  clockBox.textContent = `⏱ ${text}초`
+  clockBox.classList.toggle('low', isRunning(clock) && !game.over && lowTime(left))
+}
+// 탭을 가리면 시계를 멈추고, 돌아오면 이어서 잰다
+document.addEventListener('visibilitychange', () => {
+  if (!expert() || game.over || game.moves === 0) return
+  if (document.hidden) pauseTimer(clock, performance.now())
+  else startTimer(clock, performance.now())
+})
 
 newBtn.addEventListener('click', () => {
   // 한창인 판을 실수로 버리지 않게 두 번 눌러야 새 판 (창을 띄우지 않는다)
@@ -355,7 +449,6 @@ newBtn.addEventListener('click', () => {
     }, AGAIN_MS + 50)
     return
   }
-  newBtn.textContent = '새 판'
   newGame()
 })
 bindSoundButton(soundBtn, Sound)
@@ -587,6 +680,19 @@ function drawDragged() {
   drawShape(piece.shape, o.x, o.y, CELL, BLOCK[piece.color], 0.95)
 }
 
+// 전문가 모드: 판과 조각 줄 사이에 남은 시간 막대 (줄어든다, 얼마 안 남으면 빨강)
+function drawTimeBar(now) {
+  const left = timeLeft(now) / 1000
+  const k = Math.max(0, Math.min(1, left / pieceLimit()))
+  roundRect(BX, BAR_Y - 2, BOARD, 4, 2)
+  ctx.fillStyle = LOOK.slot
+  ctx.fill()
+  if (k <= 0) return
+  roundRect(BX, BAR_Y - 2, BOARD * k, 4, 2)
+  ctx.fillStyle = isRunning(clock) && lowTime(left) ? LOOK.low : LOOK.gold
+  ctx.fill()
+}
+
 function drawOver(now) {
   roundRect(BX - 6, BY - 6, BOARD + 12, BOARD + 12, 12)
   ctx.fillStyle = LOOK.shade
@@ -594,9 +700,9 @@ function drawOver(now) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const mid = BY + BOARD / 2
-  ctx.fillStyle = LOOK.soft
-  ctx.font = `15px ${FONT}`
-  ctx.fillText('더 놓을 곳이 없어요', W / 2, mid - 52)
+  ctx.fillStyle = game.timeUp ? LOOK.low : LOOK.soft
+  ctx.font = `${game.timeUp ? '700 ' : ''}15px ${FONT}`
+  ctx.fillText(game.timeUp ? '시간이 다 됐어요' : '더 놓을 곳이 없어요', W / 2, mid - 52)
   ctx.fillStyle = LOOK.ink
   ctx.font = `800 40px ${FONT}`
   ctx.fillText(`${num.format(game.score)}점`, W / 2, mid - 10)
@@ -623,9 +729,33 @@ function draw(now) {
   drawFx(now)
   ctx.restore()
   drawParts(now)
+  if (expert() && !game.over) drawTimeBar(now)
   drawTray()
   drawDragged()
   if (game.over) drawOver(now)
+}
+
+// 공유 카드에 넣을 판: 끝난 판 그대로(덮개·글자·튀는 조각 없이), 판만 잘라 늘 밝은 색으로
+function boardShot() {
+  const x0 = BX - 10
+  const y0 = BY - 10
+  const size = BOARD + 20
+  const cv = document.createElement('canvas')
+  cv.width = size * 2
+  cv.height = size * 2
+  const keep = [ctx, LOOK, fx]
+  try {
+    ctx = cv.getContext('2d')
+    ctx.setTransform(2, 0, 0, 2, -x0 * 2, -y0 * 2)
+    LOOK = LIGHT
+    fx = []
+    ctx.fillStyle = '#fffdf8'
+    ctx.fillRect(x0, y0, size, size)
+    drawBoard(performance.now())
+  } finally {
+    ;[ctx, LOOK, fx] = keep // 그리다 실패해도 게임 화면은 원래 캔버스로
+  }
+  return cv
 }
 
 /* ---------- 돌리기 ---------- */
@@ -651,14 +781,33 @@ function frame(now) {
     dirty = true
   }
   rollScore()
+  // 전문가 모드: 시간이 다 되면 끝
+  const timing = expert() && !game.over && isRunning(clock)
+  if (timing && timeLeft(now) <= 0 && expire(game)) {
+    finish()
+    showScore()
+  }
+  showClock(now)
   const overReady = game.over && now - overAt > OVER_HOLD_MS
   if (overReady !== overShown) {
     overShown = overReady
     dirty = true
   }
+  // 끝 화면이 뜨면 기록 공유 단추
+  if (overReady && !share.shown) {
+    share.show({ mode, headline: `${num.format(game.score)}점`, detail: overNote(), shot: boardShot })
+  }
   if (dirty) {
     draw(now)
     dirty = fx.length > 0 || parts.length > 0 || shake !== null // 마지막 장면까지 한 번 더 그린다
+  } else if (timing) {
+    // 전문가 시계가 도는 동안 바뀌는 건 시간 막대뿐 - 판 전체 대신 막대 띠(판 테두리 아래 ~ 조각 줄 위)만 다시 그린다.
+    // 끄는 조각은 그 띠 위를 지날 수 있으니 끄는 동안은 전체를 그린다
+    if (drag) draw(now)
+    else {
+      ctx.clearRect(BX - 1, BAR_Y - 2, BOARD + 2, 4.6)
+      drawTimeBar(now)
+    }
   }
   requestAnimationFrame(frame)
 }
@@ -670,6 +819,7 @@ darkQuery?.addEventListener?.('change', (e) => {
 window.addEventListener('resize', resize)
 resize()
 showScore()
+showMode()
 requestAnimationFrame(frame)
 hall.show('all')
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)

@@ -5,6 +5,8 @@
   max-width: 380px;
   margin: 0 auto 18px;
 }
+/* 게임 화면 상자 - 끝나면 '기록 공유' 단추가 이 안에 겹쳐 뜬다 */
+.nq-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
 /* 너구리 게임 화면 (스도쿠 판도 id 가 board 라 클래스로 가른다) */
 .screen {
   display: block;

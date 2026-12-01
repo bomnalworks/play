@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   W, H, COL, PLANE, PLANE_X, PASS_MIN, SQUEEZE_GAP, createGame, start, step, wallAt, crashed, meters, gapAt, speedAt,
-  stoneHits,
+  stoneHits, expertSpeed, EXPERT_START, EXPERT_MAX, EXPERT_EVERY,
 } from '../public/games/plane/logic.js'
 
 function seeded(seed) {
@@ -164,4 +164,13 @@ test('지나간 벽·기둥은 버려 메모리가 쌓이지 않는다', () => {
   for (let i = 0; i < 120 * 60 && g.phase === 'playing'; i++) step(g, DT, autopilot(g))
   assert.ok(g.cols.length < (W / COL) + 10, `벽 점 ${g.cols.length}개`)
   assert.ok(g.pillars.length < 6)
+})
+
+test('전문가 배속: 출발 ×1.1, 250m 마다 2% 빨라지고 ×2 에서 멈춘다', () => {
+  assert.equal(expertSpeed(0), EXPERT_START)
+  assert.equal(expertSpeed(EXPERT_EVERY - 1), EXPERT_START)
+  assert.ok(Math.abs(expertSpeed(EXPERT_EVERY) - EXPERT_START * 1.02) < 1e-9)
+  for (let m = 10; m < 20000; m += 10) assert.ok(expertSpeed(m) >= expertSpeed(m - 10), `${m}m 에서 느려졌다`)
+  assert.equal(expertSpeed(100000), EXPERT_MAX)
+  assert.ok(expertSpeed(7000) < EXPERT_MAX && expertSpeed(7750) === EXPERT_MAX)
 })

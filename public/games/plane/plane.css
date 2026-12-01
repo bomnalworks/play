@@ -5,6 +5,9 @@
   max-width: 400px; margin: 0 auto 18px;
 }
 
+/* 게임 화면 상자 - 끝나면 '기록 공유' 단추가 이 안에 겹쳐 뜬다 */
+.pl-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
+
 .pl-sky {
   display: block; width: 100%; height: auto; aspect-ratio: var(--aspect); margin: 0 auto;
   background: #1c1714; border: 1px solid var(--line); border-radius: 12px;

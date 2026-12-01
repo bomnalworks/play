@@ -5,6 +5,7 @@ import { readSwipe, nextSwipe, swipeKeys, SWIPE_MIN } from '../public/games/neog
 import {
   BOX, W, H, HUD, WALL, FLOOR_Y, SCORE, LIVES, FRUITS, GAP_EDGE, LADDER_CLEAR, SPIKE_CLEAR,
   createGame, startGame, step, buildStage, boxOn, makeEnemy, ladderCenter, solidAt, hungerSeconds,
+  expertSpeed, EXPERT_START, EXPERT_MAX,
 } from '../public/games/neoguri/logic.js'
 
 const DT = 1 / 120
@@ -467,4 +468,13 @@ test('걷던 중 손가락이 살짝 위로 휜 것은 점프가 아니다 - 두
   assert.equal(nextSwipe('right', 25, -25), 'jumpRight')
   assert.equal(nextSwipe(null, 12, -12), 'jumpRight') // 처음부터 비스듬히 밀면 바로 뛴다
   assert.equal(nextSwipe('right', -20, 0), 'left') // 걷기끼리는 그대로 바뀐다
+})
+
+test('전문가 배속: 1단계 ×1.1, 단계마다 2% 빨라지고 ×2 에서 멈춘다', () => {
+  assert.equal(expertSpeed(1), EXPERT_START)
+  assert.ok(Math.abs(expertSpeed(2) - EXPERT_START * 1.02) < 1e-9)
+  for (let n = 2; n < 100; n++) assert.ok(expertSpeed(n) >= expertSpeed(n - 1), `${n}단계에서 느려졌다`)
+  assert.equal(expertSpeed(32), EXPERT_MAX)
+  assert.equal(expertSpeed(999), EXPERT_MAX)
+  assert.ok(expertSpeed(31) < EXPERT_MAX)
 })

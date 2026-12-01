@@ -11,6 +11,17 @@ export const other = (color) => 3 - color
 export const LEVELS = ['easy', 'normal', 'hard']
 export const LEVEL_NAME = { easy: '초급', normal: '중급', hard: '고급' }
 
+// 전문가 모드: 사람이 한 수를 둘 시간(초). 전문가로 연승할수록 EXPERT_DROP 만큼씩 줄고 EXPERT_MIN_SECONDS 에서 멈춘다.
+// 15초에서 시작해 10연승이면 12.3초, 66연승쯤 바닥 4초. 지면 연승이 끊겨 다시 15초. 시간 안에 못 두면 그 판은 진다
+// (둘 곳이 없어 넘기는 차례는 사람이 둘 일이 없으니 재지 않는다)
+export const EXPERT_START_SECONDS = 15
+export const EXPERT_MIN_SECONDS = 4
+export const EXPERT_DROP = 0.02
+
+/** 전문가 모드에서 한 수에 주는 시간(초). streak 는 지금 그 난이도의 전문가 연승 수 */
+export const moveSeconds = (streak = 0) =>
+  Math.max(EXPERT_MIN_SECONDS, EXPERT_START_SECONDS * (1 - EXPERT_DROP) ** Math.max(0, Math.floor(streak) || 0))
+
 // 칸마다 여덟 방향으로 뻗는 줄을 미리 만들어 둔다. 두 칸이 안 되는 줄로는 뒤집을 수 없어 뺀다.
 const RAYS = []
 for (let i = 0; i < 64; i++) {
@@ -137,9 +148,19 @@ export function undoTo(game, color) {
 
 export const canUndoTo = (game, color) => game.history.some((s) => s.turn === color)
 
-/** 이긴 쪽 색, 비기면 0. 끝나지 않았으면 null. */
+/** 시간이 다 돼 loser 가 진다 (돌 수와 상관없이). 이미 끝난 판이면 false */
+export function timeOut(game, loser) {
+  if (game.over) return false
+  game.over = true
+  game.passed = 0
+  game.loser = loser
+  return true
+}
+
+/** 이긴 쪽 색, 비기면 0. 끝나지 않았으면 null. 시간이 다 돼 끝난 판은 시간을 넘긴 쪽이 진다 */
 export function winner(game) {
   if (!game.over) return null
+  if (game.loser) return other(game.loser)
   const { black, white } = score(game.board)
   return black === white ? 0 : black > white ? BLACK : WHITE
 }

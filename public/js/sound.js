@@ -10,6 +10,10 @@ export const FANFARE = [
   [784, 0.1, 620], [1047, 0.42, 730],
 ]
 
+// 전문가 모드 시계 - '눌러서 시작'과 '시간이 다 됐어요' (시간 제한이 있는 게임이 같이 쓴다)
+export const GO = [[659, 0.06, 0], [880, 0.09, 90]]
+export const TIME_UP = [[392, 0.09, 0], [330, 0.09, 140], [262, 0.14, 280]]
+
 export function createSound(storeKey, tunes) {
   let audio = null
   let on = store.read(storeKey, true) !== false

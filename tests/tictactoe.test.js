@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   EMPTY, O, X, other, emptyBoard, openCells, winLine, outcome, createGame, play, chooseMove, LEVELS,
+  moveSeconds, timeOut, EXPERT_START_SECONDS, EXPERT_MIN_SECONDS,
 } from '../public/games/tictactoe/logic.js'
 
 const parse = (s) => s.replace(/\s/g, '').split('').map((ch) => (ch === 'O' ? O : ch === 'X' ? X : EMPTY))
@@ -84,4 +85,24 @@ test('중급은 두 갈래 함정에 걸릴 수 있다 - 고급과 차이가 난
   assert.ok(fell)
   for (let n = 0; n < 50; n++) assert.ok([1, 3, 5, 7].includes(chooseMove(parse('O.. .X. ..O'), X, 'hard')))
   assert.equal(other(O), X)
+})
+
+test('전문가: 한 수 시간은 4초에서 연승마다 2%씩 줄고 1.5초에서 멈춘다', () => {
+  assert.equal(moveSeconds(0), EXPERT_START_SECONDS)
+  assert.equal(moveSeconds(), EXPERT_START_SECONDS)
+  assert.ok(Math.abs(moveSeconds(1) - EXPERT_START_SECONDS * 0.98) < 1e-9)
+  for (let n = 1; n < 200; n++) assert.ok(moveSeconds(n) <= moveSeconds(n - 1))
+  assert.equal(moveSeconds(1000), EXPERT_MIN_SECONDS)
+  assert.equal(moveSeconds(-3), EXPERT_START_SECONDS) // 망가진 연승 수는 0 으로
+})
+
+test('전문가: 시간이 다 되면 그 판은 지고, 더 둘 수 없다', () => {
+  const g = createGame(O)
+  play(g, 4)
+  assert.ok(timeOut(g, O))
+  assert.equal(g.over, true)
+  assert.equal(g.result, X)
+  assert.equal(g.timeUp, true)
+  assert.equal(play(g, 0), false)
+  assert.equal(timeOut(g, X), false) // 두 번 끝나지 않는다
 })

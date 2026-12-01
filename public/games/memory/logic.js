@@ -12,6 +12,20 @@ export const STAGES = [
 ]
 export const MAX_STAGE = STAGES.length
 
+// 전문가 모드 제한 시간: 짝 하나에 EXPERT_PAIR_SECONDS 초. 전문가로 한 단계를 깰 때마다(단계 상관없이 모두 센다)
+// EXPERT_DROP 만큼 줄고 EXPERT_MIN_PAIR_SECONDS 에서 멈춘다 (2% 면 35번 깨면 바닥). 3초 미리 보기는 빼고 잰다.
+// 처음: 1단계 10초 · 2단계 30초 · 3단계 50초 · 4단계 75초 · 5단계 105초
+export const EXPERT_PAIR_SECONDS = 5
+export const EXPERT_DROP = 0.02
+export const EXPERT_MIN_PAIR_SECONDS = 2.5
+
+/** 전문가 모드에서 짝 하나에 주는 시간(초). clears 는 전문가로 깬 단계 수 */
+export const expertPairSeconds = (clears = 0) =>
+  Math.max(EXPERT_MIN_PAIR_SECONDS, EXPERT_PAIR_SECONDS * (1 - EXPERT_DROP) ** Math.max(0, clears))
+
+/** 전문가 모드에서 이 단계의 제한 시간(ms, 초 단위로 올림) */
+export const expertLimitMs = (stage, clears = 0) => Math.ceil(pairsOf(clampStage(stage)) * expertPairSeconds(clears)) * 1000
+
 // 카드 그림 묶음. public/games/memory/cards/<key>/01.webp … 로 있다 (scripts/cut-cards.py 가 만든다).
 // count 는 그 폴더의 그림 수 - tests/memory.test.js 가 실제 파일 수와 맞는지, 5단계에 모자라지 않은지 본다.
 export const THEMES = [

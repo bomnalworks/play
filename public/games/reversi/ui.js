@@ -1,18 +1,24 @@
 // 봄날 리버시 - 화면·입력 (규칙과 컴퓨터 상대는 logic.js)
 //
 // 전적과 설정은 이 브라우저(localStorage)에만 남고, 서버로 아무것도 보내지 않습니다.
+// 전문가 모드는 내 차례마다 한 수 제한 시간이 돈다 (연승할수록 짧아진다, logic.js moveSeconds).
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
+import { createShare } from '../../js/share.js'
+import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import {
   BLACK, WHITE, other, LEVELS, LEVEL_NAME,
-  createGame, play, legalMoves, score, undoTo, canUndoTo, winner, chooseMove,
+  createGame, play, legalMoves, score, undoTo, canUndoTo, winner, chooseMove, moveSeconds, timeOut,
 } from './logic.js'
 
 const PREF_KEY = 'bomnal-reversi-pref-v1'
-const RECORD_KEY = 'bomnal-reversi-record-v1'
+const RECORD_KEY = 'bomnal-reversi-record-v1' // 보통 모드 전적 (예전부터 쓰던 이름 그대로)
+const EXPERT_RECORD_KEY = 'bomnal-reversi-expert-record-v1'
+const MODE_KEY = 'bomnal-reversi-mode-v1'
+const LOW_MS = 3000 // 남은 시간이 이보다 적으면 시계가 빨개진다
 const SOUND_KEY = 'bomnal-reversi-sound-v1'
 // 컴퓨터가 바로 두면 무엇이 뒤집혔는지 볼 틈이 없다. 고급은 생각하는 데 이미 시간이 걸려 짧게 둔다.
 const WAIT_MS = { easy: 500, normal: 500, hard: 150 }
@@ -42,20 +48,43 @@ const undoBtn = $('#undo')
 const hintBtn = $('#hints')
 const soundBtn = $('#sound')
 const confetti = $('#confetti')
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 
 const pref = { level: 'normal', side: BLACK, hints: true, ...store.read(PREF_KEY, {}) }
 if (!LEVELS.includes(pref.level)) pref.level = 'normal'
 if (pref.side !== WHITE) pref.side = BLACK
-const record = createRecord(RECORD_KEY, LEVELS, LEVEL_NAME) // 난이도별 전적·연승 (/js/record.js)
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+const prefix = () => (view.mode === 'expert' ? 'reversi_expert' : 'reversi') // 방문 통계 이름 (reversi_start / reversi_expert_start …)
+
+// 난이도별 전적·연승 (/js/record.js) - 보통·전문가 따로 (#record-here, #record-here-expert)
+const records = {
+  normal: createRecord(RECORD_KEY, LEVELS, LEVEL_NAME),
+  expert: createRecord(EXPERT_RECORD_KEY, LEVELS, LEVEL_NAME, { anchor: 'record-here-expert', title: '내 전적 · 전문가' }),
+}
+const normalHere = $('#record-here') // 모드에 맞는 표만 보인다
+const expertHere = $('#record-here-expert')
+// 지금 그 난이도의 전문가 연승 수
+const expertStreak = (level) => records.expert.streak(level)
+
+// 판이 끝나면 내 기록을 이미지로 공유 (/js/share.js) - 판 위에 단추가 뜬다
+const share = createShare({ wrap: boardBox.parentElement, game: '봄날 리버시', path: '/games/reversi/' })
 
 const view = {
   game: null,
   thinking: false,
   cpuTimer: 0,
   started: false, // 이번 판에 내가 한 수라도 뒀는지 - 안 뒀으면 전적에 넣지 않는다
+  mode, // 이 판을 연 모드 (판 도중에 모드를 바꾸면 새 판이 열린다)
 }
+
+// 전문가 모드 시계: 내 차례마다 가득 채워 다시 잰다. 컴퓨터 차례·넘기는 차례에는 서 있다.
+// 페이지를 연 뒤 한 번도 누르지 않았으면 돌지 않는다 (열자마자 시간이 가지 않게). 탭을 가리면 멈춘다
+const turn = { clock: null, limit: 0 }
+let armed = false
+let raf = 0
 
 const cpu = () => other(pref.side)
 
@@ -100,28 +129,43 @@ const sideButtons = optionButtons(sideBox, [[BLACK, '흑 (먼저)'], [WHITE, '�
   newGame()
 })
 
+function setMode(next) {
+  if (next === mode) return
+  mode = next
+  store.write(MODE_KEY, mode)
+  newGame()
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
+
 /* ---------- 한 판 흐름 ---------- */
 
 function newGame() {
   clearTimeout(view.cpuTimer)
-  // 한 수라도 둔 판을 끝내지 않고 버리면 그 판 난이도의 연승을 끊는다 (난이도를 바꿔 새 판이 열릴 때도)
-  if (view.started && view.game && !view.game.over) record.quit(view.level)
+  stopClock()
+  share.hide()
+  // 한 수라도 둔 판을 끝내지 않고 버리면 그 판 난이도의 연승을 끊는다 (난이도·모드를 바꿔 새 판이 열릴 때도)
+  if (view.started && view.game && !view.game.over) records[view.mode].quit(view.level)
+  view.mode = mode
   view.level = pref.level
   view.game = createGame()
   view.thinking = false
   view.started = false
-  note(`${LEVEL_NAME[pref.level]} 컴퓨터와 한 판 · 나는 ${COLOR_NAME[pref.side]}${pref.side === BLACK ? ' - 먼저 두세요' : ''}`)
+  const limit = mode === 'expert' ? ` · 한 수 ${moveSeconds(expertStreak(pref.level)).toFixed(1)}초` : ''
+  note(`${mode === 'expert' ? '전문가 ' : ''}${LEVEL_NAME[pref.level]} 컴퓨터와 한 판${limit} · 나는 ${COLOR_NAME[pref.side]}${pref.side === BLACK ? ' - 먼저 두세요' : ''}`)
   render()
   if (view.game.turn === cpu()) cpuTurn()
+  else startClock()
 }
 
 function humanMove(i) {
   const game = view.game
   if (!game || game.over || view.thinking || game.turn !== pref.side) return
   if (!play(game, i)) return
+  stopClock()
   if (!view.started) {
     view.started = true
-    track('reversi_start')
+    track(`${prefix()}_start`)
   }
   Sound.play('place')
   render(true)
@@ -143,6 +187,7 @@ function next() {
       note('')
     }
     render()
+    startClock()
   } else {
     if (game.passed === pref.side) {
       Sound.play('pass')
@@ -167,9 +212,77 @@ function cpuTurn() {
   }, WAIT_MS[pref.level])
 }
 
+/* ---------- 전문가 시계 ---------- */
+
+function startClock() {
+  if (view.mode !== 'expert' || view.game.over) return showClock()
+  turn.limit = moveSeconds(expertStreak(view.level)) * 1000
+  turn.clock = createTimer()
+  if (armed && !document.hidden) startTimer(turn.clock, performance.now())
+  cancelAnimationFrame(raf)
+  raf = requestAnimationFrame(tick)
+}
+
+function stopClock() {
+  turn.clock = null
+  cancelAnimationFrame(raf)
+  showClock()
+}
+
+function tick(now) {
+  if (!turn.clock) return
+  const left = turn.limit - timerMs(turn.clock, now)
+  showClock(left)
+  if (left <= 0) return timeUp()
+  raf = requestAnimationFrame(tick)
+}
+
+// 시간이 다 됐다 - 돌 수와 상관없이 이 판은 진다
+function timeUp() {
+  stopClock()
+  if (!timeOut(view.game, pref.side)) return
+  if (!view.started) {
+    view.started = true // 내 차례를 놓친 것도 한 판으로 센다
+    track(`${prefix()}_start`)
+  }
+  finish()
+}
+
+// 남은 시간 (10초 아래는 소수 한 자리). 시계가 서 있으면 다음 내 차례에 받을 시간을 보여 준다
+// 매 프레임 불리므로 글자·빨강이 그대로면 DOM 을 건드리지 않는다
+let shownClock = ''
+function showClock(left) {
+  const hide = mode !== 'expert'
+  if (clockBox.hidden !== hide) clockBox.hidden = hide
+  if (hide) return
+  const running = turn.clock && isRunning(turn.clock)
+  const ms = Math.max(0, left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : moveSeconds(expertStreak(pref.level)) * 1000))
+  const text = `⏱ ${ms < 10000 ? (ms / 1000).toFixed(1) : Math.ceil(ms / 1000)}초`
+  const low = !!running && ms < LOW_MS
+  if (text + low === shownClock) return
+  shownClock = text + low
+  clockBox.textContent = text
+  clockBox.classList.toggle('low', low)
+}
+
+// 처음 누른 때부터 시계를 돌린다
+function arm() {
+  if (armed) return
+  armed = true
+  if (turn.clock && !document.hidden) startTimer(turn.clock, performance.now())
+}
+document.addEventListener('pointerdown', arm, true)
+document.addEventListener('keydown', arm, true)
+document.addEventListener('visibilitychange', () => {
+  if (!turn.clock) return
+  if (document.hidden) pauseTimer(turn.clock, performance.now())
+  else if (armed) startTimer(turn.clock, performance.now())
+})
+
 function finish() {
   const game = view.game
   view.thinking = false
+  stopClock()
   const { black, white } = score(game.board)
   const mine = pref.side === BLACK ? black : white
   const theirs = pref.side === BLACK ? white : black
@@ -177,11 +290,15 @@ function finish() {
   const result = w === 0 ? 'd' : w === pref.side ? 'w' : 'l'
 
   if (view.started) {
-    record.add(pref.level, result)
-    track('reversi_end')
+    records[view.mode].add(view.level, result)
+    track(`${prefix()}_end`)
   }
+  showShare(result, mine, theirs)
 
-  if (result === 'w') {
+  if (game.loser) {
+    note(`시간이 다 됐어요. 졌어요 (${mine} : ${theirs}) - 새 판으로 다시 해 보세요.`)
+    Sound.play('lose')
+  } else if (result === 'w') {
     note(`이겼어요! ${mine} : ${theirs}`)
     Sound.play('win')
     celebrate(confetti, { duration: CELEBRATE_MS })
@@ -194,10 +311,58 @@ function finish() {
   render()
 }
 
+/* ---------- 기록 공유 ---------- */
+
+const RESULT_NAME = { w: '승리', d: '무승부', l: '패배' }
+
+function showShare(result, mine, theirs) {
+  const game = view.game
+  const level = view.level
+  const line = records[view.mode].summary(level) // "12전 9승 2무 1패 · 3연승 중"
+  const limit = view.mode === 'expert' && `한 수 ${(turn.limit / 1000 || moveSeconds(0)).toFixed(1)}초`
+  const detail = [game.loser && '시간 초과', limit, line].filter(Boolean).join(' · ')
+  const board = game.board.slice()
+  share.show({ mode: view.mode, headline: `${LEVEL_NAME[level]} ${RESULT_NAME[result]} ${mine} : ${theirs}`, detail, shot: () => boardShot(board) })
+}
+
+// 공유 카드에 넣을 끝난 판 (판만, 화면의 판 색 그대로)
+function boardShot(board) {
+  const S = 60 // 칸 한 변
+  const B = 8 // 테두리
+  const size = S * 8 + B * 2
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = size
+  const ctx = cv.getContext('2d')
+  ctx.fillStyle = '#2f5225'
+  ctx.fillRect(0, 0, size, size)
+  for (let i = 0; i < 64; i++) {
+    const x = B + (i & 7) * S
+    const y = B + (i >> 3) * S
+    ctx.fillStyle = '#4d7a3c'
+    ctx.fillRect(x + 0.5, y + 0.5, S - 1, S - 1)
+    const v = board[i]
+    if (!v) continue
+    const g = ctx.createRadialGradient(x + S * 0.38, y + S * 0.34, S * 0.04, x + S / 2, y + S / 2, S * 0.42)
+    if (v === BLACK) {
+      g.addColorStop(0, '#4a4440')
+      g.addColorStop(0.6, '#1f1c1a')
+    } else {
+      g.addColorStop(0, '#ffffff')
+      g.addColorStop(0.55, '#f7f3ec')
+      g.addColorStop(1, '#ddd5c8')
+    }
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(x + S / 2, y + S / 2, S * 0.41, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return cv
+}
+
 function undoMove() {
   const game = view.game
-  // 끝난 판은 무르지 않는다 - 전적에 이미 들어갔다
-  if (!game || game.over || !canUndoTo(game, pref.side)) return
+  // 끝난 판은 무르지 않는다 - 전적에 이미 들어갔다. 전문가는 무르지 않는다 (무르면 시계가 다시 차서 생각할 시간을 번다)
+  if (!game || game.over || view.mode === 'expert' || !canUndoTo(game, pref.side)) return
   clearTimeout(view.cpuTimer)
   undoTo(game, pref.side)
   view.thinking = false
@@ -250,11 +415,16 @@ function render(moved = false) {
 
   for (const { value, btn } of levelButtons) btn.classList.toggle('on', value === pref.level)
   for (const { value, btn } of sideButtons) btn.classList.toggle('on', value === pref.side)
-  undoBtn.disabled = game.over || !canUndoTo(game, pref.side)
+  undoBtn.disabled = game.over || view.mode === 'expert' || !canUndoTo(game, pref.side)
   hintBtn.classList.toggle('on', pref.hints)
   hintBtn.setAttribute('aria-pressed', String(pref.hints))
 
-  recordBox.textContent = record.show(pref.level)
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  normalHere.hidden = mode !== 'normal'
+  expertHere.hidden = mode !== 'expert'
+
+  recordBox.textContent = `${mode === 'expert' ? '전문가 ' : ''}${records[mode].show(pref.level)}`
+  if (!turn.clock) showClock()
 }
 
 const note = (text) => {

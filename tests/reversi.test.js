@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   EMPTY, BLACK, WHITE, other, startBoard, flipsFor, legalMoves, hasMove, score,
   createGame, play, undoTo, canUndoTo, winner, chooseMove, LEVELS,
+  moveSeconds, timeOut, EXPERT_START_SECONDS, EXPERT_MIN_SECONDS,
 } from '../public/games/reversi/logic.js'
 
 // 글자로 판 그리기: . 빈칸 · X 흑 · O 백 (8줄 × 8칸)
@@ -201,4 +202,22 @@ test('난이도가 높을수록 이긴다', () => {
   }
   assert.ok(normalWins >= 5, `중급이 초급을 6판 중 ${normalWins}판 이김`)
   assert.ok(hardWins >= 4, `고급이 중급을 6판 중 ${hardWins}판 이김`)
+})
+
+test('전문가: 한 수 시간은 15초에서 연승마다 2%씩 줄고 4초에서 멈춘다', () => {
+  assert.equal(moveSeconds(0), EXPERT_START_SECONDS)
+  assert.ok(Math.abs(moveSeconds(10) - EXPERT_START_SECONDS * 0.98 ** 10) < 1e-9)
+  for (let n = 1; n < 200; n++) assert.ok(moveSeconds(n) <= moveSeconds(n - 1))
+  assert.equal(moveSeconds(1000), EXPERT_MIN_SECONDS)
+})
+
+test('전문가: 시간이 다 되면 돌이 더 많아도 시간을 넘긴 쪽이 진다', () => {
+  const g = createGame()
+  play(g, legalMoves(g.board, BLACK)[0]) // 흑 4 : 백 1
+  assert.ok(timeOut(g, BLACK))
+  assert.equal(g.over, true)
+  assert.equal(winner(g), WHITE)
+  assert.equal(play(g, legalMoves(g.board, WHITE)[0] ?? 0), false)
+  assert.equal(timeOut(g, WHITE), false)
+  assert.equal(winner(createGame()), null)
 })

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import {
   STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, createGame, flip, hideMiss, isFaceUp,
+  expertLimitMs, expertPairSeconds, EXPERT_MIN_PAIR_SECONDS,
 } from '../public/games/memory/logic.js'
 
 test('테마마다 적어 둔 그림 수가 실제 카드 파일 수와 같고, 5단계에 모자라지 않다', () => {
@@ -103,4 +104,13 @@ test('짝을 다 찾으면 끝난다', () => {
     assert.equal(g.tries, pairsOf(stage)) // 한 번도 안 틀렸다
     assert.equal(flip(g, 0), 'none')
   }
+})
+
+test('전문가 시간: 짝 하나에 5초, 깰 때마다 2%씩 줄고 2.5초에서 멈춘다', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((s) => expertLimitMs(s) / 1000), [10, 30, 50, 75, 105])
+  assert.equal(expertPairSeconds(0), 5)
+  for (let n = 1; n < 100; n++) assert.ok(expertPairSeconds(n) <= expertPairSeconds(n - 1))
+  assert.equal(expertPairSeconds(9999), EXPERT_MIN_PAIR_SECONDS)
+  assert.equal(expertLimitMs(5, 9999), Math.ceil(pairsOf(5) * EXPERT_MIN_PAIR_SECONDS) * 1000)
+  assert.equal(expertLimitMs(1, 1), Math.ceil(2 * 5 * 0.98) * 1000)
 })

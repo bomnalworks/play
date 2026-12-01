@@ -1,7 +1,8 @@
 // 내 전적 - 점수가 없어 명예의 전당이 없는 게임(리버시·틱택토)이 난이도별 승·무·패와 연승을 남기고 보여 준다.
 // 이 브라우저(localStorage)에만 남고 서버로는 아무것도 보내지 않는다.
 //
-// 페이지에 #record-here 자리가 있으면 거기에 난이도별 표를 그린다.
+// 페이지에 #record-here 자리(또는 anchor 로 넘긴 id)가 있으면 거기에 난이도별 표를 그린다.
+// 보통·전문가처럼 전적을 둘로 나누는 게임은 저장 이름·자리·제목을 달리해 두 번 만든다.
 // 저장 모양: { 난이도: { w, d, l, streak(지금 연승), best(최고 연승) } } - 예전 저장(w·d·l 만)도 그대로 읽는다.
 import { store } from './browser.js'
 
@@ -27,24 +28,27 @@ const streakText = (rec) => {
 
 /**
  * storeKey: 이 게임의 전적 저장 이름, levels: [난이도 값], names: { 난이도: 보이는 이름 }
+ * options.anchor: 표를 그릴 자리 id (기본 record-here), options.title: 표 제목 (기본 '내 전적')
  * add(level, 'w'|'d'|'l') 로 한 판을 넣고, quit(level) 은 끝내지 않고 버린 판 (전적에는 안 넣고 연승만 끊는다), show(level) 은 표에서 그 난이도를 짚고 판 아래에 쓸 한 줄 요약을 돌려준다.
+ * streak(level) 은 그 난이도의 지금 연승 수, summary(level) 은 난이도 이름 없는 한 줄 (표를 건드리지 않는다).
  */
-export function createRecord(storeKey, levels, names) {
+export function createRecord(storeKey, levels, names, { anchor: anchorId = ANCHOR, title = '내 전적' } = {}) {
   const raw = store.read(storeKey, {})
   const data = Object.fromEntries(levels.map((level) => [level, tidy(raw?.[level])]))
   let current = levels[0]
 
-  const anchor = globalThis.document?.getElementById(ANCHOR) // 화면 없이(테스트) 불러도 기록 계산은 된다
+  const anchor = globalThis.document?.getElementById(anchorId) // 화면 없이(테스트) 불러도 기록 계산은 된다
   let body = null
   if (anchor) {
     const card = document.createElement('section')
     card.className = 'card record'
-    card.innerHTML = `<h2>내 전적</h2>
+    card.innerHTML = `<h2></h2>
       <table class="record-table">
         <thead><tr><th scope="col">난이도</th><th scope="col">전적</th><th scope="col">승률</th><th scope="col">연승</th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="small">이 브라우저에만 남습니다. 승률은 비긴 판을 빼고 셉니다. 연승은 지거나 비기거나, 판 도중에 새 판을 열면 끊깁니다.</p>`
+    card.querySelector('h2').textContent = title
     anchor.appendChild(card)
     body = card.querySelector('tbody')
   }
@@ -78,10 +82,16 @@ export function createRecord(storeKey, levels, names) {
     draw()
   }
 
-  function line(level) {
+  // "12전 9승 2무 1패 · 3연승 중" - 난이도 이름 없이 (공유 카드 등). 한 판도 안 했으면 빈 글자
+  function summary(level) {
     const rec = data[level]
-    if (!rec || !games(rec)) return `${names[level]} - 아직 전적이 없어요`
-    return `${names[level]} ${tally(rec)}${rec.streak >= 2 ? ` · ${rec.streak}연승 중` : ''}`
+    if (!rec || !games(rec)) return ''
+    return `${tally(rec)}${rec.streak >= 2 ? ` · ${rec.streak}연승 중` : ''}`
+  }
+
+  function line(level) {
+    const sum = summary(level)
+    return sum ? `${names[level]} ${sum}` : `${names[level]} - 아직 전적이 없어요`
   }
 
   // 지는 판을 새 판으로 버려 연승을 지키지 못하게 - 패로 세지는 않는다
@@ -102,6 +112,8 @@ export function createRecord(storeKey, levels, names) {
     return line(level)
   }
 
+  const streak = (level) => data[level]?.streak ?? 0
+
   draw()
-  return { add, quit, show }
+  return { add, quit, show, streak, summary }
 }

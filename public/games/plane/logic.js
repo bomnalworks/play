@@ -32,6 +32,16 @@ const SQUEEZE_HOLD = 360 // 가장 좁은 채로 이어지는 거리
 const SQUEEZE_CLEAR = 120 // 좁은 굴 앞뒤로 종유석을 세우지 않는 거리
 const METER = 10 // 거리 10 = 1m
 
+// 전문가 모드: 게임 시간 전체를 빠르게 돌린다 (동굴 흐름·비행기 오르내림이 같은 비율로 빨라진다).
+// 굴 모양은 그대로라 지나갈 수 없는 굴이 생기지 않는다. 보통 모드의 가속(speedAt) 위에 곱한다.
+// 판이 없으니 EXPERT_EVERY m 마다 한 판으로 친다: 출발 ×1.1, 250m 마다 ×1.02, ×2 에서 멈춘다 (7750m 부터)
+export const EXPERT_START = 1.1
+export const EXPERT_STEP = 0.02
+export const EXPERT_MAX = 2
+export const EXPERT_EVERY = 250 // m
+/** 전문가 모드에서 이 거리(m)의 배속 */
+export const expertSpeed = (m) => Math.min(EXPERT_MAX, EXPERT_START * (1 + EXPERT_STEP) ** Math.floor(Math.max(0, m) / EXPERT_EVERY))
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 export const gapAt = (dist) => Math.max(GAP_MIN, GAP_START - dist * GAP_SHRINK)
 export const speedAt = (dist) => Math.min(SPEED_MAX, SPEED_START + dist * SPEED_GAIN)
