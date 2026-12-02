@@ -6,6 +6,8 @@ import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sou
 import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
+import { createHall } from '../../js/scores.js'
+import { createRun } from '../../js/progress.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   CAP, MAX_LEVEL, levelSpec, createGame, restart, pour, undo, addTube, useHint, hasMove, tubeDone,
@@ -81,6 +83,10 @@ const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: '봄날 물감 퍼즐', path: '/games/pour/' })
+// 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
+const hall = createHall('pour')
+const LEAGUE = { normal: 'all', expert: 'expert' }
+const runs = { normal: createRun('bomnal-pour-run-v1'), expert: createRun('bomnal-pour-expert-run-v1') }
 let marks = store.read(MARKS_KEY, false) === true
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 const modeTag = () => (mode === 'expert' ? '전문가 ' : '')
@@ -345,6 +351,9 @@ function doHint() {
 }
 
 function win(at) {
+  // 1단계부터 이어 온 판이면 순위에 올린다 (처음 한 번만 이니셜을 묻고, 그 뒤로는 같은 이니셜 기록을 고쳐 쓴다)
+  const ranked = runs[mode].win(game.level)
+  if (ranked) hall.offer(LEAGUE[mode], ranked, { repeat: true })
   const best = store.read(BEST_KEYS[mode], 0)
   if (!(best >= game.level)) store.write(BEST_KEYS[mode], game.level)
   endAt = at
@@ -364,6 +373,7 @@ function win(at) {
 // 전문가 모드에서 시간이 다 됐다
 function lose(now) {
   endAt = now
+  runs[mode].stop()
   sel = -1
   anim = null
   hintAt = null
@@ -416,6 +426,7 @@ const sayLevel = () => say(`${modeTag()}${game.level}단계${started ? '' : '. �
 function start(next) {
   game = next
   share.hide()
+  queueMicrotask(() => runs[mode].open(game.level, !trial)) // 아래 save() 가 체험 판(trial)을 풀 수 있어 그 뒤에 연다
   started = !timed()
   clock = createTimer()
   bonusMs = 0
@@ -458,7 +469,9 @@ function save() {
 function setMode(next) {
   if (next === mode) return
   save()
+  runs[mode].stop()
   mode = next
+  hall.show(LEAGUE[mode])
   store.write(MODE_KEY, mode)
   trial = false
   start(load(mode))
@@ -1002,4 +1015,6 @@ resize()
 start(game)
 if (!jumped) askResume()
 requestAnimationFrame(frame)
+runs[mode].open(game.level, !trial)
+hall.show(LEAGUE[mode])
 mountAd()

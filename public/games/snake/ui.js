@@ -1,19 +1,28 @@
 // 봄날 뱀 게임 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 최고 점수·가장 멀리 간 단계(모드별)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드·1단계부터 한 판만)
+// 최고 기록·가장 멀리 간 단계(모드별)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 1단계부터 한 판만)
+// 기록 = 통과한 단계 수, 같으면 걸린 시간(뱀이 움직인 시간만 - 멈춤·단계 사이 쉬는 때는 안 센다)
+// 모드: 보통 · 전문가(1.25배) · 오늘의 판(보통 빠르기, 날짜로 사과 자리가 정해져 모두 같은 판)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
+import { stageTimeScore, splitStageTime, dailyBoard, kstDay } from '../../js/scores-rules.js'
+import { formatTime } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { celebrate } from '../../js/celebrate.js'
 import {
   N, FLOOR, HOLE, LAP, createGame, turn, go, tick, nextStage, retryStage, tickOf, speedOf, hasTrap, holeCells,
-  applesLeft, stageBonus,
+  applesLeft, daySeed,
 } from './logic.js'
 
-const BEST_KEYS = { normal: 'bomnal-snake-best-v1', expert: 'bomnal-snake-expert-best-v1' } // 최고 점수
+// 최고 기록 (stageTimeScore 값). 오늘의 판은 { day, best } 로 그날 것만
+const BEST_KEYS = { normal: 'bomnal-snake-best-v2', expert: 'bomnal-snake-expert-best-v2', daily: 'bomnal-snake-daily-best-v1' }
+const MODES = ['normal', 'expert', 'daily']
+const BOARD = { normal: 'all', expert: 'expert' } // 명예의 전당 리그 (오늘의 판은 날짜 판)
+const boardOf = (m) => BOARD[m] ?? dailyBoard()
+const dayLabel = () => `${Number(kstDay().slice(4, 6))}월 ${Number(kstDay().slice(6))}일`
 const REACH_KEY = 'bomnal-snake-reach-v1' // 모드별로 가장 멀리 간 단계 { normal, expert } - 이어하기
 const MODE_KEY = 'bomnal-snake-mode-v1'
 const SOUND_KEY = 'bomnal-snake-sound-v1'
@@ -68,23 +77,38 @@ const resumeBtn = $('#resume')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
 const clockBox = $('#clock')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert'), daily: $('#mode-daily') }
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('snake')
 const share = createShare({ wrap: canvas.parentElement, game: '봄날 뱀 게임', path: '/games/snake/' })
 
-let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-let best = store.read(BEST_KEYS[mode], 0) || 0
+let mode = MODES.includes(store.read(MODE_KEY, 'normal')) ? store.read(MODE_KEY, 'normal') : 'normal'
+function readBest() {
+  if (mode !== 'daily') return store.read(BEST_KEYS[mode], 0) || 0
+  const saved = store.read(BEST_KEYS.daily, null)
+  return saved?.day === kstDay() ? saved.best : 0
+}
+function writeBest(value) {
+  store.write(BEST_KEYS[mode], mode === 'daily' ? { day: kstDay(), best: value } : value)
+}
+let best = readBest()
+function bestText(v) {
+  if (!v) return '아직 없음'
+  const { stages, ms } = splitStageTime(v)
+  return `${stages}단계 · ${formatTime(ms)}`
+}
 const reachOf = () => (store.read(REACH_KEY, {}) ?? {})[mode] ?? 1
 function saveReach(stage) {
   const all = store.read(REACH_KEY, {}) ?? {}
   if ((all[mode] ?? 1) < stage) store.write(REACH_KEY, { ...all, [mode]: stage })
 }
-// 방문 통계 이름 - 보통은 snake_start/snake_over, 전문가는 snake_expert_start/over
-const eventName = (name) => (mode === 'expert' ? `snake_expert_${name}` : `snake_${name}`)
+// 방문 통계 이름 - 보통은 snake_start/snake_over, 전문가는 snake_expert_*, 오늘의 판은 snake_daily_*
+const eventName = (name) => (mode === 'normal' ? `snake_${name}` : `snake_${mode}_${name}`)
+const makeGame = (stage) => createGame({ stage, mode, seed: mode === 'daily' ? daySeed(kstDay()) : null })
 
-let game = createGame({ mode })
+let game = makeGame(1)
+let runMs = 0 // 이 판에서 뱀이 움직인 시간
 let started = false // 이 판(게임)에서 한 번이라도 출발했나
 let paused = false
 let phaseAt = 0 // 깨거나 부딪힌 때
@@ -102,7 +126,8 @@ function clone(body) {
 function newRun(stage = 1) {
   runId += 1
   share.hide()
-  game = createGame({ stage, mode })
+  game = makeGame(stage)
+  runMs = 0
   started = false
   paused = false
   newRecord = false
@@ -166,13 +191,17 @@ function tap() {
   }
 }
 
+const clearedOf = () => game.stage - 1 // 끝난 단계는 못 깬 단계
+
 function finish() {
   phaseAt = performance.now()
-  const score = game.score
-  newRecord = score > best
+  const cleared = clearedOf()
+  const value = cleared > 0 ? stageTimeScore(cleared, runMs) : 0
+  const fair = game.fromStage === 1 // 이어하기 판은 중간부터라 기록·순위에서 뺀다
+  newRecord = fair && value > best
   if (newRecord) {
-    best = score
-    store.write(BEST_KEYS[mode], best)
+    best = value
+    writeBest(best)
   }
   track(eventName('over'))
   Sound.play(newRecord ? 'record' : 'over')
@@ -185,23 +214,25 @@ function finish() {
   shot.getContext('2d').drawImage(canvas, 0, 0)
   const record = {
     mode,
-    headline: `${score}점`,
+    best: newRecord,
+    headline: `${cleared}단계 통과`,
     detail: [
-      `${game.stage}단계`,
+      formatTime(runMs),
       `사과 ${game.eaten}개`,
-      newRecord ? '내 최고 기록' : `최고 ${best}점`,
+      mode === 'daily' && `${dayLabel()} 판`,
       mode === 'expert' && `속도 ×${speedOf(game.stage, mode).toFixed(2)}`,
     ].filter(Boolean).join(' · '),
+    // 오늘의 판은 모두 같은 판이라 그 점을 찌른다
+    taunt: mode === 'daily' ? (newRecord ? '오늘의 판, 나 여기까지 왔다. 따라와 봐' : '오늘의 판은 모두 같은 판. 나보다 잘할 수 있어?') : undefined,
     shot,
   }
-  // 명예의 전당: 보통 모드에서 1단계부터 한 판만 (이어하기 판은 점수가 중간부터라 뺀다)
+  // 명예의 전당: 리그별(보통·전문가)·오늘의 판, 1단계부터 한 판만
   const run = runId
-  const fair = mode === 'normal' && game.fromStage === 1 && score > 0
-  const offered = fair ? hall.offer('all', score) : Promise.resolve()
+  const offered = fair && value > 0 ? hall.offer(boardOf(mode), value) : Promise.resolve()
   offered.then(() => {
     if (run === runId && game.phase === 'over') share.show(record)
   })
-  say(newRecord ? `${score}점, 최고 기록입니다` : `끝. ${score}점, ${game.stage}단계까지. 최고 ${best}점`)
+  say(newRecord ? `${cleared}단계 통과, 최고 기록입니다` : `끝. ${cleared}단계 통과, ${formatTime(runMs)}. 최고 ${bestText(best)}`)
 }
 
 const CRASH = { wall: '벽에 부딪혔어요', hole: '구멍에 빠졌어요', self: '몸에 부딪혔어요' }
@@ -215,7 +246,7 @@ function step() {
     saveReach(game.stage + 1)
     Sound.play('clear')
     celebrate(confetti, { duration: game.stage % 5 === 0 ? 1800 : 1000 })
-    say(`${game.stage}단계 통과. 보너스 ${stageBonus(game.stage)}점`)
+    say(`${game.stage}단계 통과. ${formatTime(runMs)}`)
   } else if (r === 'die') {
     phaseAt = performance.now()
     Sound.play('die')
@@ -299,6 +330,7 @@ startBtn.addEventListener('click', () => {
   if (go(game)) onGo()
 })
 resumeBtn.addEventListener('click', () => {
+  if (mode === 'daily') return
   newRun(reachOf())
   if (go(game)) onGo()
 })
@@ -309,13 +341,15 @@ function setMode(next) {
   if (next === mode) return
   mode = next
   store.write(MODE_KEY, mode)
-  best = store.read(BEST_KEYS[mode], 0) || 0
+  best = readBest()
   newRun(1)
   showMode()
-  say(mode === 'expert' ? '전문가 모드. 처음부터 1.25배 빠릅니다' : '보통 모드')
+  hall.show(boardOf(mode))
+  say({ expert: '전문가 리그. 처음부터 1.25배 빠릅니다', daily: '오늘의 판. 오늘은 모두 같은 사과 자리입니다' }[mode] ?? '보통 리그')
 }
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns.daily.addEventListener('click', () => setMode('daily'))
 
 // 다른 탭으로 가면 잠깐 멈춘다
 document.addEventListener('visibilitychange', () => {
@@ -345,7 +379,7 @@ function showButtons() {
   startBtn.textContent = game.phase === 'over' ? '다시' : fresh ? '시작' : '처음부터'
   const reach = reachOf()
   // 이어하기는 판이 돌고 있지 않을 때만 (시작 전·끝난 뒤)
-  resumeBtn.hidden = !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
+  resumeBtn.hidden = mode === 'daily' || !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
   resumeBtn.textContent = `이어하기 (${reach}단계)`
 }
 function say(text = '') {
@@ -488,11 +522,11 @@ function drawHud() {
   ctx.textAlign = 'right'
   ctx.font = `700 15px ${FONT}`
   ctx.fillStyle = COLORS.hud
-  ctx.fillText(`${game.score}점`, W - 10, 5)
+  ctx.fillText(formatTime(runMs), W - 10, 5)
   for (let i = 0; i < 3; i++) heart(W - 16 - i * 17, 23, 13, i < game.hearts ? COLORS.heart : COLORS.heartLost)
   ctx.font = `12px ${FONT}`
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(`최고 ${best}점`, W - 66, 24)
+  ctx.fillText(best ? `최고 ${splitStageTime(best).stages}단계` : '', W - 66, 24)
 }
 
 function drawCenter(lines) {
@@ -528,7 +562,8 @@ function overlay() {
     const first = !started && game.fromStage === 1 && game.stage === 1
     const faster = game.stage > 1 && (game.stage - 1) % LAP === 0
     return drawCenter([
-      [first ? '봄날 뱀 게임' : `${game.stage}단계 · ${game.shape.name}`, 22, COLORS.hud],
+      [first ? (mode === 'daily' ? `오늘의 판 · ${dayLabel()}` : '봄날 뱀 게임') : `${game.stage}단계 · ${game.shape.name}`, 22, COLORS.hud],
+      [first && mode === 'daily' ? '오늘은 모두 같은 판. 누가 더 멀리 갈까?' : '', 14, COLORS.gold],
       [`사과 ${game.goal}개를 다 먹으면 통과`, 14],
       [hasTrap(game.stage) ? '가운데 구멍 조심!' : '', 14, COLORS.gold],
       [faster ? `빨라져요 ×${speedOf(game.stage, mode).toFixed(2)}` : '', 15, COLORS.gold],
@@ -536,16 +571,16 @@ function overlay() {
     ])
   }
   if (p === 'cleared') {
-    return drawCenter([[`${game.stage}단계 통과!`, 24, COLORS.hud], [`보너스 +${stageBonus(game.stage)}점`, 14, COLORS.gold], [again, 14]])
+    return drawCenter([[`${game.stage}단계 통과!`, 24, COLORS.hud], [formatTime(runMs), 14, COLORS.gold], [again, 14]])
   }
   if (p === 'dead') {
     return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [`하트 ${game.hearts}개 남았어요`, 14], [held() ? '눌러서 이 단계 다시' : '', 14]])
   }
   if (p === 'over') {
     return drawCenter([
-      [`${game.score}점`, 28, COLORS.hud],
-      [newRecord ? '최고 기록!' : `최고 ${best}점`, 14, newRecord ? COLORS.gold : COLORS.hudSoft],
-      [`${game.stage}단계까지 · 사과 ${game.eaten}개`, 14],
+      [`${clearedOf()}단계 통과`, 28, COLORS.hud],
+      [newRecord ? '최고 기록!' : `최고 ${bestText(best)}`, 14, newRecord ? COLORS.gold : COLORS.hudSoft],
+      [`${formatTime(runMs)} · 사과 ${game.eaten}개`, 14],
       [held() ? '눌러서 다시' : '', 14],
     ])
   }
@@ -561,6 +596,7 @@ function frame(ts) {
   const len = tickOf(game.stage, mode)
   if (game.phase === 'playing' && !paused) {
     acc += dt
+    runMs += dt * 1000
     while (acc >= len && game.phase === 'playing') {
       acc -= len
       step()
@@ -578,6 +614,6 @@ resize()
 window.addEventListener('resize', resize)
 showMode()
 requestAnimationFrame(frame)
-hall.show('all')
+hall.show(boardOf(mode))
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
 mountAd()

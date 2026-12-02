@@ -10,6 +10,8 @@
 //   const share = createShare({ wrap: 판을 감싼 상자, game: '봄날 물감 퍼즐', path: '/games/pour/', onOpen })
 //   onOpen 은 (있으면) 단추를 누른 순간 불린다 - 저절로 다음 판으로 넘어가는 게임이 넘기기를 멈출 때 쓴다
 //   판이 끝나면  share.show({ mode: 'expert', headline: '23단계 통과', detail: '62.4초 남기고 · 41번 부어서', shot: () => 판 캔버스 })
+//   record.best 가 true 면(내 최고 기록) 자랑하는 문구, 아니면 도전하는 문구를 카드와 공유 글 첫 줄에 넣는다.
+//   게임이 직접 주려면 record.taunt: '…' (예: 오늘의 판은 '같은 판이다' 쪽으로)
 //   새 판을 열면 share.hide()
 // shot 은 기록 카드 가운데 들어갈 게임 화면(캔버스, 또는 캔버스를 돌려주는 함수). 없으면 글자만 크게 그린다.
 import { track } from './browser.js'
@@ -25,12 +27,26 @@ const symbol = new Image()
 symbol.src = '/assets/bomnal-symbol.svg'
 const symbolReady = symbol.decode?.().catch(() => {}) // 카드를 미리 그릴 때 로고가 빠지지 않게 기다린다
 
-const modeName = (mode) => (mode === 'expert' ? '전문가' : '보통')
+const modeName = (mode) => (mode === 'expert' ? '전문가' : mode === 'daily' ? '오늘의 판' : '보통')
+
+// 카드에 크게 박는 한마디 - 보는 사람이 "나도 한 판?" 하게. 공유 글 첫 줄에도 같이 들어간다
+const TAUNTS = {
+  dare: ['덤벼 봐. 이 기록 넘을 수 있어?', '나보다 잘하면 인정한다', '한 판이면 된다고? 해 봐', '도전장 보냄. 받을 거지?', '이거 넘기면 진짜 고수', '너도 해 봐. 생각보다 어렵다'],
+  best: ['이 구역 1등은 나!', '최고 기록 갱신. 따라올 테면 와 봐', '오늘 손이 좀 풀렸다. 덤벼 봐', '내 기록 깰 사람 손?'],
+  expert: ['전문가 모드다. 덤빌 사람?', '전문가 모드로 이만큼. 따라올 수 있어?'],
+}
+const pick = (list) => list[Math.floor(Math.random() * list.length)]
+export function tauntOf(record) {
+  if (record.taunt) return record.taunt
+  if (record.best) return pick(TAUNTS.best)
+  if (record.mode === 'expert') return pick(TAUNTS.expert)
+  return pick(TAUNTS.dare)
+}
 
 // 공유할 글 (스레드 글쓰기·공유 창에 같이 들어간다)
 function shareText(game, record, url) {
-  const what = [record.mode === 'expert' ? modeName(record.mode) : '', record.headline].filter(Boolean).join(' ')
-  return `${game} ${what}${record.detail ? ` (${record.detail})` : ''}. 같이 해 보세요.\n${url}`
+  const what = [record.mode && record.mode !== 'normal' ? modeName(record.mode) : '', record.headline].filter(Boolean).join(' ')
+  return `${record.dare}\n${game} ${what}${record.detail ? ` (${record.detail})` : ''}\n${url}`
 }
 
 function rounded(ctx, x, y, w, h, r) {
@@ -51,7 +67,7 @@ function fitText(ctx, text, x, y, maxW, size, weight) {
 }
 
 // 기록 카드를 캔버스에 그린다
-function drawCard(game, record) {
+export function drawCard(game, record) {
   const cv = document.createElement('canvas')
   cv.width = W
   cv.height = H
@@ -114,6 +130,7 @@ function drawCard(game, record) {
     ctx.drawImage(shot, box.x + (box.w - sw) / 2, box.y + (box.h - sh) / 2, sw, sh)
     ctx.restore()
   }
+  if (record.dare) drawDare(ctx, record.dare, hasShot ? 1110 : 860)
 
   // 발: 주소
   ctx.textAlign = 'center'
@@ -122,8 +139,35 @@ function drawCard(game, record) {
   ctx.fillText(SITE.replace('https://', ''), W / 2, H - 92)
   ctx.fillStyle = C.muted
   ctx.font = `500 26px ${FONT}`
-  ctx.fillText('설치 없이 브라우저에서 바로 하는 게임', W / 2, H - 48)
+  ctx.fillText('설치 없이 바로 한 판 · 내 기록 넘어 보기', W / 2, H - 48)
   return cv
+}
+
+// 도발 한마디 딱지: 브라운 바탕에 아이보리 글자, 살짝 기울여 게임 화면 아래쪽에 겹친다
+function drawDare(ctx, text, y) {
+  ctx.save()
+  ctx.translate(W / 2, y)
+  ctx.rotate(-0.035)
+  ctx.font = `800 52px ${FONT}`
+  let size = 52
+  while (ctx.measureText(text).width > W - 260 && size > 30) {
+    size -= 2
+    ctx.font = `800 ${size}px ${FONT}`
+  }
+  const w = ctx.measureText(text).width + 88
+  const h = size + 52
+  ctx.shadowColor = 'rgba(58, 50, 44, 0.28)'
+  ctx.shadowBlur = 18
+  ctx.shadowOffsetY = 6
+  rounded(ctx, -w / 2, -h / 2, w, h, h / 2)
+  ctx.fillStyle = C.brown
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.fillStyle = C.ivory
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(text, 0, 3)
+  ctx.restore()
 }
 
 const toBlob = (cv) => new Promise((ok, fail) => cv.toBlob((b) => (b ? ok(b) : fail(new Error('이미지를 못 만들었어요'))), 'image/png'))
@@ -255,7 +299,7 @@ export function createShare({ wrap, game, path, onOpen }) {
     /** 판이 끝났다 - 단추를 보인다 */
     show(next) {
       round += 1
-      record = next
+      record = { ...next, dare: tauntOf(next) }
       card = null
       making = null
       btn.hidden = false

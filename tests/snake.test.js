@@ -205,3 +205,21 @@ test('판 밖은 벽이다', () => {
   assert.equal(cellAt(g, -1, 0), OUT)
   assert.equal(cellAt(g, N, N), OUT)
 })
+
+test('오늘의 판: 같은 날이면 사과 자리가 같고, 하트를 잃고 다시 해도 같다. 날이 다르면 다르다', async () => {
+  const { daySeed } = await import('../public/games/snake/logic.js')
+  const a = createGame({ seed: daySeed(20261202) })
+  const b = createGame({ seed: daySeed(20261202) })
+  const c = createGame({ seed: daySeed(20261203) })
+  const key = (g) => g.apples.map((p) => `${p.x},${p.y}`).join(' ')
+  assert.equal(key(a), key(b))
+  assert.notEqual(key(a), key(c))
+  const first = key(a)
+  go(a)
+  turn(a, 'up')
+  for (let i = 0; i < N * 2 && a.phase === 'playing'; i++) tick(a)
+  if (a.phase === 'dead') {
+    retryStage(a)
+    assert.equal(key(a), first)
+  }
+})

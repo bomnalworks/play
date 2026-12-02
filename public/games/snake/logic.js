@@ -216,8 +216,8 @@ function placeApples(g, count) {
  * 새 게임. stage 를 주면 그 단계부터 (이어하기 - 명예의 전당에는 안 올라간다)
  * phase: ready(첫 방향을 기다림) → playing → cleared(다 먹음) / dead(하트를 잃음) / over(끝)
  */
-export function createGame({ stage = 1, mode = 'normal', rng = Math.random, hearts = HEARTS } = {}) {
-  const g = { mode, rng, hearts, score: 0, eaten: 0, fromStage: stage }
+export function createGame({ stage = 1, mode = 'normal', rng = Math.random, hearts = HEARTS, seed = null } = {}) {
+  const g = { mode, rng, hearts, score: 0, eaten: 0, fromStage: stage, seed }
   setStage(g, stage)
   return g
 }
@@ -234,8 +234,25 @@ function setStage(g, stage) {
     goal: applesOf(stage),
     crash: null, // 무엇에 부딪혔나 (wall·hole·self)
   })
+  // 오늘의 판: 단계마다 같은 씨앗에서 새로 뽑는다 - 하트를 잃고 다시 해도, 누가 해도 사과 자리가 같다
+  if (g.seed != null) g.rng = seededRng(g.seed * 1000 + stage)
   g.apples = placeApples(g, g.goal)
 }
+
+/** 늘 같은 순서로 나오는 난수 (오늘의 판·테스트) */
+export function seededRng(seed) {
+  let s = seed >>> 0 || 1
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+  }
+}
+
+/** 날짜(YYYYMMDD 숫자)로 오늘의 판 씨앗을 만든다 */
+export const daySeed = (ymd) => (Number(ymd) * 2654435761) >>> 0
 
 /** 다음 단계로 (cleared 뒤) */
 export function nextStage(g) {

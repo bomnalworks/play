@@ -4,15 +4,21 @@
 // 페이지에 #hall-here 자리가 없으면 아무것도 그리지 않는다. 서버가 안 받거나 느려도 놀이는 그대로 된다 (순위표 칸만 감춘다).
 import { track, store } from './browser.js'
 import { formatTime } from './timer.js'
-import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies } from './scores-rules.js'
+import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies, splitStageTime } from './scores-rules.js'
 
 // 순위표 서버 주소 (worker/README.md). 이 PC 에서는 npm run scores 로 띄운 시험 서버를 쓴다
 const API = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://scores.bomnalworks.com'
 const NAME_KEY = 'bomnal-hall-name-v1' // 지난번에 쓴 이니셜 (다음에 미리 채워 둔다)
+const JOINED_KEY = 'bomnal-hall-joined-v1' // 단계 게임에서 한 번 이니셜을 남긴 판 { 'arrows:all': 'ABC' } - 그 뒤로는 묻지 않고 고쳐 쓴다
+const skipped = new Set() // 이번에 '안 남기기'를 누른 판 - 단계마다 다시 묻지 않는다
 const ANCHOR = 'hall-here'
 
 const fmt = (game, score) => {
   const { unit } = GAMES[game]
+  if (unit === 'stage-time') {
+    const { stages, ms } = splitStageTime(score)
+    return `${stages}단계 · ${formatTime(ms)}`
+  }
   return unit === 'time' ? formatTime(score) : `${score.toLocaleString('ko-KR')}${unit}`
 }
 
@@ -91,8 +97,13 @@ export function createHall(game) {
     }
   }
 
-  async function offer(rawBoard, score) {
+  /**
+   * 순위에 들면 이니셜을 받아 올린다.
+   * repeat: 단계 게임처럼 기록이 계속 자라는 게임 - 처음 한 번만 묻고, 그 뒤로는 같은 이니셜로 조용히 고쳐 쓴다
+   */
+  async function offer(rawBoard, score, { repeat = false } = {}) {
     const board = String(rawBoard)
+    const tag = `${game}:${board}`
     if (!scoreOk(game, board, score)) return
     let top
     try {
@@ -102,12 +113,26 @@ export function createHall(game) {
     }
     if (!qualifies(game, top, score)) return
     let sent
-    try {
-      sent = await askName(game, board, score, boardLabel(board))
-    } catch {
-      return // 창을 못 띄우는 브라우저 - 순위표만 빼고 놀이는 그대로
+    const joined = repeat ? (store.read(JOINED_KEY, {}) ?? {})[tag] : null
+    if (joined) {
+      try {
+        sent = await postScore(game, board, joined, score)
+      } catch {
+        return
+      }
+    } else {
+      if (repeat && skipped.has(tag)) return
+      try {
+        sent = await askName(game, board, score, boardLabel(board))
+      } catch {
+        return // 창을 못 띄우는 브라우저 - 순위표만 빼고 놀이는 그대로
+      }
+      if (!sent) {
+        if (repeat) skipped.add(tag)
+        return
+      }
+      if (repeat) store.write(JOINED_KEY, { ...(store.read(JOINED_KEY, {}) ?? {}), [tag]: store.read(NAME_KEY, '') })
     }
-    if (!sent) return
     // 다시 받지 않고 서버가 돌려준 순위를 그대로 그린다. 그사이 다른 사람이 먼저 들어 순위 밖(rank 0)이 됐어도 새 순위는 보여 준다
     shown = board
     fresh = { board, top: sent.top, rank: sent.rank, until: Date.now() + 10_000 }

@@ -79,7 +79,9 @@ export async function handle(request, env, now = Date.now()) {
 
     const at = new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10) // 한국 날짜
     const { list, rank } = insertScore(game, await readTop(env, game, board), { name, score, at })
-    if (rank) await env.SCORES.put(keyOf(game, board), JSON.stringify(list))
+    // 오늘의 판 순위는 사흘 뒤 저절로 지워진다 (날마다 열쇠가 하나씩 쌓이지 않게)
+    const keep = board.startsWith('d') ? { expirationTtl: 3 * 86400 } : undefined
+    if (rank) await env.SCORES.put(keyOf(game, board), JSON.stringify(list), keep)
     return json(request, { top: list, rank })
   }
 

@@ -135,3 +135,37 @@ test('규칙의 모든 게임·판이 서버에서 읽힌다', async () => {
     }
   }
 })
+
+test('오늘의 판 순위표: 뱀 게임만, 어제·오늘·내일 날짜만 받는다', async () => {
+  const { boardOk, dailyBoard, kstDay } = await import('../public/js/scores-rules.js')
+  assert.ok(boardOk('snake', dailyBoard()))
+  assert.ok(boardOk('snake', `d${kstDay(Date.now(), -1)}`))
+  assert.equal(boardOk('snake', `d${kstDay(Date.now(), -3)}`), false)
+  assert.equal(boardOk('snake', 'd2020'), false)
+  assert.equal(boardOk('plane', dailyBoard()), false)
+  assert.equal(GAMES.snake.label(dailyBoard(Date.UTC(2026, 11, 2, 3))), '오늘의 판 · 12월 2일')
+})
+
+test('판 게임 순위: 단계가 많을수록, 같으면 빠를수록 위', async () => {
+  const { stageTimeScore, splitStageTime } = await import('../public/js/scores-rules.js')
+  assert.ok(stageTimeScore(5, 600_000) > stageTimeScore(4, 1_000))
+  assert.ok(stageTimeScore(5, 60_000) > stageTimeScore(5, 61_000))
+  assert.deepEqual(splitStageTime(stageTimeScore(12, 83_400)), { stages: 12, ms: 83_400 })
+  assert.ok(scoreOk('snake', 'expert', stageTimeScore(1, 9_000)))
+  assert.equal(scoreOk('snake', 'all', stageTimeScore(0, 9_000)), false)
+})
+
+test('화살·물감은 이니셜 하나에 한 줄 - 더 나은 기록일 때만 고쳐 쓴다', async () => {
+  const { stageTimeScore } = await import('../public/js/scores-rules.js')
+  let list = insertScore('arrows', [], { name: 'ABC', score: stageTimeScore(3, 60_000), at: 'x' }).list
+  list = insertScore('arrows', list, { name: 'XYZ', score: stageTimeScore(2, 10_000), at: 'x' }).list
+  const up = insertScore('arrows', list, { name: 'ABC', score: stageTimeScore(4, 90_000), at: 'x' })
+  assert.equal(up.list.length, 2)
+  assert.equal(up.rank, 1)
+  const worse = insertScore('arrows', up.list, { name: 'ABC', score: stageTimeScore(1, 1_000), at: 'x' })
+  assert.equal(worse.rank, 0)
+  assert.deepEqual(worse.list, up.list)
+  // 뱀 게임은 오락실처럼 같은 이니셜도 여러 줄
+  const snake = insertScore('snake', [{ name: 'ABC', score: stageTimeScore(3, 1), at: 'x' }], { name: 'ABC', score: stageTimeScore(2, 1), at: 'x' })
+  assert.equal(snake.list.length, 2)
+})

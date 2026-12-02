@@ -9,6 +9,24 @@ import { MAX_STAGE, pairsOf } from '../games/memory/logic.js'
 export const TOP = 5 // 1~5등
 
 const sec = (s) => s * 1000
+
+// 오늘의 판: 판 이름이 'd' + 한국 날짜 8자리 (d20261202). 어제·오늘·내일만 받는다 (자정 앞뒤·시계 차이)
+export const kstDay = (ms = Date.now(), plusDays = 0) =>
+  new Date(ms + 9 * 3600 * 1000 + plusDays * 86400 * 1000).toISOString().slice(0, 10).replaceAll('-', '')
+export const dailyBoard = (ms = Date.now()) => `d${kstDay(ms)}`
+// 판(단계) 게임 순위: 통과한 단계가 많을수록 위, 같으면 걸린 시간이 짧을수록 위.
+// 서버는 숫자 하나로 줄 세우므로 둘을 합친다: 단계 × 1천만 + (1천만 - 1 - 걸린 시간 0.1초 단위)
+const SPAN = 10_000_000 // 0.1초 단위로 약 11일 - 넘으면 가장 느린 것으로 친다
+export function stageTimeScore(stages, ms) {
+  const ds = Math.min(SPAN - 1, Math.max(0, Math.round(ms / 100)))
+  return stages * SPAN + (SPAN - 1 - ds)
+}
+export function splitStageTime(score) {
+  const stages = Math.floor(score / SPAN)
+  return { stages, ms: (SPAN - 1 - (score - stages * SPAN)) * 100 }
+}
+
+const dailyOk = (board) => [-1, 0, 1].some((d) => board === `d${kstDay(Date.now(), d)}`)
 const range = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
 
 // better: 'high' 는 클수록, 'low' 는 작을수록(걸린 시간) 위
@@ -16,7 +34,23 @@ const range = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
 // label(board): 순위표에 붙는 판 이름. 판이 하나뿐인 게임은 없다
 export const GAMES = {
   // 뱀 게임: 사과 하나 10점 + 단계 보너스. 1단계부터 한 판만 올라온다
-  snake: { name: '봄날 뱀 게임', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 9_999_990 },
+  // daily: 오늘의 판 순위표도 받는다 (boards 의 'all' 과 따로)
+  snake: {
+    // 순위: 통과한 단계 → 같으면 걸린 시간 (stageTimeScore). 보통 리그(all)·전문가 리그(expert)·오늘의 판 따로
+    name: '봄날 뱀 게임', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], daily: true,
+    label: (b) => (b.startsWith('d') ? `오늘의 판 · ${Number(b.slice(5, 7))}월 ${Number(b.slice(7, 9))}일` : b === 'expert' ? '전문가 리그' : '보통 리그'),
+    // 1단계는 사과 5개 - 아무리 빨라도 한 단계에 3초는 걸린다
+    min: () => SPAN, max: () => stageTimeScore(9999, 0),
+  },
+  // 화살·물감: 1단계부터 이어 온 통과 단계 → 같으면 걸린 시간. 단계를 깰 때마다 같은 이니셜 기록을 고쳐 쓴다 (onePerName)
+  arrows: {
+    name: '봄날 화살 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
+    label: (b) => (b === 'expert' ? '전문가 리그' : '보통 리그'), min: () => SPAN, max: () => stageTimeScore(9999, 0),
+  },
+  pour: {
+    name: '봄날 물감 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
+    label: (b) => (b === 'expert' ? '전문가 리그' : '보통 리그'), min: () => SPAN, max: () => stageTimeScore(9999, 0),
+  },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 999990 },
   // 블록 퍼즐: 조각 하나만 놓아도 1점. 줄 점수에 콤보가 곱해져 커질 수 있어 위는 넉넉히
@@ -47,7 +81,8 @@ export function cleanName(raw) {
   return name
 }
 
-export const boardOk = (game, board) => Boolean(GAMES[game]?.boards.includes(String(board)))
+export const boardOk = (game, board) =>
+  Boolean(GAMES[game]?.boards.includes(String(board)) || (GAMES[game]?.daily && dailyOk(String(board))))
 
 /** 이 게임·판에 올릴 수 있는 점수인가 (정수, 범위 안) */
 export function scoreOk(game, board, score) {
@@ -67,6 +102,14 @@ export function qualifies(game, list, score) {
 /** 새 기록을 넣은 순위와 몇 등인지 (못 들면 rank 0, 순위는 그대로) */
 export function insertScore(game, list, entry) {
   const better = GAMES[game].better
+  // 이니셜 하나에 한 줄만 (onePerName): 내 기록보다 나을 때만 고쳐 쓴다
+  if (GAMES[game].onePerName) {
+    const mine = list.findIndex((e) => e.name === entry.name)
+    if (mine >= 0) {
+      if (!beats(better, entry.score, list[mine].score)) return { list, rank: 0 }
+      list = list.filter((_, i) => i !== mine)
+    }
+  }
   let at = list.findIndex((e) => beats(better, entry.score, e.score))
   if (at < 0) at = list.length
   if (at >= TOP) return { list, rank: 0 }
