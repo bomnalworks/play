@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="memory.css" />
 <!-- 방문 통계(Google 애널리틱스). 기록이나 조작은 보내지 않고, 시작·완성했다는 사실만 남긴다. -->
 <script>
-  // 실제 도메인에서만 켠다. localhost·사내 IP 같은 개발 화면 조회는 통계에 넣지 않는다
+  // GA only on the real domain: skip localhost / LAN dev views
   if (location.hostname === 'play.bomnalworks.com') {
     window.dataLayer = window.dataLayer || []
     window.gtag = function () { dataLayer.push(arguments) }

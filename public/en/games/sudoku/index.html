@@ -82,12 +82,18 @@
 <link rel="stylesheet" href="/assets/style.css" />
 <link rel="stylesheet" href="/assets/game.css" />
 <link rel="stylesheet" href="/games/sudoku/sudoku.css" />
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
 <script>
-  window.dataLayer = window.dataLayer || []
-  function gtag() { dataLayer.push(arguments) }
-  gtag('js', new Date())
-  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
 </script>
 <link rel="modulepreload" href="/games/sudoku/ui.js" />
 <link rel="modulepreload" href="/games/sudoku/logic.js" />
