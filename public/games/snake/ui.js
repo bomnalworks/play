@@ -1,0 +1,583 @@
+// 봄날 뱀 게임 - 화면·입력·소리 (규칙은 logic.js)
+//
+// 최고 점수·가장 멀리 간 단계(모드별)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드·1단계부터 한 판만)
+import { track, store } from '../../js/browser.js'
+import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
+import { mountAd } from '../../js/ad.js'
+import { createHall } from '../../js/scores.js'
+import { createShare } from '../../js/share.js'
+import { celebrate } from '../../js/celebrate.js'
+import {
+  N, FLOOR, HOLE, LAP, createGame, turn, go, tick, nextStage, retryStage, tickOf, speedOf, hasTrap, holeCells,
+  applesLeft, stageBonus,
+} from './logic.js'
+
+const BEST_KEYS = { normal: 'bomnal-snake-best-v1', expert: 'bomnal-snake-expert-best-v1' } // 최고 점수
+const REACH_KEY = 'bomnal-snake-reach-v1' // 모드별로 가장 멀리 간 단계 { normal, expert } - 이어하기
+const MODE_KEY = 'bomnal-snake-mode-v1'
+const SOUND_KEY = 'bomnal-snake-sound-v1'
+const HOLD_MS = 550 // 부딪히거나 깬 직후 누르고 있던 손 때문에 바로 넘어가지 않게
+const SWIPE_PX = 22 // 이만큼 밀면 방향으로 친다
+
+const CELL = 20
+const HUD = 42
+const W = N * CELL // 420
+const H = HUD + N * CELL // 462
+
+const TUNES = {
+  start: [[523, 0.06, 0], [784, 0.08, 70]],
+  eat: [[880, 0.05, 0], [1175, 0.06, 45]],
+  clear: [[659, 0.1, 0], [784, 0.1, 100], [1047, 0.22, 200]],
+  die: [[262, 0.12, 0], [196, 0.2, 100]],
+  over: [[220, 0.12, 0], [175, 0.14, 130], [131, 0.3, 270]],
+  record: FANFARE,
+}
+
+const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
+// 봄날웍스 색(brand/BRAND.md) 기준. 판은 종이색, 뱀은 세이지
+const COLORS = {
+  bg: '#1c1714',
+  floorA: '#efe6d5',
+  floorB: '#e6dac4',
+  hole: '#120e0b',
+  holeRim: '#6b5240',
+  body: '#87977b',
+  bodyEdge: '#5e6d52',
+  head: '#5e6d52',
+  eye: '#fbf7f0',
+  pupil: '#2a231e',
+  apple: '#c8553d',
+  appleShine: 'rgba(255, 255, 255, 0.4)',
+  leaf: '#6f8a57',
+  stem: '#514238',
+  hud: '#f3ece2',
+  hudSoft: 'rgba(243, 236, 226, 0.7)',
+  heart: '#e06a5a',
+  heartLost: 'rgba(243, 236, 226, 0.22)',
+  gold: '#e0b35a',
+  shade: 'rgba(20, 16, 13, 0.66)',
+}
+
+const $ = (sel) => document.querySelector(sel)
+const canvas = $('#board')
+const ctx = canvas.getContext('2d')
+const confetti = $('#confetti')
+const startBtn = $('#start')
+const resumeBtn = $('#resume')
+const soundBtn = $('#sound')
+const statusBox = $('#status')
+const clockBox = $('#clock')
+const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
+
+const Sound = createSound(SOUND_KEY, TUNES)
+const hall = createHall('snake')
+const share = createShare({ wrap: canvas.parentElement, game: '봄날 뱀 게임', path: '/games/snake/' })
+
+let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+let best = store.read(BEST_KEYS[mode], 0) || 0
+const reachOf = () => (store.read(REACH_KEY, {}) ?? {})[mode] ?? 1
+function saveReach(stage) {
+  const all = store.read(REACH_KEY, {}) ?? {}
+  if ((all[mode] ?? 1) < stage) store.write(REACH_KEY, { ...all, [mode]: stage })
+}
+// 방문 통계 이름 - 보통은 snake_start/snake_over, 전문가는 snake_expert_start/over
+const eventName = (name) => (mode === 'expert' ? `snake_expert_${name}` : `snake_${name}`)
+
+let game = createGame({ mode })
+let started = false // 이 판(게임)에서 한 번이라도 출발했나
+let paused = false
+let phaseAt = 0 // 깨거나 부딪힌 때
+let newRecord = false
+let runId = 0
+let prevBody = clone(game.body) // 한 칸 가기 전 자리 - 칸 사이를 부드럽게 그린다
+let acc = 0
+
+function clone(body) {
+  return body.map((p) => ({ x: p.x, y: p.y }))
+}
+
+/* ---------- 한 판 ---------- */
+
+function newRun(stage = 1) {
+  runId += 1
+  share.hide()
+  game = createGame({ stage, mode })
+  started = false
+  paused = false
+  newRecord = false
+  prevBody = clone(game.body)
+  acc = 0
+  showButtons()
+  say()
+}
+
+// 뱀이 막 움직이기 시작했을 때
+function onGo() {
+  if (!started) {
+    started = true
+    track(eventName('start'))
+  }
+  acc = 0
+  Sound.play('start')
+  canvas.focus({ preventScroll: true })
+  showButtons()
+  say(`${game.stage}단계 출발`)
+}
+
+const held = () => performance.now() - phaseAt > HOLD_MS
+
+// 깬 뒤 → 다음 단계, 부딪힌 뒤 → 그 단계 처음부터
+function advance() {
+  if (game.phase === 'cleared') {
+    nextStage(game)
+    saveReach(game.stage)
+  } else if (game.phase === 'dead') {
+    retryStage(game)
+  }
+  prevBody = clone(game.body)
+  showButtons()
+}
+
+/** 방향 넣기 (방향키·밀기·방향 단추) */
+function steer(dir) {
+  if (paused) paused = false
+  const p = game.phase
+  if (p === 'playing') return void turn(game, dir)
+  if ((p === 'cleared' || p === 'dead') && held()) advance()
+  if (game.phase === 'ready' && turn(game, dir)) onGo()
+}
+
+/** 톡 누르기 (화면·스페이스) - 출발, 다음 단계, 다시 */
+function tap() {
+  if (paused) {
+    paused = false
+    return
+  }
+  const p = game.phase
+  if (p === 'ready') {
+    if (go(game)) onGo()
+  } else if ((p === 'cleared' || p === 'dead') && held()) {
+    advance()
+    if (go(game)) onGo()
+  } else if (p === 'over' && held()) {
+    newRun(1)
+    if (go(game)) onGo()
+  }
+}
+
+function finish() {
+  phaseAt = performance.now()
+  const score = game.score
+  newRecord = score > best
+  if (newRecord) {
+    best = score
+    store.write(BEST_KEYS[mode], best)
+  }
+  track(eventName('over'))
+  Sound.play(newRecord ? 'record' : 'over')
+  showButtons()
+  // 카드에 넣을 화면: 끝난 순간의 판 (가운데 글자 없이)
+  drawScene(0)
+  const shot = document.createElement('canvas')
+  shot.width = canvas.width
+  shot.height = canvas.height
+  shot.getContext('2d').drawImage(canvas, 0, 0)
+  const record = {
+    mode,
+    headline: `${score}점`,
+    detail: [
+      `${game.stage}단계`,
+      `사과 ${game.eaten}개`,
+      newRecord ? '내 최고 기록' : `최고 ${best}점`,
+      mode === 'expert' && `속도 ×${speedOf(game.stage, mode).toFixed(2)}`,
+    ].filter(Boolean).join(' · '),
+    shot,
+  }
+  // 명예의 전당: 보통 모드에서 1단계부터 한 판만 (이어하기 판은 점수가 중간부터라 뺀다)
+  const run = runId
+  const fair = mode === 'normal' && game.fromStage === 1 && score > 0
+  const offered = fair ? hall.offer('all', score) : Promise.resolve()
+  offered.then(() => {
+    if (run === runId && game.phase === 'over') share.show(record)
+  })
+  say(newRecord ? `${score}점, 최고 기록입니다` : `끝. ${score}점, ${game.stage}단계까지. 최고 ${best}점`)
+}
+
+const CRASH = { wall: '벽에 부딪혔어요', hole: '구멍에 빠졌어요', self: '몸에 부딪혔어요' }
+
+function step() {
+  prevBody = clone(game.body)
+  const r = tick(game)
+  if (r === 'eat') Sound.play('eat')
+  else if (r === 'clear') {
+    phaseAt = performance.now()
+    saveReach(game.stage + 1)
+    Sound.play('clear')
+    celebrate(confetti, { duration: game.stage % 5 === 0 ? 1800 : 1000 })
+    say(`${game.stage}단계 통과. 보너스 ${stageBonus(game.stage)}점`)
+  } else if (r === 'die') {
+    phaseAt = performance.now()
+    Sound.play('die')
+    say(`${CRASH[game.crash]}. 하트 ${game.hearts}개 남았어요`)
+  } else if (r === 'over') finish()
+  if (game.phase !== 'playing') prevBody = clone(game.body)
+}
+
+/* ---------- 입력 ---------- */
+
+const KEYS = {
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+}
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return // Ctrl+W·Ctrl+S 같은 브라우저 단축키는 게임 몫이 아니다
+  if (e.target instanceof Element && e.target.closest('input, textarea, dialog')) return
+  const onControl = e.target instanceof Element && e.target.closest('button, a')
+  const dir = KEYS[e.code]
+  if (dir) {
+    e.preventDefault() // 방향키로 페이지가 밀리지 않게
+    steer(dir)
+    return
+  }
+  if ((e.code === 'Space' || e.code === 'Enter') && !onControl) {
+    e.preventDefault()
+    if (!e.repeat) tap()
+  }
+  if (e.code === 'KeyP' && !e.repeat && game.phase === 'playing') {
+    paused = !paused
+    say(paused ? '잠깐 멈춤' : '계속')
+  }
+  if (e.code === 'KeyM' && !e.repeat) soundBtn.click()
+})
+
+// 판 위에서 밀기 - 손을 떼지 않고 이어서 밀어도 꺾일 때마다 친다. 밀지 않고 떼면 톡
+let swipe = null
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  e.preventDefault()
+  try {
+    canvas.setPointerCapture(e.pointerId)
+  } catch {
+    /* 못 잡아도 화면 안에서는 그대로 된다 */
+  }
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+})
+canvas.addEventListener('pointermove', (e) => {
+  if (!swipe || swipe.id !== e.pointerId) return
+  const dx = e.clientX - swipe.x
+  const dy = e.clientY - swipe.y
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) return
+  steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up')
+  swipe.x = e.clientX
+  swipe.y = e.clientY
+  swipe.moved = true
+})
+canvas.addEventListener('pointerup', (e) => {
+  if (swipe && swipe.id === e.pointerId && !swipe.moved) tap()
+  swipe = null
+})
+canvas.addEventListener('pointercancel', () => (swipe = null))
+canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+
+// 방향 단추 - 누르는 순간 바로 (click 은 손을 뗄 때라 늦다). 자판으로 누르면 click 만 온다
+for (const btn of document.querySelectorAll('#pad [data-dir]')) {
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault()
+    steer(btn.dataset.dir)
+  })
+  btn.addEventListener('click', (e) => {
+    if (e.detail === 0) steer(btn.dataset.dir)
+  })
+}
+
+startBtn.addEventListener('click', () => {
+  if (!started && game.fromStage === 1 && game.phase === 'ready') {
+    if (go(game)) onGo()
+    return
+  }
+  newRun(1)
+  if (go(game)) onGo()
+})
+resumeBtn.addEventListener('click', () => {
+  newRun(reachOf())
+  if (go(game)) onGo()
+})
+bindSoundButton(soundBtn, Sound)
+
+// 모드를 바꾸면 하던 판은 접고 시작 화면으로
+function setMode(next) {
+  if (next === mode) return
+  mode = next
+  store.write(MODE_KEY, mode)
+  best = store.read(BEST_KEYS[mode], 0) || 0
+  newRun(1)
+  showMode()
+  say(mode === 'expert' ? '전문가 모드. 처음부터 1.25배 빠릅니다' : '보통 모드')
+}
+modeBtns.normal.addEventListener('click', () => setMode('normal'))
+modeBtns.expert.addEventListener('click', () => setMode('expert'))
+
+// 다른 탭으로 가면 잠깐 멈춘다
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.phase === 'playing') paused = true
+  last = 0
+})
+window.addEventListener('blur', () => {
+  if (game.phase === 'playing') paused = true
+})
+
+/* ---------- 글자·버튼 ---------- */
+
+function showMode() {
+  for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  showSpeed()
+  showButtons()
+}
+let shownClock = ''
+function showSpeed() {
+  const text = `속도 ×${speedOf(game.stage, mode).toFixed(2)}`
+  if (text === shownClock) return
+  shownClock = text
+  clockBox.textContent = text
+}
+function showButtons() {
+  const fresh = !started && game.fromStage === 1
+  startBtn.textContent = game.phase === 'over' ? '다시' : fresh ? '시작' : '처음부터'
+  const reach = reachOf()
+  // 이어하기는 판이 돌고 있지 않을 때만 (시작 전·끝난 뒤)
+  resumeBtn.hidden = !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
+  resumeBtn.textContent = `이어하기 (${reach}단계)`
+}
+function say(text = '') {
+  if (text) statusBox.textContent = text
+}
+
+/* ---------- 그리기 ---------- */
+
+let dpr = 0
+function resize() {
+  const next = Math.min(window.devicePixelRatio || 1, 2)
+  if (next === dpr) return
+  dpr = next
+  canvas.width = Math.round(W * dpr)
+  canvas.height = Math.round(H * dpr)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+}
+
+const cx = (x) => x * CELL + CELL / 2
+const cy = (y) => HUD + y * CELL + CELL / 2
+
+function drawBoard() {
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (game.grid[y * N + x] !== FLOOR) continue
+      ctx.fillStyle = (x + y) % 2 ? COLORS.floorB : COLORS.floorA
+      ctx.fillRect(x * CELL, HUD + y * CELL, CELL, CELL)
+    }
+  }
+  if (hasTrap(game.stage)) {
+    const cells = holeCells(game.stage)
+    const xs = cells.map(([x]) => x)
+    const ys = cells.map(([, y]) => y)
+    const left = Math.min(...xs) * CELL
+    const top = HUD + Math.min(...ys) * CELL
+    const size = (Math.max(...xs) - Math.min(...xs) + 1) * CELL
+    const mid = size / 2
+    const g = ctx.createRadialGradient(left + mid, top + mid, 2, left + mid, top + mid, mid)
+    g.addColorStop(0, '#000')
+    g.addColorStop(1, COLORS.hole)
+    ctx.beginPath()
+    ctx.arc(left + mid, top + mid, mid - 1, 0, Math.PI * 2)
+    ctx.fillStyle = g
+    ctx.fill()
+    ctx.lineWidth = 3
+    ctx.strokeStyle = COLORS.holeRim
+    ctx.stroke()
+  }
+}
+
+function drawApple(a, now) {
+  const bob = Math.sin(now / 260 + a.x * 1.7 + a.y) * 0.6
+  const x = cx(a.x)
+  const y = cy(a.y) + 1 + bob
+  ctx.beginPath()
+  ctx.arc(x, y, 7, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.apple
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(x - 2.5, y - 2.5, 2, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.appleShine
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(x, y - 6)
+  ctx.lineTo(x + 1, y - 10)
+  ctx.strokeStyle = COLORS.stem
+  ctx.lineWidth = 1.6
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(x + 4, y - 9, 3.4, 1.8, -0.5, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.leaf
+  ctx.fill()
+}
+
+// 칸 사이를 t(0~1)만큼 지난 자리로 그린다
+function drawSnake(t) {
+  const cur = game.body
+  const pts = cur.map((p, i) => {
+    const q = prevBody[i] ?? p
+    return { x: cx(q.x + (p.x - q.x) * t), y: cy(q.y + (p.y - q.y) * t) }
+  })
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const [width, color] of [[CELL - 2, COLORS.bodyEdge], [CELL - 6, COLORS.body]]) {
+    ctx.beginPath()
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+    if (pts.length === 1) ctx.lineTo(pts[0].x + 0.1, pts[0].y)
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  // 머리와 눈 (가는 쪽을 본다)
+  const h = pts[0]
+  ctx.beginPath()
+  ctx.arc(h.x, h.y, CELL / 2 - 0.5, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.head
+  ctx.fill()
+  const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[game.dir]
+  const side = [-d[1], d[0]]
+  for (const s of [-1, 1]) {
+    const ex = h.x + d[0] * 3 + side[0] * 4.5 * s
+    const ey = h.y + d[1] * 3 + side[1] * 4.5 * s
+    ctx.beginPath()
+    ctx.arc(ex, ey, 2.8, 0, Math.PI * 2)
+    ctx.fillStyle = COLORS.eye
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(ex + d[0] * 1.1, ey + d[1] * 1.1, 1.4, 0, Math.PI * 2)
+    ctx.fillStyle = COLORS.pupil
+    ctx.fill()
+  }
+}
+
+function heart(x, y, s, color) {
+  ctx.beginPath()
+  ctx.moveTo(x, y + s * 0.35)
+  ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.35)
+  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.65, x, y + s * 0.8, x, y + s)
+  ctx.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.65, x + s * 0.5, y + s * 0.35)
+  ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.35)
+  ctx.fillStyle = color
+  ctx.fill()
+}
+
+function drawHud() {
+  ctx.textBaseline = 'top'
+  ctx.textAlign = 'left'
+  ctx.font = `700 15px ${FONT}`
+  ctx.fillStyle = COLORS.hud
+  ctx.fillText(`${game.stage}단계 · ${game.shape.name}`, 10, 5)
+  ctx.font = `13px ${FONT}`
+  ctx.fillStyle = COLORS.hudSoft
+  // 남은 사과: 작은 사과 하나 + 숫자
+  ctx.beginPath()
+  ctx.arc(16, 30, 5, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.apple
+  ctx.fill()
+  ctx.fillStyle = COLORS.hudSoft
+  ctx.fillText(`남은 사과 ${applesLeft(game)} / ${game.goal}`, 26, 23)
+  ctx.textAlign = 'right'
+  ctx.font = `700 15px ${FONT}`
+  ctx.fillStyle = COLORS.hud
+  ctx.fillText(`${game.score}점`, W - 10, 5)
+  for (let i = 0; i < 3; i++) heart(W - 16 - i * 17, 23, 13, i < game.hearts ? COLORS.heart : COLORS.heartLost)
+  ctx.font = `12px ${FONT}`
+  ctx.fillStyle = COLORS.hudSoft
+  ctx.fillText(`최고 ${best}점`, W - 66, 24)
+}
+
+function drawCenter(lines) {
+  const used = lines.filter(([text]) => text)
+  const box = 30 + used.length * 26
+  ctx.fillStyle = COLORS.shade
+  ctx.fillRect(0, HUD + (H - HUD) / 2 - box / 2, W, box)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  used.forEach(([text, size, color], i) => {
+    ctx.font = `${size >= 20 ? 700 : 400} ${size}px ${FONT}`
+    ctx.fillStyle = color ?? COLORS.hudSoft
+    ctx.fillText(text, W / 2, HUD + (H - HUD) / 2 - ((used.length - 1) * 26) / 2 + i * 26)
+  })
+}
+
+// 판·사과·뱀·점수판 (가운데 글자 없이 - 공유 카드도 이것만 쓴다)
+function drawScene(t) {
+  const now = performance.now()
+  ctx.fillStyle = COLORS.bg
+  ctx.fillRect(0, 0, W, H)
+  drawBoard()
+  for (const a of game.apples) drawApple(a, now)
+  drawSnake(t)
+  drawHud()
+}
+
+function overlay() {
+  const p = game.phase
+  const again = held() ? '눌러서 계속' : ''
+  if (paused) return drawCenter([['잠깐 멈춤', 22, COLORS.hud], ['방향키나 화면을 누르면 계속', 14]])
+  if (p === 'ready') {
+    const first = !started && game.fromStage === 1 && game.stage === 1
+    const faster = game.stage > 1 && (game.stage - 1) % LAP === 0
+    return drawCenter([
+      [first ? '봄날 뱀 게임' : `${game.stage}단계 · ${game.shape.name}`, 22, COLORS.hud],
+      [`사과 ${game.goal}개를 다 먹으면 통과`, 14],
+      [hasTrap(game.stage) ? '가운데 구멍 조심!' : '', 14, COLORS.gold],
+      [faster ? `빨라져요 ×${speedOf(game.stage, mode).toFixed(2)}` : '', 15, COLORS.gold],
+      ['방향키나 화면을 밀어서 출발', 14],
+    ])
+  }
+  if (p === 'cleared') {
+    return drawCenter([[`${game.stage}단계 통과!`, 24, COLORS.hud], [`보너스 +${stageBonus(game.stage)}점`, 14, COLORS.gold], [again, 14]])
+  }
+  if (p === 'dead') {
+    return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [`하트 ${game.hearts}개 남았어요`, 14], [held() ? '눌러서 이 단계 다시' : '', 14]])
+  }
+  if (p === 'over') {
+    return drawCenter([
+      [`${game.score}점`, 28, COLORS.hud],
+      [newRecord ? '최고 기록!' : `최고 ${best}점`, 14, newRecord ? COLORS.gold : COLORS.hudSoft],
+      [`${game.stage}단계까지 · 사과 ${game.eaten}개`, 14],
+      [held() ? '눌러서 다시' : '', 14],
+    ])
+  }
+}
+
+/* ---------- 돌리기 ---------- */
+
+let last = 0
+function frame(ts) {
+  if (!last) last = ts
+  const dt = Math.min((ts - last) / 1000, 0.1) // 탭을 다시 열었을 때 한꺼번에 가지 않게 자른다
+  last = ts
+  const len = tickOf(game.stage, mode)
+  if (game.phase === 'playing' && !paused) {
+    acc += dt
+    while (acc >= len && game.phase === 'playing') {
+      acc -= len
+      step()
+    }
+    if (game.phase !== 'playing') acc = 0
+  }
+  showSpeed()
+  const t = game.phase === 'playing' ? Math.min(acc / len, 1) : 0
+  drawScene(game.phase === 'playing' ? t : 1)
+  overlay()
+  requestAnimationFrame(frame)
+}
+
+resize()
+window.addEventListener('resize', resize)
+showMode()
+requestAnimationFrame(frame)
+hall.show('all')
+// 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
+mountAd()

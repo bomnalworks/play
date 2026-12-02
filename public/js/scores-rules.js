@@ -15,6 +15,8 @@ const range = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
 // min·max: 말이 안 되는 점수를 거른다 (브라우저가 보내는 값이라 조작할 수 있다 - 범위로만 막는다)
 // label(board): 순위표에 붙는 판 이름. 판이 하나뿐인 게임은 없다
 export const GAMES = {
+  // 뱀 게임: 사과 하나 10점 + 단계 보너스. 1단계부터 한 판만 올라온다
+  snake: { name: '봄날 뱀 게임', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 9_999_990 },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 999990 },
   // 블록 퍼즐: 조각 하나만 놓아도 1점. 줄 점수에 콤보가 곱해져 커질 수 있어 위는 넉넉히
