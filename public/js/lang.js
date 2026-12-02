@@ -6,7 +6,7 @@
 // 번역은 글자이거나 함수 ({ n }) => … - 영어 단수·복수처럼 숫자에 따라 말이 바뀔 때 함수로 쓴다.
 // 페이지(HTML) 글자는 빌드가 옮긴다 (scripts/build-i18n.mjs, 사전은 i18n/<언어>/).
 
-export const LANGS = ['ko', 'en'] // 언어 목록은 여기 한 곳 (빌드·테스트도 읽는다). 더하면 각 strings.js·i18n/<언어>/·build-i18n.mjs 의 NAMES·LOCALE 도 채운다
+export const LANGS = ['ko', 'en'] // 언어 목록은 여기 한 곳 (빌드·테스트도 읽는다). 더하면 각 strings.js·i18n/<언어>/·build-i18n.mjs 의 NAMES·LOCALE, 아래 LOCALES 도 채운다
 const pageLang = globalThis.document?.documentElement.lang
 export const LANG = LANGS.includes(pageLang) ? pageLang : 'ko' // 화면 없이(테스트) 부르면 한국어
 
@@ -25,4 +25,9 @@ export function makeT(dicts) {
 export const localPath = (path) => (LANG === 'ko' ? path : `/${LANG}${path}`)
 
 /** 숫자 자리 표시 (1,234) */
-export const num = (n) => n.toLocaleString(LANG === 'ko' ? 'ko-KR' : 'en-US')
+const LOCALES = { ko: 'ko-KR', en: 'en-US' }
+export const num = (n) => n.toLocaleString(LOCALES[LANG])
+
+/** 월·일 (한국어 '12월 2일', 영어 'Dec 2'). 사전 안의 번역 함수는 그 언어를 lang 으로 준다 */
+export const monthDay = (m, d, lang = LANG) =>
+  new Date(Date.UTC(2000, m - 1, d)).toLocaleDateString(LOCALES[lang], { month: 'short', day: 'numeric', timeZone: 'UTC' })

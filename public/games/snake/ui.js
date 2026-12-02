@@ -12,6 +12,8 @@ import { stageTimeScore, splitStageTime, dailyBoard, kstDay } from '../../js/sco
 import { formatTime } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { celebrate } from '../../js/celebrate.js'
+import { makeT, monthDay } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import {
   N, FLOOR, HOLE, LAP, createGame, turn, go, tick, nextStage, retryStage, tickOf, speedOf, hasTrap, holeCells,
   applesLeft, daySeed,
@@ -22,7 +24,12 @@ const BEST_KEYS = { normal: 'bomnal-snake-best-v2', expert: 'bomnal-snake-expert
 const MODES = ['normal', 'expert', 'daily']
 const BOARD = { normal: 'all', expert: 'expert' } // 명예의 전당 리그 (오늘의 판은 날짜 판)
 const boardOf = (m) => BOARD[m] ?? dailyBoard()
-const dayLabel = () => `${Number(kstDay().slice(4, 6))}월 ${Number(kstDay().slice(6))}일`
+const speedX = () => speedOf(game.stage, mode).toFixed(2) // 화면에 쓰는 빠르기 (×1.25)
+const t = makeT(dicts)
+function dayLabel() {
+  const day = kstDay()
+  return monthDay(Number(day.slice(4, 6)), Number(day.slice(6)))
+}
 const REACH_KEY = 'bomnal-snake-reach-v1' // 모드별로 가장 멀리 간 단계 { normal, expert } - 이어하기
 const MODE_KEY = 'bomnal-snake-mode-v1'
 const SOUND_KEY = 'bomnal-snake-sound-v1'
@@ -81,7 +88,7 @@ const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert'), daily: 
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('snake')
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 뱀 게임', path: '/games/snake/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 뱀 게임'), path: '/games/snake/' })
 
 let mode = MODES.includes(store.read(MODE_KEY, 'normal')) ? store.read(MODE_KEY, 'normal') : 'normal'
 function readBest() {
@@ -94,9 +101,9 @@ function writeBest(value) {
 }
 let best = readBest()
 function bestText(v) {
-  if (!v) return '아직 없음'
+  if (!v) return t('아직 없음')
   const { stages, ms } = splitStageTime(v)
-  return `${stages}단계 · ${formatTime(ms)}`
+  return t('{n}단계 · {time}', { n: stages, time: formatTime(ms) })
 }
 const reachOf = () => (store.read(REACH_KEY, {}) ?? {})[mode] ?? 1
 function saveReach(stage) {
@@ -147,7 +154,7 @@ function onGo() {
   Sound.play('start')
   canvas.focus({ preventScroll: true })
   showButtons()
-  say(`${game.stage}단계 출발`)
+  say(t('{n}단계 출발', { n: game.stage }))
 }
 
 const held = () => performance.now() - phaseAt > HOLD_MS
@@ -215,15 +222,15 @@ function finish() {
   const record = {
     mode,
     best: newRecord,
-    headline: `${cleared}단계 통과`,
+    headline: t('{n}단계 통과', { n: cleared }),
     detail: [
       formatTime(runMs),
-      `사과 ${game.eaten}개`,
-      mode === 'daily' && `${dayLabel()} 판`,
-      mode === 'expert' && `속도 ×${speedOf(game.stage, mode).toFixed(2)}`,
+      t('사과 {n}개', { n: game.eaten }),
+      mode === 'daily' && t('{day} 판', { day: dayLabel() }),
+      mode === 'expert' && t('속도 ×{x}', { x: speedX() }),
     ].filter(Boolean).join(' · '),
     // 오늘의 판은 모두 같은 판이라 그 점을 찌른다
-    taunt: mode === 'daily' ? (newRecord ? '오늘의 판, 나 여기까지 왔다. 따라와 봐' : '오늘의 판은 모두 같은 판. 나보다 잘할 수 있어?') : undefined,
+    taunt: mode === 'daily' ? t(newRecord ? '오늘의 판, 나 여기까지 왔다. 따라와 봐' : '오늘의 판은 모두 같은 판. 나보다 잘할 수 있어?') : undefined,
     shot,
   }
   // 명예의 전당: 리그별(보통·전문가)·오늘의 판, 1단계부터 한 판만
@@ -232,10 +239,11 @@ function finish() {
   offered.then(() => {
     if (run === runId && game.phase === 'over') share.show(record)
   })
-  say(newRecord ? `${cleared}단계 통과, 최고 기록입니다` : `끝. ${cleared}단계 통과, ${formatTime(runMs)}. 최고 ${bestText(best)}`)
+  say(newRecord ? t('{n}단계 통과, 최고 기록입니다', { n: cleared }) : t('끝. {n}단계 통과, {time}. 최고 {best}', { n: cleared, time: formatTime(runMs), best: bestText(best) }))
 }
 
-const CRASH = { wall: '벽에 부딪혔어요', hole: '구멍에 빠졌어요', self: '몸에 부딪혔어요' }
+const CRASH = { wall: t('벽에 부딪혔어요'), hole: t('구멍에 빠졌어요'), self: t('몸에 부딪혔어요') }
+const heartsLeft = () => t('하트 {n}개 남았어요', { n: game.hearts })
 
 function step() {
   prevBody = clone(game.body)
@@ -246,11 +254,11 @@ function step() {
     saveReach(game.stage + 1)
     Sound.play('clear')
     celebrate(confetti, { duration: game.stage % 5 === 0 ? 1800 : 1000 })
-    say(`${game.stage}단계 통과. ${formatTime(runMs)}`)
+    say(t('{n}단계 통과. {time}', { n: game.stage, time: formatTime(runMs) }))
   } else if (r === 'die') {
     phaseAt = performance.now()
     Sound.play('die')
-    say(`${CRASH[game.crash]}. 하트 ${game.hearts}개 남았어요`)
+    say(`${CRASH[game.crash]}. ${heartsLeft()}`)
   } else if (r === 'over') finish()
   if (game.phase !== 'playing') prevBody = clone(game.body)
 }
@@ -276,7 +284,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP' && !e.repeat && game.phase === 'playing') {
     paused = !paused
-    say(paused ? '잠깐 멈춤' : '계속')
+    say(t(paused ? '잠깐 멈춤' : '계속'))
   }
   if (e.code === 'KeyM' && !e.repeat) soundBtn.click()
 })
@@ -345,7 +353,7 @@ function setMode(next) {
   newRun(1)
   showMode()
   hall.show(boardOf(mode))
-  say({ expert: '전문가 리그. 처음부터 1.25배 빠릅니다', daily: '오늘의 판. 오늘은 모두 같은 사과 자리입니다' }[mode] ?? '보통 리그')
+  say(t({ expert: '전문가 리그. 처음부터 1.25배 빠릅니다', daily: '오늘의 판. 오늘은 모두 같은 사과 자리입니다' }[mode] ?? '보통 리그'))
 }
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
@@ -369,18 +377,18 @@ function showMode() {
 }
 let shownClock = ''
 function showSpeed() {
-  const text = `속도 ×${speedOf(game.stage, mode).toFixed(2)}`
+  const text = t('속도 ×{x}', { x: speedX() })
   if (text === shownClock) return
   shownClock = text
   clockBox.textContent = text
 }
 function showButtons() {
   const fresh = !started && game.fromStage === 1
-  startBtn.textContent = game.phase === 'over' ? '다시' : fresh ? '시작' : '처음부터'
+  startBtn.textContent = t(game.phase === 'over' ? '다시' : fresh ? '시작' : '처음부터')
   const reach = reachOf()
   // 이어하기는 판이 돌고 있지 않을 때만 (시작 전·끝난 뒤)
   resumeBtn.hidden = mode === 'daily' || !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
-  resumeBtn.textContent = `이어하기 (${reach}단계)`
+  resumeBtn.textContent = t('이어하기 ({n}단계)', { n: reach })
 }
 function say(text = '') {
   if (text) statusBox.textContent = text
@@ -454,12 +462,12 @@ function drawApple(a, now) {
   ctx.fill()
 }
 
-// 칸 사이를 t(0~1)만큼 지난 자리로 그린다
-function drawSnake(t) {
+// 칸 사이를 f(0~1)만큼 지난 자리로 그린다
+function drawSnake(f) {
   const cur = game.body
   const pts = cur.map((p, i) => {
     const q = prevBody[i] ?? p
-    return { x: cx(q.x + (p.x - q.x) * t), y: cy(q.y + (p.y - q.y) * t) }
+    return { x: cx(q.x + (p.x - q.x) * f), y: cy(q.y + (p.y - q.y) * f) }
   })
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
@@ -504,12 +512,14 @@ function heart(x, y, s, color) {
   ctx.fill()
 }
 
+const stageTitle = () => t('{n}단계 · {shape}', { n: game.stage, shape: t(game.shape.name) })
+
 function drawHud() {
   ctx.textBaseline = 'top'
   ctx.textAlign = 'left'
   ctx.font = `700 15px ${FONT}`
   ctx.fillStyle = COLORS.hud
-  ctx.fillText(`${game.stage}단계 · ${game.shape.name}`, 10, 5)
+  ctx.fillText(stageTitle(), 10, 5)
   ctx.font = `13px ${FONT}`
   ctx.fillStyle = COLORS.hudSoft
   // 남은 사과: 작은 사과 하나 + 숫자
@@ -518,7 +528,7 @@ function drawHud() {
   ctx.fillStyle = COLORS.apple
   ctx.fill()
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(`남은 사과 ${applesLeft(game)} / ${game.goal}`, 26, 23)
+  ctx.fillText(t('남은 사과 {left} / {goal}', { left: applesLeft(game), goal: game.goal }), 26, 23)
   ctx.textAlign = 'right'
   ctx.font = `700 15px ${FONT}`
   ctx.fillStyle = COLORS.hud
@@ -526,7 +536,7 @@ function drawHud() {
   for (let i = 0; i < 3; i++) heart(W - 16 - i * 17, 23, 13, i < game.hearts ? COLORS.heart : COLORS.heartLost)
   ctx.font = `12px ${FONT}`
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(best ? `최고 ${splitStageTime(best).stages}단계` : '', W - 66, 24)
+  ctx.fillText(best ? t('최고 {n}단계', { n: splitStageTime(best).stages }) : '', W - 66, 24)
 }
 
 function drawCenter(lines) {
@@ -544,44 +554,44 @@ function drawCenter(lines) {
 }
 
 // 판·사과·뱀·점수판 (가운데 글자 없이 - 공유 카드도 이것만 쓴다)
-function drawScene(t) {
+function drawScene(f) {
   const now = performance.now()
   ctx.fillStyle = COLORS.bg
   ctx.fillRect(0, 0, W, H)
   drawBoard()
   for (const a of game.apples) drawApple(a, now)
-  drawSnake(t)
+  drawSnake(f)
   drawHud()
 }
 
 function overlay() {
   const p = game.phase
-  const again = held() ? '눌러서 계속' : ''
-  if (paused) return drawCenter([['잠깐 멈춤', 22, COLORS.hud], ['방향키나 화면을 누르면 계속', 14]])
+  const again = held() ? t('눌러서 계속') : ''
+  if (paused) return drawCenter([[t('잠깐 멈춤'), 22, COLORS.hud], [t('방향키나 화면을 누르면 계속'), 14]])
   if (p === 'ready') {
     const first = !started && game.fromStage === 1 && game.stage === 1
     const faster = game.stage > 1 && (game.stage - 1) % LAP === 0
     return drawCenter([
-      [first ? (mode === 'daily' ? `오늘의 판 · ${dayLabel()}` : '봄날 뱀 게임') : `${game.stage}단계 · ${game.shape.name}`, 22, COLORS.hud],
-      [first && mode === 'daily' ? '오늘은 모두 같은 판. 누가 더 멀리 갈까?' : '', 14, COLORS.gold],
-      [`사과 ${game.goal}개를 다 먹으면 통과`, 14],
-      [hasTrap(game.stage) ? '가운데 구멍 조심!' : '', 14, COLORS.gold],
-      [faster ? `빨라져요 ×${speedOf(game.stage, mode).toFixed(2)}` : '', 15, COLORS.gold],
-      ['방향키나 화면을 밀어서 출발', 14],
+      [first ? (mode === 'daily' ? t('오늘의 판 · {day}', { day: dayLabel() }) : t('봄날 뱀 게임')) : stageTitle(), 22, COLORS.hud],
+      [first && mode === 'daily' ? t('오늘은 모두 같은 판. 누가 더 멀리 갈까?') : '', 14, COLORS.gold],
+      [t('사과 {n}개를 다 먹으면 통과', { n: game.goal }), 14],
+      [hasTrap(game.stage) ? t('가운데 구멍 조심!') : '', 14, COLORS.gold],
+      [faster ? t('빨라져요 ×{x}', { x: speedX() }) : '', 15, COLORS.gold],
+      [t('방향키나 화면을 밀어서 출발'), 14],
     ])
   }
   if (p === 'cleared') {
-    return drawCenter([[`${game.stage}단계 통과!`, 24, COLORS.hud], [formatTime(runMs), 14, COLORS.gold], [again, 14]])
+    return drawCenter([[t('{n}단계 통과!', { n: game.stage }), 24, COLORS.hud], [formatTime(runMs), 14, COLORS.gold], [again, 14]])
   }
   if (p === 'dead') {
-    return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [`하트 ${game.hearts}개 남았어요`, 14], [held() ? '눌러서 이 단계 다시' : '', 14]])
+    return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [heartsLeft(), 14], [held() ? t('눌러서 이 단계 다시') : '', 14]])
   }
   if (p === 'over') {
     return drawCenter([
-      [`${clearedOf()}단계 통과`, 28, COLORS.hud],
-      [newRecord ? '최고 기록!' : `최고 ${bestText(best)}`, 14, newRecord ? COLORS.gold : COLORS.hudSoft],
-      [`${formatTime(runMs)} · 사과 ${game.eaten}개`, 14],
-      [held() ? '눌러서 다시' : '', 14],
+      [t('{n}단계 통과', { n: clearedOf() }), 28, COLORS.hud],
+      [newRecord ? t('최고 기록!') : t('최고 {best}', { best: bestText(best) }), 14, newRecord ? COLORS.gold : COLORS.hudSoft],
+      [`${formatTime(runMs)} · ${t('사과 {n}개', { n: game.eaten })}`, 14],
+      [held() ? t('눌러서 다시') : '', 14],
     ])
   }
 }
@@ -604,8 +614,7 @@ function frame(ts) {
     if (game.phase !== 'playing') acc = 0
   }
   showSpeed()
-  const t = game.phase === 'playing' ? Math.min(acc / len, 1) : 0
-  drawScene(game.phase === 'playing' ? t : 1)
+  drawScene(game.phase === 'playing' ? Math.min(acc / len, 1) : 1)
   overlay()
   requestAnimationFrame(frame)
 }

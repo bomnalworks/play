@@ -11,8 +11,10 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { LANGS as ALL_LANGS } from '../public/js/lang.js'
+import { GAMES as HALL } from '../public/js/scores-rules.js'
 
 const ROOT = join(import.meta.dirname, '..', 'public')
+const I18N = join(import.meta.dirname, '..', 'i18n')
 const HANGUL = /[가-힣]/
 const LANGS = ALL_LANGS.filter((lang) => lang !== 'ko') // 한국어 말고 사전이 있어야 하는 언어
 
@@ -20,10 +22,11 @@ const LANGS = ALL_LANGS.filter((lang) => lang !== 'ko') // 한국어 말고 사�
 const units = [
   { name: 'js (공용)', dict: join(ROOT, 'js', 'strings.js'), files: ['share.js', 'record.js', 'scores.js', 'scores-rules.js', 'sound.js'].map((f) => join(ROOT, 'js', f)) },
 ]
-// 아직 한국어 페이지만 있는 게임 - 번역 페이지(i18n/<언어>/games/)를 만들 때 여기서 빼고 strings.js 를 채운다
-const KO_ONLY = ['snake']
+// 번역을 시작한 게임 = strings.js 나 번역 페이지 사전(i18n/<언어>/games/<게임>.mjs)이 있는 게임.
+// 둘 다 없으면 한국어로만 먼저 낸 게임이라 건너뛴다 (사전 하나만 있으면 아래 검사가 빠진 쪽을 알려 준다)
 const GAMES = readdirSync(join(ROOT, 'games'), { withFileTypes: true })
-  .filter((d) => d.isDirectory() && existsSync(join(ROOT, 'games', d.name, 'index.html')) && !KO_ONLY.includes(d.name))
+  .filter((d) => d.isDirectory() && existsSync(join(ROOT, 'games', d.name, 'index.html')))
+  .filter((d) => existsSync(join(ROOT, 'games', d.name, 'strings.js')) || LANGS.some((lang) => existsSync(join(I18N, lang, 'games', `${d.name}.mjs`))))
   .map((d) => d.name)
 for (const g of GAMES) {
   const dir = join(ROOT, 'games', g)
@@ -185,6 +188,24 @@ for (const unit of units) {
     assert.deepEqual(problems, [])
   })
 }
+
+// 게임 이름은 공용 사전(명예의 전당·공유 카드)·게임 사전(게임 화면)·페이지 공통 조각(첫 화면 목록)에 따로 번역된다 - 서로 같아야 한다
+test('번역: 게임 이름이 사전마다 같다', async () => {
+  const load = async (file) => (existsSync(file) ? import(pathToFileURL(file).href) : {})
+  const shared = await load(join(ROOT, 'js', 'strings.js'))
+  const games = await Promise.all(GAMES.map(async (g) => [`games/${g}/strings.js`, await load(join(ROOT, 'games', g, 'strings.js'))]))
+  const problems = []
+  for (const lang of LANGS) {
+    const common = Object.fromEntries((await load(join(I18N, lang, 'common.mjs'))).default ?? [])
+    const sources = [['js/strings.js', shared[lang] ?? {}], ...games.map(([where, d]) => [where, d[lang] ?? {}]), [`i18n/${lang}/common.mjs`, common]]
+    const names = new Set([...Object.values(HALL).map((g) => g.name), ...sources.flatMap(([, d]) => Object.keys(d).filter((k) => /^봄날 [^{]+$/.test(k)))])
+    for (const name of names) {
+      const seen = sources.filter(([, d]) => typeof d[name] === 'string').map(([where, d]) => `${where} '${d[name]}'`)
+      if (new Set(seen.map((x) => x.slice(x.indexOf("'")))).size > 1) problems.push(`${lang} '${name}': ${seen.join(' ≠ ')}`)
+    }
+  }
+  assert.deepEqual(problems, [])
+})
 
 test('번역: 글자 읽개가 주석·정규식·중첩 글자를 가린다', () => {
   const src = "const a = /[\"']/g // '주석'\n/* `막힌` */ const b = `x${t('안')}y${`z${'깊이'}`}`; const c = 3 / 2 / 1; t(\"둘\")"

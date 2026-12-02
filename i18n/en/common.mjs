@@ -28,6 +28,7 @@ export default [
   // 게임 이름 (홈 목록·제목 등에 남은 것)
   ['봄날 물감 퍼즐', 'Bomnal Paint Puzzle'],
   ['봄날 화살 퍼즐', 'Bomnal Arrow Puzzle'],
+  ['봄날 뱀 게임', 'Bomnal Snake'],
   ['봄날 블록 퍼즐', 'Bomnal Block Puzzle'],
   ['봄날 너구리', 'Bomnal Raccoon'],
   ['봄날 스도쿠', 'Bomnal Sudoku'],

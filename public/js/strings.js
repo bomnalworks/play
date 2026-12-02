@@ -1,8 +1,9 @@
 // 공용 모듈(share·record·scores·sound)의 화면 글자 사전. 한국어 원문이 열쇠다 (쓰는 법은 lang.js).
 // 광고(ad.js)는 한국어 페이지에만 뜨니 여기 없다.
 
+import { monthDay } from './lang.js'
+
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export const en = {
   // 게임 이름 (공유 카드·명예의 전당)
@@ -11,9 +12,9 @@ export const en = {
   '봄날 블록 퍼즐': 'Bomnal Block Puzzle',
   '봄날 스도쿠': 'Bomnal Sudoku',
   '봄날 짝맞추기': 'Bomnal Memory Match',
-  '봄날 화살 퍼즐': 'Bomnal Arrows',
-  '봄날 물감 퍼즐': 'Bomnal Paint Sort',
-  '봄날 뱀 게임': 'Bomnal Snake', // 뱀 게임은 아직 한국어 페이지만 있다 (순위 규칙 이름표라 사전에는 둔다)
+  '봄날 화살 퍼즐': 'Bomnal Arrow Puzzle',
+  '봄날 물감 퍼즐': 'Bomnal Paint Puzzle',
+  '봄날 뱀 게임': 'Bomnal Snake',
 
   // share.js - 기록 공유
   '보통': 'Normal',
@@ -69,7 +70,7 @@ export const en = {
   '{n}단계 · {time}': 'Level {n} · {time}', // 화살·물감·뱀 순위 (게임 화면이 Level 이라 맞춘다)
   '보통 리그': 'Normal league',
   '전문가 리그': 'Expert league',
-  '오늘의 판 · {m}월 {d}일': ({ m, d }) => `Daily · ${MONTHS[m - 1]} ${d}`,
+  '오늘의 판 · {m}월 {d}일': ({ m, d }) => `Daily · ${monthDay(m, d, 'en')}`,
   '명예의 전당': 'Hall of Fame',
   '순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.':
     'Make the top 5 and you can leave your initials. Only the initials, score and date are stored on the server.',

@@ -1,4 +1,4 @@
-// 영어 첫 화면 (게임 목록). 토정비결·뱀 게임은 한국어로만 있어 영어 페이지에서는 뺀다.
+// 영어 첫 화면 (게임 목록). 토정비결은 한국어로만 있어 영어 페이지에서는 뺀다.
 export const page = '/'
 
 export default [
@@ -15,8 +15,11 @@ export default [
     '<p class="lead">No install, no sign-up. Tap and play. Scores stay in this browser, and you can put your initials in the Hall of Fame if you like.</p>',
   ],
   ['\n  <p class="to-tojeong"><a href="/tojeong/">2027 토정비결 보러 오셨나요? 여기서 바로 보세요 →</a></p>', ''],
-  // 뱀 게임은 아직 한국어 페이지만 있어 영어 첫 화면에서 뺀다 (번역하면 이 줄 대신 카드 번역과 아래 '새 게임' 딱지를 넣는다)
-  ["    <li>\n      <a href=\"/games/snake/\">\n        <img src=\"/games/shots/snake.webp\" alt=\"\" width=\"96\" height=\"96\" />\n        <div>\n          <strong>봄날 뱀 게임 <em class=\"new\">새 게임</em></strong>\n          <span>사과를 먹을수록 길어지는 뱀. 하트·별·도넛 등 10가지 모양 판을 돌며 사과를 다 먹으면 다음 단계. 5단계마다 가운데 구멍, 20단계마다 빨라집니다.</span>\n        </div>\n      </a>\n    </li>\n", ''],
+  ['<em class="new">새 게임</em>', '<em class="new">New</em>'],
+  [
+    '<span>사과를 먹을수록 길어지는 뱀. 하트·별·도넛 등 10가지 모양 판을 돌며 사과를 다 먹으면 다음 단계. 5단계마다 가운데 구멍, 20단계마다 빨라집니다.</span>',
+    '<span>The snake grows with every apple. Clear every apple to move on through 10 board shapes like heart, star and donut. A hole appears in the middle every 5 levels, and it speeds up every 20.</span>',
+  ],
 
   [
     '<span>섞인 물감을 시험관끼리 옮겨 담아 한 관에 한 색씩 모으는 퍼즐. 같은 색 위나 빈 관에만 부을 수 있어요. 20단계부터는 맨 위 칸만 보이는 가린 판까지.</span>',

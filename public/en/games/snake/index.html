@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/snake/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Snake - Bomnal Arcade</title>
+<meta name="description" content="A free snake game: the more apples you eat, the longer the snake grows. Ten board shapes including circle, heart, star and donut, a hole trap every 5 levels, and a speed-up every 20. A daily board that is the same for everyone, plus a Hall of Fame. No install, no sign-up." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/snake/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/snake/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/snake/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/snake/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Snake - Bomnal Arcade" />
+<meta property="og:description" content="The more apples you eat, the longer the snake grows. Clear every apple on heart, star and donut boards to reach the next level." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/snake/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/snake/snake.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/snake/ui.js" />
+<link rel="modulepreload" href="/games/snake/logic.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/games/memory/logic.js" />
+<link rel="modulepreload" href="/js/share.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/snake/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/snake/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Snake</h1>
+  <p class="lead intro"><strong>Every apple makes the snake longer.</strong> Eat all the apples on the board to reach the next level. Don’t hit the wall, a hole or your own body.</p>
+
+  <div class="snake play">
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert</button>
+        <button type="button" class="plain" id="mode-daily" aria-pressed="false">Daily</button>
+      </div>
+      <span class="clock" id="clock"></span>
+    </div>
+    <div class="fit">
+      <div class="sn-wrap fit-board">
+        <canvas id="board" class="sn-board" width="420" height="462" tabindex="0"
+          aria-label="Bomnal Snake board. Use the arrow keys or swipe to change the snake’s direction."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+    <div class="sn-pad" id="pad" role="group" aria-label="Direction">
+      <button type="button" class="plain" data-dir="left" aria-label="Left">◀</button>
+      <button type="button" class="plain" data-dir="up" aria-label="Up">▲</button>
+      <button type="button" class="plain" data-dir="down" aria-label="Down">▼</button>
+      <button type="button" class="plain" data-dir="right" aria-label="Right">▶</button>
+    </div>
+    <div class="sn-bar">
+      <button type="button" class="primary" id="start">Start</button>
+      <button type="button" class="plain" id="resume" hidden>Continue</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Moving</dt><dd>The snake never stops moving forward. <strong>Use the arrow keys (or W·A·S·D) or swipe the screen</strong> to change direction. On a phone you can also use the ◀▲▼▶ buttons below the board. The snake sets off when you give it its first direction.</dd>
+      <dt>Apples</dt><dd>Each apple makes the snake one cell longer. <strong>Eat every apple on the board to reach the next level.</strong> Level 1 has 5 apples, and each level adds one more, up to 20 from level 16.</dd>
+      <dt>Board shapes</dt><dd>Ten shapes come in turn: square, circle, diamond, cross, hexagon, heart, triangle, donut, star and octagon. Everything outside the shape is wall. The snake starts again at 3 cells every level.</dd>
+      <dt>Holes</dt><dd>On every 5th level, <strong>levels 5, 10, 15, 20</strong> and so on, there’s a hole in the middle of the board. Fall in and you lose a heart.</dd>
+      <dt>Hearts</dt><dd>You have 3 hearts. Hit the wall, a hole or your own body and you lose one and replay the level from the start. Lose them all and the game is over.</dd>
+      <dt>Speeding up</dt><dd>Every 20 levels is one lap. <strong>At levels 21, 41 and so on, each new lap is 10% faster</strong>, and the shapes start over. Your current speed is shown as ‘Speed’ above the board.</dd>
+      <dt>Records</dt><dd><strong>The more levels you clear, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Only the time the snake is moving counts (pauses and breaks between levels are left out). The running time is shown at the top right of the board.</dd>
+      <dt>Daily board</dt><dd>The apple positions come from the date, so <strong>everyone plays the same board today</strong>. The speed is the same as normal mode, and the day has its own Hall of Fame (deleted after three days). You can replay it as many times as you like.</dd>
+      <dt>Expert mode</dt><dd>1.25× faster from the start, and another 10% faster every lap. Best records and the Hall of Fame (expert league) are kept separately from normal mode.</dd>
+      <dt>Continue</dt><dd>After a game ends, tap ‘Continue’ to play again from the furthest level you reached, with 3 hearts. Because it starts midway, it doesn’t count toward your best record or the Hall of Fame (not available on the daily board).</dd>
+      <dt>Keyboard</dt><dd>Arrow keys or W·A·S·D move · Space starts and restarts · P pause · M sound</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Apple positions are <strong>picked fresh in this browser</strong> for every board, so the same level is different every time. Only the daily board uses the date, so it’s the same for everyone.</li>
+      <li>Your best records, the furthest level you reached (per mode), and your mode and sound settings are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server.</li>
+      <li>When a game ends, tap ‘Share result’ to make a score image for Instagram, TikTok, Threads and so on. The image is made in this browser and isn’t sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that a game started or ended (and in which mode) is counted; <strong>your records and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/snake/ui.js"></script>
+</body>
+</html>
