@@ -5,6 +5,10 @@
 // 보통·전문가처럼 전적을 둘로 나누는 게임은 저장 이름·자리·제목을 달리해 두 번 만든다.
 // 저장 모양: { 난이도: { w, d, l, streak(지금 연승), best(최고 연승) } } - 예전 저장(w·d·l 만)도 그대로 읽는다.
 import { store } from './browser.js'
+import { makeT } from './lang.js'
+import * as dicts from './strings.js'
+
+const t = makeT(dicts)
 
 const ANCHOR = 'record-here'
 const RESULTS = ['w', 'd', 'l']
@@ -18,12 +22,16 @@ const games = (rec) => rec.w + rec.d + rec.l
 // 승률은 비긴 판을 뺀 승패 판만으로 센다 (틱택토 고급처럼 비기는 게 대부분인 난이도에서 0% 로 보이지 않게)
 const rate = (rec) => (rec.w + rec.l ? `${Math.round((rec.w * 100) / (rec.w + rec.l))}%` : '-')
 // "12전 8승 1무 3패" (비기거나 진 판이 없으면 그 말은 뺀다). 한 판도 안 했으면 빈 글자
-const tally = (rec) => (games(rec) ? `${games(rec)}전 ${rec.w}승${rec.d ? ` ${rec.d}무` : ''}${rec.l ? ` ${rec.l}패` : ''}` : '')
+const tally = (rec) => {
+  if (!games(rec)) return ''
+  const parts = [t('{n}승', { n: rec.w }), rec.d && t('{n}무', { n: rec.d }), rec.l && t('{n}패', { n: rec.l })]
+  return `${t('{n}전', { n: games(rec) })} ${parts.filter(Boolean).join(' ')}`
+}
+const streakNow = (rec) => (rec.streak >= 2 ? t('{n}연승 중', { n: rec.streak }) : '')
 // "3연승 중 · 최고 5연승" - 연승은 2판부터 연승이라 부른다
 const streakText = (rec) => {
-  const now = rec.streak >= 2 ? `${rec.streak}연승 중` : ''
-  const best = rec.best >= 2 ? `최고 ${rec.best}연승` : ''
-  return [now, best].filter(Boolean).join(' · ') || '-'
+  const best = rec.best >= 2 ? t('최고 {n}연승', { n: rec.best }) : ''
+  return [streakNow(rec), best].filter(Boolean).join(' · ') || '-'
 }
 
 /**
@@ -32,7 +40,7 @@ const streakText = (rec) => {
  * add(level, 'w'|'d'|'l') 로 한 판을 넣고, quit(level) 은 끝내지 않고 버린 판 (전적에는 안 넣고 연승만 끊는다), show(level) 은 표에서 그 난이도를 짚고 판 아래에 쓸 한 줄 요약을 돌려준다.
  * streak(level) 은 그 난이도의 지금 연승 수, summary(level) 은 난이도 이름 없는 한 줄 (표를 건드리지 않는다).
  */
-export function createRecord(storeKey, levels, names, { anchor: anchorId = ANCHOR, title = '내 전적' } = {}) {
+export function createRecord(storeKey, levels, names, { anchor: anchorId = ANCHOR, title = t('내 전적') } = {}) {
   const raw = store.read(storeKey, {})
   const data = Object.fromEntries(levels.map((level) => [level, tidy(raw?.[level])]))
   let current = levels[0]
@@ -44,10 +52,10 @@ export function createRecord(storeKey, levels, names, { anchor: anchorId = ANCHO
     card.className = 'card record'
     card.innerHTML = `<h2></h2>
       <table class="record-table">
-        <thead><tr><th scope="col">난이도</th><th scope="col">전적</th><th scope="col">승률</th><th scope="col">연승</th></tr></thead>
+        <thead><tr><th scope="col">${t('난이도')}</th><th scope="col">${t('전적')}</th><th scope="col">${t('승률')}</th><th scope="col">${t('연승')}</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="small">이 브라우저에만 남습니다. 승률은 비긴 판을 빼고 셉니다. 연승은 지거나 비기거나, 판 도중에 새 판을 열면 끊깁니다.</p>`
+      <p class="small">${t('이 브라우저에만 남습니다. 승률은 비긴 판을 빼고 셉니다. 연승은 지거나 비기거나, 판 도중에 새 판을 열면 끊깁니다.')}</p>`
     card.querySelector('h2').textContent = title
     anchor.appendChild(card)
     body = card.querySelector('tbody')
@@ -86,12 +94,12 @@ export function createRecord(storeKey, levels, names, { anchor: anchorId = ANCHO
   function summary(level) {
     const rec = data[level]
     if (!rec || !games(rec)) return ''
-    return `${tally(rec)}${rec.streak >= 2 ? ` · ${rec.streak}연승 중` : ''}`
+    return [tally(rec), streakNow(rec)].filter(Boolean).join(' · ')
   }
 
   function line(level) {
     const sum = summary(level)
-    return sum ? `${names[level]} ${sum}` : `${names[level]} - 아직 전적이 없어요`
+    return sum ? `${names[level]} ${sum}` : t('{level} - 아직 전적이 없어요', { level: names[level] })
   }
 
   // 지는 판을 새 판으로 버려 연승을 지키지 못하게 - 패로 세지는 않는다

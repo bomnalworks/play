@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/reversi/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Reversi - Bomnal Arcade</title>
+<meta name="description" content="Free Reversi in your browser: flip black and white discs to own more of the board. Play the computer on easy, medium or hard. Legal moves are shown, and you can undo." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/reversi/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/reversi/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/reversi/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/reversi/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Reversi - Bomnal Arcade" />
+<meta property="og:description" content="Flip the discs. Play the computer on easy, medium or hard." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/reversi/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/reversi/reversi.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/reversi/ui.js" />
+<link rel="modulepreload" href="/games/reversi/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+<link rel="modulepreload" href="/js/record.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/reversi/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/reversi/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Reversi</h1>
+  <p class="lead intro">Trap your opponent’s discs between yours and they flip to your color. When the board is full, <strong>whoever has more discs</strong> wins.</p>
+
+  <div class="reversi play">
+    <div class="rv-pick">
+      <div class="rv-levels" id="levels" role="group" aria-label="Choose a level"></div>
+      <div class="rv-sides" id="sides" role="group" aria-label="Choose your color"></div>
+    </div>
+
+    <div class="rv-bar">
+      <span class="rv-count" id="count-black"><i class="rv-chip black" aria-hidden="true"></i><b>2</b></span>
+      <span class="rv-count" id="count-white"><i class="rv-chip white" aria-hidden="true"></i><b>2</b></span>
+      <span class="rv-turn" id="turn"></span>
+      <span class="spacer"></span>
+      <button type="button" class="primary" id="new">New game</button>
+    </div>
+
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+
+    <div class="rv-wrap fit">
+      <div class="rv-board fit-board" id="board" role="group" aria-label="Reversi board"></div>
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+    </div>
+    <p class="note" id="note" role="status" aria-live="polite"></p>
+
+    <div class="tools">
+      <button type="button" class="plain" id="undo">Undo</button>
+      <button type="button" class="plain" id="hints" aria-pressed="true">Show moves</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+    <p class="rv-record" id="record"></p>
+  </div>
+
+  <div id="record-here"></div>
+  <div id="record-here-expert" hidden></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Placing</dt><dd>You can only play on squares marked with a dot. Trap your opponent’s discs between yours in a row, column or diagonal and <strong>every trapped disc flips.</strong></dd>
+      <dt>Passing</dt><dd>If you have no move, your turn passes automatically. When neither side can move, the game ends.</dd>
+      <dt>Levels</dt><dd><strong>Easy</strong> only looks at the discs in front of it. <strong>Medium</strong> looks two moves ahead, and <strong>Hard</strong> looks nearly ten moves ahead and reads the endgame to the very end.</dd>
+      <dt>Your color</dt><dd>Black moves first. If you pick White, the computer goes first.</dd>
+      <dt>Tips</dt><dd>Once you take a corner, it can never be flipped back. The squares right next to a corner tend to hand that corner to your opponent.</dd>
+      <dt>Undo</dt><dd>Goes back to just before your last move. You can undo as often as you like (normal mode).</dd>
+      <dt>Expert mode</dt><dd>On each turn you have <strong>15 seconds per move</strong>. If time runs out, you lose that game no matter how many discs you have. Each expert win in a row at that level cuts the time by 2% (12.3 seconds after 10 straight wins), down to 4 seconds; a loss or draw resets it to 15. The clock stops while the computer moves or when your turn is passed, and pauses while you’re on another tab. There’s no undo. Expert results are kept separately from normal.</dd>
+      <dt>Share result</dt><dd>When a game ends, tap ‘Share result’ on the board to post your result as an image to Instagram, TikTok, Threads and more. The image is made in this browser.</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>The computer opponent thinks <strong>inside this browser</strong>. Nothing is sent to a server.</li>
+      <li>Your record for each level (games, wins, streaks; normal and expert separately) and your mode setting are saved <strong>only in this browser</strong>, and you can see them under <strong>My record</strong>. Nothing is sent to a server.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that you started or finished a game is counted; <strong>your moves and results are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/reversi/ui.js"></script>
+</body>
+</html>

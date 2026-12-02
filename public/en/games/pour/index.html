@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/pour/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Paint Puzzle - Bomnal Arcade</title>
+<meta name="description" content="A free color sorting puzzle: pour paint between tubes until each one holds a single color. Pour only onto a matching top color or into an empty tube. More colors every level." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/pour/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/pour/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/pour/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/pour/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Paint Puzzle - Bomnal Arcade" />
+<meta property="og:description" content="Pour the paint until every tube holds one color. Only onto the same color or into an empty tube." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/pour/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/pour/pour.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/pour/ui.js" />
+<link rel="modulepreload" href="/games/pour/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/pour/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/pour/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Paint Puzzle</h1>
+  <p class="lead intro"><strong>Tap a tube, then another</strong> to pour the top paint across. You can only pour onto the same color or into an empty tube. Fill every tube with a single color to clear the level.</p>
+
+  <div class="pour play">
+    <div class="po-bar">
+      <span class="po-level" id="level">Level 1</span>
+      <span class="po-moves" id="moves">0 pours</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">Restart</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="po-wrap fit-board">
+        <canvas id="board" class="po-canvas" width="360" height="468" tabindex="0"
+          aria-label="Bomnal Paint Puzzle board. Tap a tube, then the tube to pour into. On a keyboard: arrow keys choose a tube, Enter picks up and pours, Z undoes, H gives a hint."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <div class="po-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="po-ask-title" id="ask-title">Last time you reached level 2</p>
+          <p class="po-ask-best" id="ask-best"></p>
+          <div class="po-ask-btns">
+            <button type="button" class="primary" id="ask-continue">Continue</button>
+            <button type="button" class="plain" id="ask-restart">Start over from level 1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="undo">Undo 5</button>
+      <button type="button" class="plain" id="add">Add tube 1</button>
+      <button type="button" class="plain" id="hint">Hint 2</button>
+      <button type="button" class="plain" id="marks" aria-pressed="false">Patterns</button>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Pouring</dt><dd><strong>Tap a tube and it lifts a little</strong>; tap another tube and the top paint pours across. If the same color is stacked several layers deep on top, as much as fits pours at once. Tap the lifted tube again to put it down.</dd>
+      <dt>Where you can pour</dt><dd>Only into <strong>an empty tube</strong> or <strong>a tube whose top color matches</strong>. Each tube holds four layers.</dd>
+      <dt>Clearing a level</dt><dd>When every tube is <strong>full of one color or empty</strong>, you move on. It starts with 3 colors and adds more as you climb, up to 12 from level 17. A level is the same board for everyone, and every board is checked to be solvable before you get it.</dd>
+      <dt>Hidden boards</dt><dd>On even levels from 20, and on every level from 40, <strong>only the top layer is visible.</strong> Pour off the top to reveal the color underneath.</dd>
+      <dt>Help</dt><dd>Each level gives you <strong>5 undos · 1 extra empty tube · 2 hints</strong>. From level 30: 3 undos and 1 hint. From 50: no extra tube. From 60: 1 undo. From 70: no hints. From levels 45 and 70, several boards are generated and the most tangled one is used. A hint shows the next move on a path that solves the board from where you are. If the board is already stuck, it tells you to undo, and the hint isn’t used up.</dd>
+      <dt>Expert mode</dt><dd>Solve the same boards <strong>against the clock</strong>. You start with 12 seconds per color (36 seconds on level 1), and the time per color drops 2% every level; hidden boards get a little extra. Filling a tube for the first time earns a few more seconds. The clock starts when you tap ‘Tap to start’ and pauses while you’re on another tab. If time runs out, you replay that level from the start. Normal and expert progress are kept separately, and expert mode doesn’t save a board in progress.</dd>
+      <dt>Patterns</dt><dd>If colors are hard to tell apart, turn on ‘Patterns’. Each color gets its own symbol printed on the paint.</dd>
+      <dt>Tips</dt><dd>Save your empty tubes. Gather each color into one tube, and pour into an empty tube only when you must. If you feel stuck, undo a few moves and look for another way.</dd>
+      <dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link, or played before this feature existed, don’t count, so start again from level 1 to get ranked.</dd>
+      <dt>Keyboard</dt><dd>Arrow keys choose a tube · Enter (Space) picks up and pours · Esc puts it down · Z undo · H hint · M sound</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Boards are <strong>generated in this browser</strong> from the level number. Nothing is downloaded.</li>
+      <li>Your level, board in progress, best record, ranking record (levels and time taken), mode and pattern setting are saved <strong>only in this browser</strong> (normal and expert separately). Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>
+      <li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that you started or cleared a level is counted; <strong>your level and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/pour/ui.js"></script>
+</body>
+</html>

@@ -9,6 +9,8 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import {
   SIZE, TRAY, EMPTY, COMBO_GRACE, SHAPES, at, createGame, canPlace, findSpot, fitsAnywhere, linesIf, lineCells, comboLeft, place, restore, snapshot,
   pieceSeconds, expire,
@@ -71,7 +73,8 @@ for (let n = 2; n <= MAX_COMBO_TUNE; n++) {
   const f = 523 * 2 ** ((n - 2) / 6) // 반음 두 개씩 오른다
   TUNES[`combo${n}`] = [[f, 0.05, 0], [f * 1.25, 0.05, 50], [f * 1.5, 0.12, 100]]
 }
-const PRAISE = ['', '', '좋아요!', '멋져요!', '대단해요!'] // 한 번에 지운 줄 수별 (5줄 이상은 맨 끝)
+const t = makeT(dicts)
+const PRAISE = ['', '', t('좋아요!'), t('멋져요!'), t('대단해요!')] // 한 번에 지운 줄 수별 (5줄 이상은 맨 끝)
 
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
@@ -89,7 +92,7 @@ const hallBox = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('blocks')
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 블록 퍼즐', path: '/games/blocks/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 블록 퍼즐'), path: '/games/blocks/' })
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 const expert = () => mode === 'expert'
 // 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (blocks_start / blocks_expert_start …)
@@ -262,15 +265,15 @@ function doPlace(slot, r, c) {
   const cy = BY + (res.cells.reduce((s, [rr]) => s + rr, 0) / res.cells.length + 0.5) * CELL
   const lines = []
   if (res.lines) lines.push([`+${res.gained}`, 22])
-  if (res.combo >= 2) lines.push([`콤보 ×${res.combo}`, 16])
+  if (res.combo >= 2) lines.push([t('콤보 ×{n}', { n: res.combo }), 16])
   if (lines.length) fx.push({ kind: 'text', t0: now, dur: 950, x: cx, y: cy, lines })
 
   // 가운데 큰 글자: 판 비움 > 여러 줄. 최고 기록을 처음 넘은 수면 아래에 한 줄 더 (큰 글자가 없으면 그것만)
-  const praise = res.perfect ? '판 비움!' : PRAISE[Math.min(res.lines, PRAISE.length - 1)]
+  const praise = res.perfect ? t('판 비움!') : PRAISE[Math.min(res.lines, PRAISE.length - 1)]
   const beatBest = !passedBest && best > 0 && game.score > best
   if (beatBest) passedBest = true
-  const bannerText = praise || (beatBest ? '최고 기록 돌파!' : '')
-  if (bannerText) fx.push({ kind: 'banner', t0: now, dur: 1100, text: bannerText, sub: praise && beatBest ? '최고 기록 돌파!' : '' })
+  const bannerText = praise || (beatBest ? t('최고 기록 돌파!') : '')
+  if (bannerText) fx.push({ kind: 'banner', t0: now, dur: 1100, text: bannerText, sub: praise && beatBest ? t('최고 기록 돌파!') : '' })
 
   if (res.lines) burst(res.cleared, res.lines, now)
 
@@ -284,10 +287,10 @@ function doPlace(slot, r, c) {
   // 폰 진동은 소리를 켜 둔 사람에게만 (조용히 하고 싶은 사람은 소리 버튼 하나로 둘 다 끈다)
   if (res.lines && Sound.on) navigator.vibrate?.(res.lines >= 2 || res.combo >= 2 ? [25, 40, 35] : 20)
 
-  const said = [`${res.gained}점`]
-  if (res.lines) said.push(`${res.lines}줄 지움`)
-  if (res.combo >= 2) said.push(`콤보 ${res.combo}`)
-  if (res.dealt) said.push('새 조각 세 개')
+  const said = [t('{n}점', { n: res.gained })]
+  if (res.lines) said.push(t('{n}줄 지움', { n: res.lines }))
+  if (res.combo >= 2) said.push(t('콤보 {n}', { n: res.combo }))
+  if (res.dealt) said.push(t('새 조각 세 개'))
   say(said.join(', '))
 
   if (game.over) finish()
@@ -328,8 +331,8 @@ function showCombo() {
     comboBox.classList.add('pop')
   }
   comboBox.dataset.combo = String(game.combo)
-  comboBox.textContent = `콤보 ×${game.combo} ${'●'.repeat(left)}${'○'.repeat(COMBO_GRACE - left)}`
-  comboBox.setAttribute('aria-label', `콤보 ${game.combo}배, 끊기기까지 ${left}수`)
+  comboBox.textContent = `${t('콤보 ×{n}', { n: game.combo, short: true })} ${'●'.repeat(left)}${'○'.repeat(COMBO_GRACE - left)}`
+  comboBox.setAttribute('aria-label', t('콤보 {n}배, 끊기기까지 {left}수', { n: game.combo, left }))
   comboBox.hidden = false
 }
 
@@ -349,16 +352,16 @@ function finish() {
   setTimeout(() => Sound.play(newRecord ? 'record' : 'over'), 350)
   if (newRecord) setTimeout(() => celebrate(confetti, { duration: 2400 }), 350)
   if (!expert()) hall.offer('all', game.score) // 1~5등에 들면 이니셜을 받는다 (보통 모드만)
-  const why = game.timeUp ? '시간이 다 됐어요' : '더 놓을 곳이 없어요'
-  say(newRecord ? `${why}. ${game.score}점, 최고 기록입니다` : `${why}. ${game.score}점, 최고 ${best}점`)
+  const why = game.timeUp ? t('시간이 다 됐어요') : t('더 놓을 곳이 없어요')
+  say(newRecord ? t('{why}. {n}점, 최고 기록입니다', { why, n: game.score }) : t('{why}. {n}점, 최고 {best}점', { why, n: game.score, best }))
   dirty = true
 }
 
 // 공유 카드 한 줄: "24조각 · 9줄 지움 · 최고 콤보 ×3", 전문가는 끝에 "조각 하나 6.2초까지"
 function overNote() {
-  const parts = [`${game.moves}조각`, `${game.lines}줄 지움`]
-  if (game.bestCombo >= 2) parts.push(`최고 콤보 ×${game.bestCombo}`)
-  if (expert()) parts.push(`조각 하나 ${pieceSeconds(game.dealt).toFixed(1)}초까지`)
+  const parts = [t('{n}조각', { n: game.moves }), t('{n}줄 지움', { n: game.lines })]
+  if (game.bestCombo >= 2) parts.push(t('최고 콤보 ×{n}', { n: game.bestCombo }))
+  if (expert()) parts.push(t('조각 하나 {s}초까지', { s: pieceSeconds(game.dealt).toFixed(1) }))
   return parts.join(' · ')
 }
 
@@ -373,7 +376,7 @@ function keepBest() {
 function newGame() {
   keepBest()
   start(createGame())
-  say(expert() ? '새 판입니다. 첫 조각을 놓으면 시계가 돕니다' : '새 판입니다')
+  say(expert() ? t('새 판입니다. 첫 조각을 놓으면 시계가 돕니다') : t('새 판입니다'))
 }
 
 // 판을 연다 (새 판·모드 바꾸기)
@@ -390,7 +393,7 @@ function start(next) {
   shownScore = game.score
   passedBest = best > 0 && game.score > best
   againUntil = 0
-  newBtn.textContent = '새 판'
+  newBtn.textContent = t('새 판')
   if (!expert()) store.write(SAVE_KEY, snapshot(game))
   showScore()
   showMode()
@@ -404,7 +407,7 @@ function setMode(next) {
   store.write(MODE_KEY, mode)
   best = store.read(BEST_KEYS[mode], 0) || 0
   start(load())
-  say(expert() ? '전문가 모드. 조각 하나를 놓을 시간이 정해져 있어요. 첫 조각을 놓으면 시계가 돕니다' : '보통 모드')
+  say(expert() ? t('전문가 모드. 조각 하나를 놓을 시간이 정해져 있어요. 첫 조각을 놓으면 시계가 돕니다') : t('보통 모드'))
 }
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
@@ -429,7 +432,7 @@ function showClock(now) {
   const text = left.toFixed(1)
   if (text === shownClock) return
   shownClock = text
-  clockBox.textContent = `⏱ ${text}초`
+  clockBox.textContent = t('⏱ {s}초', { s: text })
   clockBox.classList.toggle('low', isRunning(clock) && !game.over && lowTime(left))
 }
 // 탭을 가리면 시계를 멈추고, 돌아오면 이어서 잰다
@@ -443,9 +446,9 @@ newBtn.addEventListener('click', () => {
   // 한창인 판을 실수로 버리지 않게 두 번 눌러야 새 판 (창을 띄우지 않는다)
   if (game.moves > 0 && !game.over && performance.now() > againUntil) {
     againUntil = performance.now() + AGAIN_MS
-    newBtn.textContent = '한 번 더 누르면 새 판'
+    newBtn.textContent = t('한 번 더 누르면 새 판')
     setTimeout(() => {
-      if (performance.now() >= againUntil) newBtn.textContent = '새 판'
+      if (performance.now() >= againUntil) newBtn.textContent = t('새 판')
     }, AGAIN_MS + 50)
     return
   }
@@ -454,7 +457,7 @@ newBtn.addEventListener('click', () => {
 bindSoundButton(soundBtn, Sound)
 
 function showScore() {
-  bestBox.textContent = `최고 ${num.format(Math.max(best, game.score))}`
+  bestBox.textContent = t('최고 {n}', { n: num.format(Math.max(best, game.score)) })
   showCombo()
   countUsable()
 }
@@ -702,17 +705,17 @@ function drawOver(now) {
   const mid = BY + BOARD / 2
   ctx.fillStyle = game.timeUp ? LOOK.low : LOOK.soft
   ctx.font = `${game.timeUp ? '700 ' : ''}15px ${FONT}`
-  ctx.fillText(game.timeUp ? '시간이 다 됐어요' : '더 놓을 곳이 없어요', W / 2, mid - 52)
+  ctx.fillText(game.timeUp ? t('시간이 다 됐어요') : t('더 놓을 곳이 없어요'), W / 2, mid - 52)
   ctx.fillStyle = LOOK.ink
   ctx.font = `800 40px ${FONT}`
-  ctx.fillText(`${num.format(game.score)}점`, W / 2, mid - 10)
+  ctx.fillText(t('{n}점', { n: num.format(game.score) }), W / 2, mid - 10)
   ctx.font = `700 16px ${FONT}`
   ctx.fillStyle = newRecord ? LOOK.gold : LOOK.soft
-  ctx.fillText(newRecord ? '최고 기록!' : `최고 ${num.format(best)}점`, W / 2, mid + 28)
+  ctx.fillText(newRecord ? t('최고 기록!') : t('최고 {n}점', { n: num.format(best) }), W / 2, mid + 28)
   if (now - overAt > OVER_HOLD_MS) {
     ctx.fillStyle = LOOK.soft
     ctx.font = `14px ${FONT}`
-    ctx.fillText('눌러서 새 판', W / 2, mid + 62)
+    ctx.fillText(t('눌러서 새 판'), W / 2, mid + 62)
   }
 }
 
@@ -795,7 +798,7 @@ function frame(now) {
   }
   // 끝 화면이 뜨면 기록 공유 단추
   if (overReady && !share.shown) {
-    share.show({ mode, headline: `${num.format(game.score)}점`, detail: overNote(), shot: boardShot })
+    share.show({ mode, headline: t('{n}점', { n: num.format(game.score) }), detail: overNote(), shot: boardShot })
   }
   if (dirty) {
     draw(now)

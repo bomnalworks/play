@@ -8,6 +8,68 @@
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/games/reversi/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/reversi/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/reversi/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/reversi/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="봄날 운세 오락실" />
 <meta property="og:locale" content="ko_KR" />
@@ -38,6 +100,13 @@
 <header class="top">
   <div class="wrap">
     <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>봄날 운세 오락실 <span class="brand-sub">봄날웍스 · 놀이</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>한국어</span></summary>
+      <ul>
+        <li><a href="/games/reversi/" hreflang="ko" lang="ko" aria-current="true">한국어</a></li>
+        <li><a href="/en/games/reversi/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </details>
     <nav class="nav" aria-label="메뉴">
       <a href="/" class="on" aria-current="page">추억의 게임</a>
       <a href="/tojeong/">2027 토정비결</a>

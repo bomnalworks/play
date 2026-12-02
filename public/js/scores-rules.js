@@ -31,25 +31,25 @@ const range = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
 
 // better: 'high' 는 클수록, 'low' 는 작을수록(걸린 시간) 위
 // min·max: 말이 안 되는 점수를 거른다 (브라우저가 보내는 값이라 조작할 수 있다 - 범위로만 막는다)
-// label(board): 순위표에 붙는 판 이름. 판이 하나뿐인 게임은 없다
+// label(board): 순위표에 붙는 판 이름 [원문, 자리 값]. 판이 하나뿐인 게임은 없다. name·unit·label 원문은 화면 글자라 js/strings.js 에 번역이 있다 (scores.js 가 옮긴다)
 export const GAMES = {
   // 뱀 게임: 사과 하나 10점 + 단계 보너스. 1단계부터 한 판만 올라온다
   // daily: 오늘의 판 순위표도 받는다 (boards 의 'all' 과 따로)
   snake: {
     // 순위: 통과한 단계 → 같으면 걸린 시간 (stageTimeScore). 보통 리그(all)·전문가 리그(expert)·오늘의 판 따로
     name: '봄날 뱀 게임', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], daily: true,
-    label: (b) => (b.startsWith('d') ? `오늘의 판 · ${Number(b.slice(5, 7))}월 ${Number(b.slice(7, 9))}일` : b === 'expert' ? '전문가 리그' : '보통 리그'),
+    label: (b) => (b.startsWith('d') ? ['오늘의 판 · {m}월 {d}일', { m: Number(b.slice(5, 7)), d: Number(b.slice(7, 9)) }] : [b === 'expert' ? '전문가 리그' : '보통 리그']),
     // 1단계는 사과 5개 - 아무리 빨라도 한 단계에 3초는 걸린다
     min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   // 화살·물감: 1단계부터 이어 온 통과 단계 → 같으면 걸린 시간. 단계를 깰 때마다 같은 이니셜 기록을 고쳐 쓴다 (onePerName)
   arrows: {
     name: '봄날 화살 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => (b === 'expert' ? '전문가 리그' : '보통 리그'), min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   pour: {
     name: '봄날 물감 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => (b === 'expert' ? '전문가 리그' : '보통 리그'), min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 999990 },
@@ -58,12 +58,12 @@ export const GAMES = {
   // 스도쿠는 레벨마다 따로. 아무리 빨라도 15초 안에는 못 푼다.
   // 10 은 sudoku/logic.js 의 MAX_LEVEL (생성기가 커서 가져오지 않는다 - 맞는지는 tests/scores.test.js 가 본다)
   sudoku: {
-    name: '봄날 스도쿠', better: 'low', unit: 'time', boards: range(10), label: (b) => `${b}레벨`,
+    name: '봄날 스도쿠', better: 'low', unit: 'time', boards: range(10), label: (b) => ['{n}레벨', { n: b }],
     min: () => sec(15), max: () => sec(24 * 3600),
   },
   // 짝맞추기는 단계마다 따로. 카드 한 장 뒤집는 데 0.2초는 걸린다 (짝 수 × 2장)
   memory: {
-    name: '봄날 짝맞추기', better: 'low', unit: 'time', boards: range(MAX_STAGE), label: (b) => `${b}단계`,
+    name: '봄날 짝맞추기', better: 'low', unit: 'time', boards: range(MAX_STAGE), label: (b) => ['{n}단계', { n: b }],
     min: (board) => pairsOf(Number(board)) * 2 * 200, max: () => sec(24 * 3600),
   },
 }

@@ -11,6 +11,8 @@
 .ar-bar button:disabled { opacity: 0.45; cursor: default; }
 .ar-level { font-size: 1.4rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ar-hearts { font-size: 1.05rem; color: #b3261e; letter-spacing: 0.06em; white-space: nowrap; }
+/* 영어는 글자가 길어 모양 이름(· Heart)까지 넣으면 버튼이 두 줄로 꺾인다 - 위 줄에서는 뺀다 (판 모양과 시작 알림으로 보인다) */
+:lang(en) .ar-shape { display: none; }
 @media (prefers-color-scheme: dark) { .ar-hearts { color: #f0786e; } }
 
 /* 판 상자. 폭죽 캔버스(.confetti)가 위에 겹친다 */
@@ -38,6 +40,7 @@
 .ar-ask-btns button { padding: 11px 14px; font-size: 1rem; }
 
 @media (max-width: 600px) {
+  .ar-shape { display: none; } /* 위 줄에서 모양 이름(· 트리)은 뺀다 - 버튼과 한 줄에 안 들어간다. 판 모양과 시작 알림으로 보인다 */
   .ar-bar { gap: 8px; margin-bottom: 6px; }
   .ar-bar button { padding: 7px 9px; }
   .ar-level { font-size: 1.2rem; }

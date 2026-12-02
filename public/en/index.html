@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 / 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Arcade - Free retro browser games</title>
+<meta name="description" content="Retro arcade-style games you play right in your browser. No install, no sign-up. Made by Bomnal Works." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Arcade - Free retro browser games" />
+<meta property="og:description" content="Retro arcade-style games, right in your browser. No install." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Classic games</h1>
+  <p class="lead">No install, no sign-up. Tap and play. Scores stay in this browser, and you can put your initials in the Hall of Fame if you like.</p>
+
+  <ul class="games">
+    <li>
+      <a href="/en/games/pour/">
+        <img src="/games/shots/pour.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Paint Puzzle</strong>
+          <span>Pour mixed paint between tubes until each tube holds a single color. You can only pour onto the same color or into an empty tube. From level 20, hidden boards show only the top layer.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/arrows/">
+        <img src="/games/shots/arrows.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Arrow Puzzle</strong>
+          <span>Pull tangled arrows out one by one. Only an arrow with a clear path slides out; tap a blocked one and you lose a heart. Heart, tree and star boards, plus a time limit from level 21.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/blocks/">
+        <img src="/games/shots/blocks.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Block Puzzle</strong>
+          <span>A block puzzle where nothing falls. Drag the three pieces below onto the 8×8 board and fill rows or columns to clear them. Keep clearing for combos.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/neoguri/">
+        <img src="/games/shots/neoguri.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Raccoon</strong>
+          <span>A 1982-style arcade game: jump the holes and eat all the fruit. Hunger bar, mystery pots, snakes and scorpions. Arrow keys and Space on a computer, on-screen buttons on a phone.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/sudoku/">
+        <img src="/games/shots/sudoku.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Sudoku</strong>
+          <span>Sudoku in 10 levels. Only numbers that fit can be placed, and you cross out the rest with X as you go. A timer and your best time for each level.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/reversi/">
+        <img src="/games/shots/reversi.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Reversi</strong>
+          <span>Flip black and white discs to own more of the board. Play the computer on easy, medium or hard. Legal moves are shown, and you can undo.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/tictactoe/">
+        <img src="/games/shots/tictactoe.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Tic-Tac-Toe</strong>
+          <span>Three in a row with ○ and ✕. Play the computer on easy, medium or hard. Hard never loses, so a draw is a good result.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/memory/">
+        <img src="/games/shots/memory.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Memory Match</strong>
+          <span>Flip two cards at a time to find matching pictures. Five stages from 2×2 to 6×7, with your best time and fewest tries for each.</span>
+        </div>
+      </a>
+    </li>
+    <li>
+      <a href="/en/games/plane/">
+        <img src="/games/shots/plane.webp" alt="" width="96" height="96" />
+        <div>
+          <strong>Bomnal Paper Plane</strong>
+          <span>Hold to climb, let go to dive, and fly a paper plane through a winding cave. Dodge the walls and stalactites. How far can you go?</span>
+        </div>
+      </a>
+    </li>
+    <li class="soon">
+      <div>
+        <div class="shot-empty" aria-hidden="true">?</div>
+        <div>
+          <strong>Next game in the works</strong>
+          <span>Is there a game you’d like to see? Tell us at contact@bomnalworks.com.</span>
+        </div>
+      </div>
+    </li>
+  </ul>
+
+  <p class="small">We use Google Analytics cookies to count visits. We only see how you arrived and which pages you viewed.</p>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -448,7 +448,7 @@ export function loadSkinImages() {
             console.warn(`스킨 그림을 못 받았습니다: ${s.src} - 기본 그림으로 그립니다.`)
             done()
           }
-          img.src = s.src
+          img.src = new URL(s.src, import.meta.url).href // 이 파일 기준 주소 - 영어 페이지(/en/…)에서도 같은 그림
         })
     )
   return Promise.all(jobs)

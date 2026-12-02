@@ -9,6 +9,8 @@ import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createRun } from '../../js/progress.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import {
   MAX_LEVEL, SHAPES, DR, DC, inBoard, levelSpec, secondsPerArrow, createGame, restart, arrowAt, headOf, tap, useHint, restore, snapshot, freshSnapshot,
   timeLimit, bonusSeconds, expire, prepare,
@@ -63,6 +65,7 @@ for (let n = 2; n <= MAX_RUN_TUNE; n++) {
   TUNES[`fly${n}`] = [[f, 0.04, 0], [f * 1.5, 0.07, 40]]
 }
 
+const t = makeT(dicts)
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
 let ctx = canvas.getContext('2d') // 공유 카드에 넣을 판을 따로 그릴 때 잠깐 바꿔 낀다 (boardShot)
@@ -80,14 +83,14 @@ const askContinue = $('#ask-continue')
 const askRestart = $('#ask-restart')
 
 const Sound = createSound(SOUND_KEY, TUNES)
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 화살 퍼즐', path: '/games/arrows/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 화살 퍼즐'), path: '/games/arrows/' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('arrows')
 const LEAGUE = { normal: 'all', expert: 'expert' }
 const runs = { normal: createRun('bomnal-arrows-run-v1'), expert: createRun('bomnal-arrows-expert-run-v1') }
 
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-const modeTag = () => (mode === 'expert' ? '전문가 ' : '')
+const modeTag = () => (mode === 'expert' ? `${t('전문가')} ` : '')
 // 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (arrows_start / arrows_expert_start …)
 const logEvent = (name) => track(mode === 'expert' ? `arrows_expert_${name}` : `arrows_${name}`)
 
@@ -347,7 +350,7 @@ function begin() {
   Sound.play('hint')
   showBar()
   announce()
-  say(`시작! ${limit()}초 안에 화살 ${game.arrows.length}개를 빼세요`)
+  say(t('시작! {s}초 안에 화살 {n}개를 빼세요', { s: limit(), n: game.arrows.length }))
   dirty = true
 }
 
@@ -370,12 +373,12 @@ function shoot(i) {
       bonusMs += bonus * 1000
       const [hr, hc] = headOf(a)
       const shown = bonus.toFixed(2).replace(/0$/, '')
-      fx.push({ kind: 'text', t0: now, dur: 700, x: bx + (hc + 0.5) * cell, y: by + (hr + 0.5) * cell, text: `+${shown}초`, color: LOOK.gold })
+      fx.push({ kind: 'text', t0: now, dur: 700, x: bx + (hc + 0.5) * cell, y: by + (hr + 0.5) * cell, text: t('+{s}초', { s: shown }), color: LOOK.gold })
     }
     Sound.play(run >= 2 ? `fly${Math.min(run, MAX_RUN_TUNE)}` : 'fly')
     if (pick === i) pick = -1
     if (game.won) win(now)
-    else say(`화살 하나 뺐어요. ${game.left}개 남음`)
+    else say(t('화살 하나 뺐어요. {n}개 남음', { n: game.left }))
   } else {
     // 막는 화살에 머리가 닿을 때까지 갔다가 돌아온다
     const reach = res.steps - 1 + 0.18
@@ -386,7 +389,7 @@ function shoot(i) {
     const [hr, hc] = headOf(a)
     fx.push({ kind: 'text', t0: now, dur: 900, x: bx + (hc + 0.5) * cell, y: by + (hr + 0.5) * cell, text: game.over ? '' : '−♥' })
     if (game.over) lose(now)
-    else say(`막혔어요. 하트 ${game.hearts}개 남음`)
+    else say(t('막혔어요. 하트 {n}개 남음', { n: game.hearts }))
   }
   showBar()
   save()
@@ -409,12 +412,12 @@ function win(now) {
   pauseTimer(clock, now) // 통과 화면에 남은 시간을 그대로 보여 준다
   logEvent('clear')
   const perfect = game.mistakes === 0 && game.hints === game.maxHints
-  fx.push({ kind: 'banner', t0: now + 250, dur: 1300, text: perfect ? '완벽해요!' : '통과!' })
+  fx.push({ kind: 'banner', t0: now + 250, dur: 1300, text: perfect ? t('완벽해요!') : t('통과!') })
   setTimeout(() => {
     Sound.play('clear')
     celebrate(confetti, { duration: perfect ? 2200 : 1500 })
   }, 280)
-  say(`${game.level}단계 통과! 화면을 누르면 다음 단계`)
+  say(t('{n}단계 통과! 화면을 누르면 다음 단계', { n: game.level }))
 }
 
 function lose(now) {
@@ -424,21 +427,25 @@ function lose(now) {
   pauseTimer(clock, now)
   logEvent('over')
   setTimeout(() => Sound.play('over'), 300)
-  say(`${game.timeUp ? '시간이 다 됐어요' : '하트를 다 썼어요'}. 화면을 누르면 이 단계를 처음부터`)
+  say(t('{why}. 화면을 누르면 이 단계를 처음부터', { why: game.timeUp ? t('시간이 다 됐어요') : t('하트를 다 썼어요') }))
 }
 
-const shapeName = () => SHAPES.find((sh) => sh.key === game.shape)?.name ?? ''
+// 모양 판 이름 (이 페이지 언어로). 모양 판이 아니면 빈 글자
+const shapeName = () => {
+  const name = SHAPES.find((sh) => sh.key === game.shape)?.name
+  return name ? t(name) : ''
+}
 
 // 이 단계부터 바뀌는 규칙 - 단계 규칙(logic.js levelSpec·secondsPerArrow)을 바로 앞 단계와 견줘서 찾는다
-const COLOR_NEWS = { 4: '화살 색이 줄어요', 2: '화살 색이 더 줄어요', 1: '모든 화살이 한 색이에요' }
+const COLOR_NEWS = { 4: t('화살 색이 줄어요'), 2: t('화살 색이 더 줄어요'), 1: t('모든 화살이 한 색이에요') }
 function news(level) {
   if (level <= 1) return ''
-  if (mode === 'normal' && secondsPerArrow(level) > 0 && !secondsPerArrow(level - 1)) return '이제 시간 제한이 있어요'
+  if (mode === 'normal' && secondsPerArrow(level) > 0 && !secondsPerArrow(level - 1)) return t('이제 시간 제한이 있어요')
   const now = levelSpec(level)
   const before = levelSpec(level - 1)
   if (now.colors !== before.colors) return COLOR_NEWS[now.colors] ?? ''
-  if (now.hearts !== before.hearts) return `하트가 ${now.hearts}개예요`
-  if (now.hints !== before.hints) return '이제 힌트가 없어요'
+  if (now.hearts !== before.hearts) return t('하트가 {n}개예요', { n: now.hearts })
+  if (now.hints !== before.hints) return t('이제 힌트가 없어요')
   return ''
 }
 
@@ -446,7 +453,7 @@ function news(level) {
 function announce() {
   if (!started) return
   const sub = news(game.level)
-  const text = shapeName() ? `${shapeName()} 판` : sub ? `${game.level}단계` : ''
+  const text = shapeName() ? t('{shape} 판', { shape: shapeName() }) : sub ? t('{n}단계', { n: game.level }) : ''
   if (text) fx.push({ kind: 'banner', t0: performance.now() + 150, dur: sub ? 1900 : 1200, text, sub })
 }
 
@@ -457,7 +464,7 @@ function nextLevel() {
 
 function retry() {
   start(restart(game))
-  say(`${game.level}단계 처음부터${started ? '' : '. 화면을 누르면 시작'}`)
+  say(tapToStart(t('{n}단계 처음부터', { n: game.level })))
 }
 
 // 새 판을 연다. 시계가 도는 판은 '눌러서 시작' 화면부터 (알림 글자가 판을 가리는 동안 시간이 흐르지 않게)
@@ -475,7 +482,7 @@ function start(next) {
   run = 0
   endAt = 0
   againUntil = 0
-  againBtn.textContent = '다시'
+  againBtn.textContent = t('다시')
   layout()
   save()
   showBar()
@@ -514,8 +521,10 @@ function setMode(next) {
   sayLevel()
 }
 
+// 시계 판 시작 전이면 "… 화면을 누르면 시작" 을 붙인다
+const tapToStart = (text) => (started ? text : `${text}. ${t('화면을 누르면 시작')}`)
 // "전문가 12단계. 화면을 누르면 시작" 처럼 지금 단계를 읽어 준다
-const sayLevel = () => say(`${modeTag()}${game.level}단계${started ? '' : '. 화면을 누르면 시작'}`)
+const sayLevel = () => say(tapToStart(`${modeTag()}${t('{n}단계', { n: game.level })}`))
 
 /* ---------- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻기 ---------- */
 
@@ -523,13 +532,13 @@ const sayLevel = () => say(`${modeTag()}${game.level}단계${started ? '' : '. �
 function askResume() {
   if (game.level <= 1) return false
   const best = (store.read(BEST_KEY, {}) ?? {})[mode] ?? 0
-  $('#ask-title').textContent = `${modeTag()}지난번 ${game.level}단계까지 했어요`
-  $('#ask-best').textContent = best ? `지금까지 최고 ${best}단계 통과` : ''
-  askContinue.textContent = `${game.level}단계부터 이어서`
+  $('#ask-title').textContent = t('{mode}지난번 {n}단계까지 했어요', { mode: modeTag(), n: game.level })
+  $('#ask-best').textContent = best ? t('지금까지 최고 {n}단계 통과', { n: best }) : ''
+  askContinue.textContent = t('{n}단계부터 이어서', { n: game.level })
   fx = [] // 판 위 알림 글자는 고른 뒤에 띄운다
   askBox.hidden = false
   askContinue.focus({ preventScroll: true })
-  say(`지난번 ${game.level}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요`)
+  say(t('지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요', { n: game.level }))
   return true
 }
 function closeAsk() {
@@ -546,7 +555,7 @@ askRestart.addEventListener('click', () => {
   closeAsk()
   trial = false
   start(createGame(1))
-  say('1단계부터 다시 합니다')
+  say(t('1단계부터 다시 합니다'))
 })
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
@@ -565,7 +574,7 @@ function showClock(now) {
   const text = left < 10 ? left.toFixed(1) : String(Math.ceil(left))
   if (text === shownClock) return
   shownClock = text
-  clockBox.textContent = `⏱ ${text}초`
+  clockBox.textContent = t('⏱ {s}초', { s: text })
   clockBox.classList.toggle('low', left < 5 && started && !game.won)
 }
 // 탭을 가리면 시계를 멈추고, 돌아오면 이어서 잰다
@@ -587,7 +596,7 @@ function hint() {
   pick = i
   showArrow(i)
   Sound.play('hint')
-  say('깜빡이는 화살은 지금 뺄 수 있어요')
+  say(t('깜빡이는 화살은 지금 뺄 수 있어요'))
   showBar()
   save()
   dirty = true
@@ -599,9 +608,9 @@ againBtn.addEventListener('click', () => {
   // 한창인 판을 실수로 버리지 않게 두 번 눌러야 처음부터 (창을 띄우지 않는다)
   if (game.moves > 0 && !game.won && !game.over && performance.now() > againUntil) {
     againUntil = performance.now() + AGAIN_MS
-    againBtn.textContent = '한 번 더'
+    againBtn.textContent = t('한 번 더')
     setTimeout(() => {
-      if (performance.now() >= againUntil) againBtn.textContent = '다시'
+      if (performance.now() >= againUntil) againBtn.textContent = t('다시')
     }, AGAIN_MS + 50)
     return
   }
@@ -637,7 +646,8 @@ window.addEventListener('keydown', (e) => {
     pick = list[k === -1 ? (step > 0 ? 0 : list.length - 1) : (k + step + list.length) % list.length]
     showArrow(pick)
     const [hr, hc] = headOf(game.arrows[pick])
-    say(`${hr + 1}줄 ${hc + 1}칸 화살, ${['위', '오른쪽', '아래', '왼쪽'][game.arrows[pick].dir]}쪽`)
+    const dir = [t('위쪽'), t('오른쪽'), t('아래쪽'), t('왼쪽')][game.arrows[pick].dir]
+    say(t('{row}줄 {col}칸 화살, {dir}', { row: hr + 1, col: hc + 1, dir }))
     dirty = true
     return
   }
@@ -652,10 +662,17 @@ window.addEventListener('keydown', (e) => {
 })
 
 function showBar() {
-  levelBox.textContent = `${game.level}단계${shapeName() ? ` · ${shapeName()}` : ''}`
+  // 위 줄은 좁아서 영어는 짧게 (short: 'Lv 3'). 모양 이름은 폰에서 숨긴다 (arrows.css .ar-shape)
+  levelBox.replaceChildren(t('{n}단계', { n: game.level, short: true }))
+  if (shapeName()) {
+    const shape = document.createElement('span')
+    shape.className = 'ar-shape'
+    shape.textContent = ` · ${shapeName()}`
+    levelBox.append(shape)
+  }
   heartsBox.textContent = '♥'.repeat(game.hearts) + '♡'.repeat(game.maxHearts - game.hearts)
-  heartsBox.setAttribute('aria-label', `하트 ${game.hearts}개`)
-  hintBtn.textContent = game.maxHints ? `힌트 ${game.hints}` : '힌트 없음'
+  heartsBox.setAttribute('aria-label', t('하트 {n}개', { n: game.hearts }))
+  hintBtn.textContent = game.maxHints ? t('힌트 {n}', { n: game.hints }) : t('힌트 없음')
   hintBtn.disabled = game.hints <= 0 || game.won || game.over || !started
 }
 
@@ -858,16 +875,16 @@ function drawEnd(now) {
   if (game.won && since < 600) return // 마지막 화살이 빠지는 걸 먼저 보여 준다
   const fade = Math.min(1, (since - (game.won ? 600 : 350)) / 250)
   if (fade <= 0) return
-  const note = game.won ? clearNote(now) : '같은 판을 처음부터 다시 합니다'
-  const title = game.won ? `${game.level}단계 통과` : game.timeUp ? '시간이 다 됐어요' : '하트를 다 썼어요'
+  const note = game.won ? clearNote(now) : t('같은 판을 처음부터 다시 합니다')
+  const title = game.won ? t('{n}단계 통과', { n: game.level }) : game.timeUp ? t('시간이 다 됐어요') : t('하트를 다 썼어요')
   const ready = since > HOLD_MS
-  cover(fade, title, note, ready && (game.won ? '눌러서 다음 단계 →' : '눌러서 다시'), game.won ? LOOK.gold : LOOK.soft)
+  cover(fade, title, note, ready && (game.won ? t('눌러서 다음 단계 →') : t('눌러서 다시')), game.won ? LOOK.gold : LOOK.soft)
 }
 
 // 통과 화면·공유 카드의 한 줄: "한 번도 안 부딪혔어요", 시계 판은 앞에 "12.3초 남기고"
 function clearNote(now) {
-  const note = game.mistakes ? `부딪힌 횟수 ${game.mistakes}` : '한 번도 안 부딪혔어요'
-  return timed() ? `${(timeLeft(now) / 1000).toFixed(1)}초 남기고 · ${note}` : note
+  const note = game.mistakes ? t('부딪힌 횟수 {n}', { n: game.mistakes }) : t('한 번도 안 부딪혔어요')
+  return timed() ? `${t('{s}초 남기고', { s: (timeLeft(now) / 1000).toFixed(1) })} · ${note}` : note
 }
 
 // 공유 카드에 넣을 판: 통과하면 판이 비므로 그 단계를 시작할 때의 판(화살이 다 있는 판)을 그린다.
@@ -907,12 +924,13 @@ function draw(now) {
   ctx.restore()
   if (!started) {
     // 시계가 도는 판 시작 전: 판을 가리고 몇 초인지 알려 준다
-    cover(1, `${modeTag()}${game.level}단계`, `화살 ${game.arrows.length}개 · ${limit()}초 안에 다 빼기`, '눌러서 시작', LOOK.gold)
+    const rules = t('화살 {n}개 · {s}초 안에 다 빼기', { n: game.arrows.length, s: limit() })
+    cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, rules, t('눌러서 시작'), LOOK.gold)
     return
   }
   if (game.won || game.over) drawEnd(now)
-  else if (view.z > 1.01) pill('전체 보기', RESET_BTN.x, RESET_BTN.y, RESET_BTN.w, RESET_BTN.h, true)
-  else if (zMax > 1.3 && game.moves === 0) pill('두 손가락으로 벌리면 크게 보여요', W / 2 - 112, H - 34, 224, 26)
+  else if (view.z > 1.01) pill(t('전체 보기'), RESET_BTN.x, RESET_BTN.y, RESET_BTN.w, RESET_BTN.h, true)
+  else if (zMax > 1.3 && game.moves === 0) pill(t('두 손가락으로 벌리면 크게 보여요'), W / 2 - 112, H - 34, 224, 26)
   drawFx(now, 'banner')
 }
 
@@ -931,7 +949,7 @@ function frame(now) {
   showClock(now)
   // 통과 화면이 다 뜨면 기록 공유 단추
   if (game.won && !share.shown && now - endAt > HOLD_MS + 250) {
-    share.show({ mode, headline: `${game.level}단계 통과`, detail: clearNote(now), shot: boardShot })
+    share.show({ mode, headline: t('{n}단계 통과', { n: game.level }), detail: clearNote(now), shot: boardShot })
   }
   const hinting = hintAt.i !== -1 && now - hintAt.t0 < HINT_MS
   const ending = (game.won || game.over) && now - endAt < 1000 + HOLD_MS

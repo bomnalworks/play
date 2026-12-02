@@ -8,6 +8,8 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import { EMPTY, O, X, LEVELS, LEVEL_NAME, createGame, play, chooseMove, moveSeconds, timeOut, winLine } from './logic.js'
 
@@ -38,6 +40,11 @@ const SVG = {
 }
 const MARK_NAME = { [O]: '○', [X]: '✕' }
 
+const t = makeT(dicts)
+// 난이도 이름 (logic.js LEVEL_NAME 을 이 페이지 언어로)
+const LEVEL_LABEL = Object.fromEntries(LEVELS.map((lv) => [lv, t(LEVEL_NAME[lv])]))
+const expertTag = (m) => (m === 'expert' ? `${t('전문가')} ` : '')
+
 const $ = (sel) => document.querySelector(sel)
 const boardBox = $('#board')
 const levelBox = $('#levels')
@@ -61,8 +68,8 @@ const prefix = () => (view.mode === 'expert' ? 'ttt_expert' : 'ttt') // 방문 �
 
 // 난이도별 전적·연승 (/js/record.js) - 보통·전문가 따로 (#record-here, #record-here-expert)
 const records = {
-  normal: createRecord(RECORD_KEY, LEVELS, LEVEL_NAME),
-  expert: createRecord(EXPERT_RECORD_KEY, LEVELS, LEVEL_NAME, { anchor: 'record-here-expert', title: '내 전적 · 전문가' }),
+  normal: createRecord(RECORD_KEY, LEVELS, LEVEL_LABEL),
+  expert: createRecord(EXPERT_RECORD_KEY, LEVELS, LEVEL_LABEL, { anchor: 'record-here-expert', title: t('내 전적 · 전문가') }),
 }
 const normalHere = $('#record-here') // 모드에 맞는 표만 보인다
 const expertHere = $('#record-here-expert')
@@ -70,7 +77,7 @@ const expertHere = $('#record-here-expert')
 const expertStreak = (level) => records.expert.streak(level)
 
 // 판이 끝나면 내 기록을 이미지로 공유 (/js/share.js). 다음 판이 저절로 열려도 지난 판 기록을 다음 결과까지 남겨 둔다
-const share = createShare({ wrap: $('#share-here'), game: '봄날 틱택토', path: '/games/tictactoe/' })
+const share = createShare({ wrap: $('#share-here'), game: t('봄날 틱택토'), path: '/games/tictactoe/' })
 
 const view = {
   game: null,
@@ -116,13 +123,13 @@ function optionButtons(box, items, onPick) {
 function resetSession() {
   view.session = { w: 0, d: 0, l: 0 }
 }
-const levelButtons = optionButtons(levelBox, LEVELS.map((lv) => [lv, LEVEL_NAME[lv]]), (lv) => {
+const levelButtons = optionButtons(levelBox, LEVELS.map((lv) => [lv, LEVEL_LABEL[lv]]), (lv) => {
   pref.level = lv
   store.write(PREF_KEY, pref)
   resetSession()
   newGame()
 })
-const sideButtons = optionButtons(sideBox, [['me', '내가 먼저'], ['cpu', '컴퓨터 먼저']], (first) => {
+const sideButtons = optionButtons(sideBox, [['me', t('내가 먼저')], ['cpu', t('컴퓨터 먼저')]], (first) => {
   pref.first = first
   store.write(PREF_KEY, pref)
   resetSession()
@@ -151,8 +158,11 @@ function newGame() {
   view.game = createGame(pref.first === 'me' ? HUMAN : CPU)
   view.thinking = false
   view.started = false
-  const limit = mode === 'expert' ? ` · 한 수 ${moveSeconds(expertStreak(pref.level)).toFixed(1)}초` : ''
-  note(`${mode === 'expert' ? '전문가 ' : ''}${LEVEL_NAME[pref.level]}${limit} · ${pref.first === 'me' ? '먼저 두세요' : '컴퓨터가 먼저 둡니다'}`)
+  note([
+    `${expertTag(mode)}${LEVEL_LABEL[pref.level]}`,
+    mode === 'expert' && t('한 수 {s}초', { s: moveSeconds(expertStreak(pref.level)).toFixed(1) }),
+    pref.first === 'me' ? t('먼저 두세요') : t('컴퓨터가 먼저 둡니다'),
+  ].filter(Boolean).join(' · '))
   render()
   if (view.game.turn === CPU) cpuTurn()
   else startClock()
@@ -237,7 +247,7 @@ function showClock(left) {
   if (hide) return
   const running = turn.clock && isRunning(turn.clock)
   const ms = left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : moveSeconds(expertStreak(pref.level)) * 1000)
-  const text = `⏱ ${(Math.max(0, ms) / 1000).toFixed(1)}초`
+  const text = t('⏱ {s}초', { s: (Math.max(0, ms) / 1000).toFixed(1) })
   const low = !!running && ms < LOW_MS
   if (text + low === shownClock) return
   shownClock = text + low
@@ -269,19 +279,19 @@ function finish() {
   }
   showShare(result)
   // 전문가는 다음 판을 저절로 열지 않는다 (자리를 비우면 시간 초과 패가 쌓이지 않게) - '새 판'을 누르면 다음 판
-  const after = view.mode === 'expert' ? '새 판을 누르면 다음 판' : '곧 다음 판'
+  const after = view.mode === 'expert' ? t('새 판을 누르면 다음 판') : t('곧 다음 판')
   if (game.timeUp) {
-    note(`시간이 다 됐어요. 졌어요 - ${after}`)
+    note(t('시간이 다 됐어요. 졌어요 - {after}', { after }))
     Sound.play('lose')
   } else if (result === 'w') {
-    note(`이겼어요! ${after}`)
+    note(t('이겼어요! {after}', { after }))
     Sound.play('win')
     celebrate(confetti, { duration: CELEBRATE_MS })
   } else if (result === 'l') {
-    note(`졌어요. ${after}`)
+    note(t('졌어요. {after}', { after }))
     Sound.play('lose')
   } else {
-    note(view.level === 'hard' ? `비겼어요 - 고급과 비기면 잘한 거예요. ${after}` : `비겼어요. ${after}`)
+    note(view.level === 'hard' ? t('비겼어요 - 고급과 비기면 잘한 거예요. {after}', { after }) : t('비겼어요. {after}', { after }))
     Sound.play('draw')
   }
   render()
@@ -290,17 +300,17 @@ function finish() {
 
 /* ---------- 기록 공유 ---------- */
 
-const RESULT_NAME = { w: '승리', d: '무승부', l: '패배' }
+const RESULT_NAME = { w: t('승리'), d: t('무승부'), l: t('패배') }
 
 function showShare(result) {
   const game = view.game
   const level = view.level
   const line = records[view.mode].summary(level) // "12전 9승 2무 1패 · 3연승 중"
-  const limit = view.mode === 'expert' && `한 수 ${(turn.limit / 1000 || moveSeconds(0)).toFixed(1)}초`
-  const detail = [game.timeUp && '시간 초과', limit, line].filter(Boolean).join(' · ')
+  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || moveSeconds(0)).toFixed(1) })
+  const detail = [game.timeUp && t('시간 초과'), limit, line].filter(Boolean).join(' · ')
   const board = game.board.slice()
   const won = game.line ?? winLine(board)?.line ?? []
-  share.show({ mode: view.mode, headline: `${LEVEL_NAME[level]} ${RESULT_NAME[result]}`, detail, shot: () => boardShot(board, won) })
+  share.show({ mode: view.mode, headline: t('{level} {result}', { level: LEVEL_LABEL[level], result: RESULT_NAME[result] }), detail, shot: () => boardShot(board, won) })
 }
 
 // 공유 카드에 넣을 끝난 판 (밝은 색, 판만)
@@ -360,7 +370,7 @@ function render() {
     }
     cell.disabled = !myTurn || v !== EMPTY
     cell.classList.toggle('win', win.has(i))
-    cell.setAttribute('aria-label', `${Math.floor(i / 3) + 1}행 ${(i % 3) + 1}열 ${v ? MARK_NAME[v] : '빈칸'}`)
+    cell.setAttribute('aria-label', t('{row}행 {col}열 {what}', { row: Math.floor(i / 3) + 1, col: (i % 3) + 1, what: v ? MARK_NAME[v] : t('빈칸') }))
   }
   boardBox.classList.toggle('over', game.over && win.size > 0)
 
@@ -371,7 +381,7 @@ function render() {
   normalHere.hidden = mode !== 'normal'
   expertHere.hidden = mode !== 'expert'
 
-  recordBox.textContent = `${mode === 'expert' ? '전문가 ' : ''}${records[mode].show(pref.level)}`
+  recordBox.textContent = `${expertTag(mode)}${records[mode].show(pref.level)}`
   if (!turn.clock) showClock()
 }
 

@@ -7,7 +7,8 @@
 // 이미지는 이 브라우저에서 그린다. 봄날웍스 서버로는 아무것도 보내지 않는다. 통계에는 'record_share' 이름 하나만.
 //
 // 쓰는 법 (게임 ui.js):
-//   const share = createShare({ wrap: 판을 감싼 상자, game: '봄날 물감 퍼즐', path: '/games/pour/', onOpen })
+//   const share = createShare({ wrap: 판을 감싼 상자, game: t('봄날 물감 퍼즐'), path: '/games/pour/', onOpen })
+//   game 은 이 페이지 언어로 옮긴 이름, path 는 한국어 주소 (영어 페이지면 /en/… 으로 알아서 바꾼다)
 //   onOpen 은 (있으면) 단추를 누른 순간 불린다 - 저절로 다음 판으로 넘어가는 게임이 넘기기를 멈출 때 쓴다
 //   판이 끝나면  share.show({ mode: 'expert', headline: '23단계 통과', detail: '62.4초 남기고 · 41번 부어서', shot: () => 판 캔버스 })
 //   record.best 가 true 면(내 최고 기록) 자랑하는 문구, 아니면 도전하는 문구를 카드와 공유 글 첫 줄에 넣는다.
@@ -15,6 +16,10 @@
 //   새 판을 열면 share.hide()
 // shot 은 기록 카드 가운데 들어갈 게임 화면(캔버스, 또는 캔버스를 돌려주는 함수). 없으면 글자만 크게 그린다.
 import { track } from './browser.js'
+import { makeT, localPath } from './lang.js'
+import * as dicts from './strings.js'
+
+const t = makeT(dicts)
 
 const SITE = 'https://play.bomnalworks.com'
 const W = 1080 // 4:5 - 인스타 피드·스레드·틱톡 사진에 그대로 맞는다
@@ -27,15 +32,15 @@ const symbol = new Image()
 symbol.src = '/assets/bomnal-symbol.svg'
 const symbolReady = symbol.decode?.().catch(() => {}) // 카드를 미리 그릴 때 로고가 빠지지 않게 기다린다
 
-const modeName = (mode) => (mode === 'expert' ? '전문가' : mode === 'daily' ? '오늘의 판' : '보통')
+const modeName = (mode) => (mode === 'expert' ? t('전문가') : mode === 'daily' ? t('오늘의 판') : t('보통'))
 
-// 카드에 크게 박는 한마디 - 보는 사람이 "나도 한 판?" 하게. 공유 글 첫 줄에도 같이 들어간다
+// 카드에 크게 박는 한마디 - 보는 사람이 "나도 한 판?" 하게. 공유 글 첫 줄에도 같이 들어간다 (원문은 js/strings.js 에 번역이 있다)
 const TAUNTS = {
   dare: ['덤벼 봐. 이 기록 넘을 수 있어?', '나보다 잘하면 인정한다', '한 판이면 된다고? 해 봐', '도전장 보냄. 받을 거지?', '이거 넘기면 진짜 고수', '너도 해 봐. 생각보다 어렵다'],
   best: ['이 구역 1등은 나!', '최고 기록 갱신. 따라올 테면 와 봐', '오늘 손이 좀 풀렸다. 덤벼 봐', '내 기록 깰 사람 손?'],
   expert: ['전문가 모드다. 덤빌 사람?', '전문가 모드로 이만큼. 따라올 수 있어?'],
 }
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
+const pick = (list) => t(list[Math.floor(Math.random() * list.length)])
 export function tauntOf(record) {
   if (record.taunt) return record.taunt
   if (record.best) return pick(TAUNTS.best)
@@ -46,7 +51,9 @@ export function tauntOf(record) {
 // 공유할 글 (스레드 글쓰기·공유 창에 같이 들어간다)
 function shareText(game, record, url) {
   const what = [record.mode && record.mode !== 'normal' ? modeName(record.mode) : '', record.headline].filter(Boolean).join(' ')
-  return `${record.dare}\n${game} ${what}${record.detail ? ` (${record.detail})` : ''}\n${url}`
+  return `${record.dare}
+${game} ${what}${record.detail ? ` (${record.detail})` : ''}
+${url}`
 }
 
 function rounded(ctx, x, y, w, h, r) {
@@ -81,10 +88,10 @@ export function drawCard(game, record) {
   ctx.textAlign = 'left'
   ctx.fillStyle = C.brown
   ctx.font = `800 36px ${FONT}`
-  ctx.fillText('봄날 운세 오락실', 168, 102)
+  ctx.fillText(t('봄날 운세 오락실'), 168, 102)
   ctx.fillStyle = C.muted
   ctx.font = `600 24px ${FONT}`
-  ctx.fillText('봄날웍스 · 놀이', 168, 136)
+  ctx.fillText(t('봄날웍스 · 놀이'), 168, 136)
 
   // 게임 이름과 모드
   ctx.fillStyle = C.brown
@@ -139,7 +146,7 @@ export function drawCard(game, record) {
   ctx.fillText(SITE.replace('https://', ''), W / 2, H - 92)
   ctx.fillStyle = C.muted
   ctx.font = `500 26px ${FONT}`
-  ctx.fillText('설치 없이 바로 한 판 · 내 기록 넘어 보기', W / 2, H - 48)
+  ctx.fillText(t('설치 없이 바로 한 판 · 내 기록 넘어 보기'), W / 2, H - 48)
   return cv
 }
 
@@ -180,15 +187,15 @@ function fallbackDialog() {
   dialog.className = 'share-dialog'
   dialog.setAttribute('aria-labelledby', 'share-title')
   dialog.innerHTML = `
-    <p class="share-title" id="share-title">기록 공유</p>
-    <img class="share-img" alt="내 기록 이미지" width="1080" height="1350" />
-    <p class="share-tip">폰에서는 공유 창에서 인스타그램·스레드·페이스북·틱톡을 바로 고를 수 있습니다. PC 에서는 인스타그램·틱톡에 바로 올릴 수 없어, 이미지를 저장한 뒤 올려 주세요.</p>
+    <p class="share-title" id="share-title">${t('기록 공유')}</p>
+    <img class="share-img" alt="${t('내 기록 이미지')}" width="1080" height="1350" />
+    <p class="share-tip">${t('폰에서는 공유 창에서 인스타그램·스레드·페이스북·틱톡을 바로 고를 수 있습니다. PC 에서는 인스타그램·틱톡에 바로 올릴 수 없어, 이미지를 저장한 뒤 올려 주세요.')}</p>
     <div class="share-actions">
-      <a class="share-save" download>이미지 저장</a>
-      <button type="button" class="plain share-copy">링크 복사</button>
-      <button type="button" class="plain share-threads">스레드에 글쓰기</button>
-      <button type="button" class="plain share-facebook">페이스북에 링크</button>
-      <button type="button" class="plain share-close">닫기</button>
+      <a class="share-save" download>${t('이미지 저장')}</a>
+      <button type="button" class="plain share-copy">${t('링크 복사')}</button>
+      <button type="button" class="plain share-threads">${t('스레드에 글쓰기')}</button>
+      <button type="button" class="plain share-facebook">${t('페이스북에 링크')}</button>
+      <button type="button" class="plain share-close">${t('닫기')}</button>
     </div>
     <p class="share-done" role="status" aria-live="polite"></p>`
   dialog.querySelector('.share-close').addEventListener('click', () => dialog.close())
@@ -219,7 +226,7 @@ function openFallback({ blob, name, text, url }) {
   d.querySelector('.share-copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(`${text.split('\n')[0]}\n${url}`)
-      done.textContent = '링크를 복사했어요.'
+      done.textContent = t('링크를 복사했어요.')
     } catch {
       done.textContent = url
     }
@@ -233,12 +240,12 @@ function openFallback({ blob, name, text, url }) {
  * onOpen: 단추를 누른 순간 부를 함수 (없어도 된다)
  */
 export function createShare({ wrap, game, path, onOpen }) {
-  const url = SITE + path
+  const url = SITE + localPath(path)
   if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative' // 단추가 상자 안에 뜨게
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'primary share-btn'
-  btn.textContent = '기록 공유'
+  btn.textContent = t('기록 공유')
   btn.hidden = true
   wrap.appendChild(btn)
   const name = `bomnal-${path.split('/').filter(Boolean).pop() ?? 'play'}-record.png`

@@ -2,6 +2,7 @@
 // 토정비결 결과와 게임 페이지가 같이 쓴다. 라벨·대가성 문구까지 여기서 만든다 -
 // 페이지마다 마크업을 복사해 두면 문구 한 줄 고칠 때 세 군데를 고쳐야 한다.
 import { track } from './browser.js'
+import { LANG } from './lang.js'
 
 const SRC = '/ad/coupang.html'   // /games/… 안에서도 같은 파일을 보도록 절대 경로
 const ANCHOR = 'ad-here'   // 게임 페이지가 광고 자리로 비워 두는 곳. 붙일 데를 호출부마다 적지 않는다
@@ -71,6 +72,7 @@ function settle(frame, box) {
 
 /** 광고 자리를 한 번 만든다. 배너가 없거나 이미 붙어 있으면 아무것도 하지 않는다. */
 export async function mountAd(target = document.getElementById(ANCHOR)) {
+  if (LANG !== 'ko') return // 쿠팡은 국내 쇼핑몰이라 외국어 페이지에는 광고를 붙이지 않는다 (대가성 문구도 한국어뿐)
   if (!target || target.querySelector('.ad')) return
 
   // 배너가 있는지 알아보기 전에 빈 자리를 먼저 붙여 둔다. 그래야 알아보는 사이에 한 번 더

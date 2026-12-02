@@ -8,6 +8,8 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createSound, bindSoundButton } from '../../js/sound.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { SKIN, loadSkinImages, paint, drawBackdrop } from './skin.js'
 import { W, H, HUD, WALL, SCORE, createGame, startGame, togglePause, step, expertSpeed } from './logic.js'
 import { nextSwipe, swipeKeys, TAP_MS } from './touch.js'
@@ -19,6 +21,7 @@ const SOUND_KEY = 'bomnal-neoguri-sound-v1'
 const FACE = "'Pretendard Variable', Pretendard, -apple-system, 'Malgun Gothic', sans-serif"
 const FONT = `600 12px ${FACE}`
 const BIG = `700 20px ${FACE}`
+const t = makeT(dicts)
 
 /* ---------- 소리 ---------- */
 
@@ -109,8 +112,8 @@ function offerShare(newRecord) {
   shot.getContext('2d').drawImage(canvas, 0, 0)
   const record = {
     mode,
-    headline: `${num(game.score)}점`,
-    detail: [`${game.stage}단계까지`, mode === 'expert' && `속도 ×${speed().toFixed(2)}`, newRecord && '내 최고 기록'].filter(Boolean).join(' · '),
+    headline: t('{n}점', { n: num(game.score) }),
+    detail: [t('{n}단계까지', { n: game.stage }), mode === 'expert' && t('속도 ×{x}', { x: speed().toFixed(2) }), newRecord && t('내 최고 기록')].filter(Boolean).join(' · '),
     shot,
   }
   const run = runId
@@ -124,7 +127,7 @@ function offerShare(newRecord) {
 
 const canvas = document.getElementById('board')
 const ctx = canvas.getContext('2d')
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 너구리', path: '/games/neoguri/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 너구리'), path: '/games/neoguri/' })
 let runId = 0 // 판마다 하나씩 - 지난 판의 이니셜 창이 늦게 닫혀도 새 판에 공유 단추가 뜨지 않게
 
 let dpr = 0
@@ -212,11 +215,14 @@ function draw() {
 }
 
 const OVERLAYS = {
-  ready: () => ['봄날 너구리', '시작을 누르세요'],
-  paused: () => ['잠깐 멈춤', '계속하려면 다시 누르세요'],
-  hit: () => ['앗!', `남은 목숨 ${game.lives}`],
-  cleared: () => [`${game.stage}단계 통과!`, mode === 'expert' ? `+${SCORE.stage}점 · 다음 단계 속도 ×${expertSpeed(game.stage + 1).toFixed(2)}` : `+${SCORE.stage}점`],
-  over: () => ['놀이 끝', `점수 ${num(game.score)} · 최고 ${num(best)}`],
+  ready: () => [t('봄날 너구리'), t('시작을 누르세요')],
+  paused: () => [t('잠깐 멈춤'), t('계속하려면 다시 누르세요')],
+  hit: () => [t('앗!'), t('남은 목숨 {n}', { n: game.lives })],
+  cleared: () => [
+    t('{n}단계 통과!', { n: game.stage }),
+    mode === 'expert' ? t('+{n}점 · 다음 단계 속도 ×{x}', { n: SCORE.stage, x: expertSpeed(game.stage + 1).toFixed(2) }) : t('+{n}점', { n: SCORE.stage }),
+  ],
+  over: () => [t('놀이 끝'), t('점수 {score} · 최고 {best}', { score: num(game.score), best: num(best) })],
 }
 
 // 포매터를 한 번만 만든다 (toLocaleString 은 부를 때마다 새로 만든다)
@@ -230,11 +236,11 @@ function drawHud() {
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'left'
   ctx.fillStyle = '#efe3d3'
-  ctx.fillText(`점수 ${num(game.score)}`, 12, 12)
+  ctx.fillText(t('점수 {n}', { n: num(game.score) }), 12, 12)
   ctx.fillStyle = '#b3aa9e'
-  ctx.fillText(`${game.stage}단계`, 12, 26)
+  ctx.fillText(t('{n}단계', { n: game.stage }), 12, 26)
   ctx.textAlign = 'right'
-  ctx.fillText(`최고 ${num(best)}`, W - 12, 12)
+  ctx.fillText(t('최고 {n}', { n: num(best) }), W - 12, 12)
   ctx.fillStyle = '#e0906f'
   ctx.fillText('♥'.repeat(Math.max(0, game.lives)), W - 12, 26)
 
@@ -277,7 +283,7 @@ function showMode() {
 }
 // 지금 배속 글자 - 매 프레임 불리니 글자가 그대로면 DOM 을 건드리지 않는다
 function showSpeed() {
-  const text = mode === 'expert' ? `속도 ×${speed().toFixed(2)}` : ''
+  const text = mode === 'expert' ? t('속도 ×{x}', { x: speed().toFixed(2) }) : ''
   if (text === shownSpeed) return
   shownSpeed = text
   clockBox.textContent = text
@@ -295,25 +301,25 @@ function setMode(next) {
   lastStill = ''
   showMode()
   say()
-  statusBox.textContent = mode === 'expert' ? '전문가 모드. 단계마다 2%씩 빨라집니다. 시작을 누르세요.' : '보통 모드. 시작을 누르세요.'
+  statusBox.textContent = mode === 'expert' ? t('전문가 모드. 단계마다 2%씩 빨라집니다. 시작을 누르세요.') : t('보통 모드. 시작을 누르세요.')
 }
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
 
 const SPOKEN = {
-  over: () => `놀이 끝. 점수 ${game.score}점, 최고 ${best}점.`,
-  paused: () => '잠깐 멈춤.',
-  ready: () => '시작을 기다리고 있습니다.',
+  over: () => t('놀이 끝. 점수 {score}점, 최고 {best}점.', { score: game.score, best }),
+  paused: () => t('잠깐 멈춤.'),
+  ready: () => t('시작을 기다리고 있습니다.'),
 }
 
 function say() {
   const line = SPOKEN[game.phase]
   statusBox.textContent = line
     ? line()
-    : `${game.stage}단계, 점수 ${game.score}점, 남은 목숨 ${game.lives}.`
-  startBtn.textContent = game.phase === 'ready' || game.phase === 'over' ? '시작' : '처음부터'
+    : t('{n}단계, 점수 {score}점, 남은 목숨 {lives}.', { n: game.stage, score: game.score, lives: game.lives })
+  startBtn.textContent = game.phase === 'ready' || game.phase === 'over' ? t('시작') : t('처음부터')
   pauseBtn.disabled = !(game.phase === 'playing' || game.phase === 'paused')
-  pauseBtn.textContent = game.phase === 'paused' ? '계속하기' : '잠깐 멈춤'
+  pauseBtn.textContent = game.phase === 'paused' ? t('계속하기') : t('잠깐 멈춤')
 }
 
 /* ---------- 버튼 ---------- */

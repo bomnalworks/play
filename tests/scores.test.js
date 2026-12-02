@@ -143,7 +143,7 @@ test('오늘의 판 순위표: 뱀 게임만, 어제·오늘·내일 날짜만 �
   assert.equal(boardOk('snake', `d${kstDay(Date.now(), -3)}`), false)
   assert.equal(boardOk('snake', 'd2020'), false)
   assert.equal(boardOk('plane', dailyBoard()), false)
-  assert.equal(GAMES.snake.label(dailyBoard(Date.UTC(2026, 11, 2, 3))), '오늘의 판 · 12월 2일')
+  assert.deepEqual(GAMES.snake.label(dailyBoard(Date.UTC(2026, 11, 2, 3))), ['오늘의 판 · {m}월 {d}일', { m: 12, d: 2 }])
 })
 
 test('판 게임 순위: 단계가 많을수록, 같으면 빠를수록 위', async () => {

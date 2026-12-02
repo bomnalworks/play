@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://play.bomnalworks.com/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/</loc></url>
   <url><loc>https://play.bomnalworks.com/tojeong/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/neoguri/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/neoguri/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/sudoku/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/sudoku/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/reversi/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/reversi/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/tictactoe/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/tictactoe/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/memory/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/memory/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/plane/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/plane/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/blocks/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/blocks/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/arrows/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/arrows/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/pour/</loc></url>
+  <url><loc>https://play.bomnalworks.com/en/games/pour/</loc></url>
   <url><loc>https://play.bomnalworks.com/games/snake/</loc></url>
 </urlset>

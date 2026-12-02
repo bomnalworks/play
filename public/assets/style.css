@@ -136,3 +136,18 @@ button.plain { background: var(--paper); color: var(--ink-soft); border-color: v
 .notes li { margin-bottom: 6px; }
 .bottom { border-top: 1px solid var(--line); margin-top: 40px; padding: 20px 0 32px; color: var(--ink-soft); font-size: 0.9rem; }
 .bottom p { margin: 0 0 4px; }
+
+/* 언어 고르기 (scripts/build-i18n.mjs 가 머리에 넣는다) - 머리 오른쪽 위 작은 단추, 누르면 언어 목록 */
+.top .wrap { position: relative; }
+.langs { position: absolute; top: 0; right: 20px; font-size: 0.85rem; z-index: 6; }
+.langs summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-up); color: var(--ink-soft); line-height: 1.6; }
+.langs summary::-webkit-details-marker { display: none; }
+.langs summary:hover, .langs[open] summary { color: var(--brand); border-color: var(--brand-2); }
+.langs ul { position: absolute; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; min-width: 128px; background: var(--paper-up); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(58, 50, 44, 0.14); }
+.langs a { display: block; padding: 6px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.langs a:hover { background: var(--brand-soft); }
+.langs a[aria-current] { color: var(--brand); font-weight: 700; }
+/* 브라우저 언어가 다른 첫 방문 - 그 언어 페이지로 가는 띠 (scripts/lang-pick.js) */
+.lang-bar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 16px; background: var(--brand-2); color: var(--on-brand-2); font-size: 0.92rem; }
+.lang-bar a { color: inherit; font-weight: 700; }
+.lang-bar button { padding: 0 6px; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; }

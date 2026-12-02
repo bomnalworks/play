@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/arrows/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Arrow Puzzle - Bomnal Arcade</title>
+<meta name="description" content="A free puzzle where you pull tangled arrows out one by one. Tap an arrow with a clear path to send it flying off the board. Tap a blocked one and you lose a heart. The board grows every level." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/arrows/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/arrows/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/arrows/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/arrows/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Arrow Puzzle - Bomnal Arcade" />
+<meta property="og:description" content="Pull the tangled arrows out in the right order. Tap a blocked one and you lose a heart." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/arrows/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/arrows/arrows.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/arrows/ui.js" />
+<link rel="modulepreload" href="/games/arrows/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/arrows/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/arrows/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Arrow Puzzle</h1>
+  <p class="lead intro"><strong>Tap an arrow and it flies toward its head.</strong> Start with arrows that have a clear path and empty the board one by one. Tap a blocked arrow and you lose a heart.</p>
+
+  <div class="arrows play">
+    <div class="ar-bar">
+      <span class="ar-level" id="level">Lv 1</span>
+      <span class="ar-hearts" id="hearts" role="img" aria-label="3 hearts">♥♥♥</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="hint">Hint 1</button>
+      <button type="button" class="plain" id="again">Retry</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="ar-wrap fit-board">
+        <canvas id="board" class="ar-canvas" width="360" height="468" tabindex="0"
+          aria-label="Bomnal Arrow Puzzle board. Tap an arrow and it slides out toward its head. Spread two fingers to zoom in. On a keyboard: arrow keys choose an arrow, Enter pulls it out, H gives a hint, plus and minus zoom."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <div class="ar-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="ar-ask-title" id="ask-title">Last time you reached level 2</p>
+          <p class="ar-ask-best" id="ask-best"></p>
+          <div class="ar-ask-btns">
+            <button type="button" class="primary" id="ask-continue">Continue</button>
+            <button type="button" class="plain" id="ask-restart">Start over from level 1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Pulling out</dt><dd><strong>Tap an arrow and it slides the way its head (the triangle) points</strong>, body and all, right off the board. Bent arrows follow their head out, segment by segment.</dd>
+      <dt>Blocked</dt><dd>Look straight ahead from the head to the edge of the board. If <strong>any other arrow is in the way</strong>, the arrow bumps into it, comes back, and you lose a heart. Lose all three hearts and you replay the level from the start.</dd>
+      <dt>Clearing a level</dt><dd>Pull out every arrow to move on. It starts on a 5×7 board; as you climb, the board grows (15×20 from level 21) and the arrows get longer and more tangled. A level is the same board for everyone.</dd>
+      <dt>Shape boards</dt><dd>From level 6, even levels put the arrows only inside a <strong>heart, tree, star, donut, house, moon or diamond</strong>. Arrows pass straight over the empty cells outside the shape, so look all the way across any gaps.</dd>
+      <dt>Time</dt><dd><strong>From level 21 there’s a time limit.</strong> You start with 2 seconds per arrow, and that drops 3% every level (about 1 second by level 44, never below 0.5 seconds). <strong>Each arrow you pull out adds 10% of that back</strong> (+0.1s when it’s 1 second). The clock starts when you tap ‘Tap to start’; if time runs out, you replay the level from the start.</dd>
+      <dt>Higher levels</dt><dd>Arrows come in 4 colors from level 25, 2 from level 35, and just one from level 50. You get 2 hearts from level 30 and 1 from level 60, and no hints from level 40.</dd>
+      <dt>Zooming</dt><dd>On a big board, <strong>spread two fingers to zoom in</strong> and pinch to zoom out. While zoomed, drag with one finger to move around, and tap ‘Show all’ at the top right to go back. On a computer: Ctrl + mouse wheel (or spread two fingers on a touchpad), and scroll to move while zoomed.</dd>
+      <dt>Expert</dt><dd><strong>A time limit from level 1.</strong> You start with 2 seconds per arrow, and that drops 3% every level (about 1 second by level 24). The time you earn back per arrow works the same as in normal mode. Normal and expert levels are counted separately.</dd>
+      <dt>Hint</dt><dd>Once per level. One arrow you can pull out right now blinks; it picks the one that frees up the most other arrows.</dd>
+      <dt>Tips</dt><dd>Look first for arrows at the edge of the board that point outward. Pulling one out frees the arrows that were stuck behind it. Scan the line ahead of the head all the way before you tap and you’ll save hearts.</dd>
+      <dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link, or played before this feature existed, don’t count, so start again from level 1 to get ranked.</dd>
+      <dt>Keyboard</dt><dd>Arrow keys choose an arrow · Enter (Space) pulls it out · H hint · + − zoom in and out · 0 show all · M sound</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Boards are <strong>generated in this browser</strong> from the level number. Nothing is downloaded.</li>
+      <li>Your level, board in progress, best record and ranking record (levels and time taken) are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way). On timed boards (expert mode, and from level 21) only the level is saved, and the board starts over.</li>
+      <li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that a game started, was cleared or ended (normal or expert) is counted; <strong>your level and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/arrows/ui.js"></script>
+</body>
+</html>

@@ -3,6 +3,10 @@
 // 가락은 [주파수(Hz), 길이(초), 시작 시각(ms)] 의 목록으로 적는다.
 // 켜고 끈 상태는 이 브라우저에만 남는다.
 import { store } from './browser.js'
+import { makeT } from './lang.js'
+import * as dicts from './strings.js'
+
+const t = makeT(dicts)
 
 // 다 해냈을 때 빵빠레 - 게임마다 같은 소리로 끝나게 한곳에 둔다
 export const FANFARE = [
@@ -56,7 +60,7 @@ export function createSound(storeKey, tunes) {
 // 켜짐/꺼짐 버튼 하나를 이 소리에 붙인다. 글자와 aria 규약을 여기서만 정한다.
 export function bindSoundButton(button, sound) {
   const show = () => {
-    button.textContent = sound.on ? '소리 켜짐' : '소리 꺼짐'
+    button.textContent = sound.on ? t('소리 켜짐') : t('소리 꺼짐')
     button.setAttribute('aria-pressed', String(sound.on))
   }
   button.addEventListener('click', () => {

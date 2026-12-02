@@ -8,6 +8,8 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import {
   BLACK, WHITE, other, LEVELS, LEVEL_NAME,
@@ -32,7 +34,11 @@ const TUNES = {
   lose: [[392, 0.15, 0], [330, 0.15, 170], [262, 0.32, 340]],
 }
 
-const COLOR_NAME = { [BLACK]: '흑', [WHITE]: '백' }
+const t = makeT(dicts)
+const COLOR_NAME = { [BLACK]: t('흑'), [WHITE]: t('백') }
+// 난이도 이름 (logic.js LEVEL_NAME 을 이 페이지 언어로)
+const LEVEL_LABEL = Object.fromEntries(LEVELS.map((lv) => [lv, t(LEVEL_NAME[lv])]))
+const expertTag = (m) => (m === 'expert' ? `${t('전문가')} ` : '')
 
 const $ = (sel) => document.querySelector(sel)
 const boardBox = $('#board')
@@ -61,8 +67,8 @@ const prefix = () => (view.mode === 'expert' ? 'reversi_expert' : 'reversi') // 
 
 // 난이도별 전적·연승 (/js/record.js) - 보통·전문가 따로 (#record-here, #record-here-expert)
 const records = {
-  normal: createRecord(RECORD_KEY, LEVELS, LEVEL_NAME),
-  expert: createRecord(EXPERT_RECORD_KEY, LEVELS, LEVEL_NAME, { anchor: 'record-here-expert', title: '내 전적 · 전문가' }),
+  normal: createRecord(RECORD_KEY, LEVELS, LEVEL_LABEL),
+  expert: createRecord(EXPERT_RECORD_KEY, LEVELS, LEVEL_LABEL, { anchor: 'record-here-expert', title: t('내 전적 · 전문가') }),
 }
 const normalHere = $('#record-here') // 모드에 맞는 표만 보인다
 const expertHere = $('#record-here-expert')
@@ -70,7 +76,7 @@ const expertHere = $('#record-here-expert')
 const expertStreak = (level) => records.expert.streak(level)
 
 // 판이 끝나면 내 기록을 이미지로 공유 (/js/share.js) - 판 위에 단추가 뜬다
-const share = createShare({ wrap: boardBox.parentElement, game: '봄날 리버시', path: '/games/reversi/' })
+const share = createShare({ wrap: boardBox.parentElement, game: t('봄날 리버시'), path: '/games/reversi/' })
 
 const view = {
   game: null,
@@ -118,12 +124,12 @@ function optionButtons(box, items, onPick) {
   })
 }
 
-const levelButtons = optionButtons(levelBox, LEVELS.map((lv) => [lv, LEVEL_NAME[lv]]), (lv) => {
+const levelButtons = optionButtons(levelBox, LEVELS.map((lv) => [lv, LEVEL_LABEL[lv]]), (lv) => {
   pref.level = lv
   store.write(PREF_KEY, pref)
   newGame()
 })
-const sideButtons = optionButtons(sideBox, [[BLACK, '흑 (먼저)'], [WHITE, '백 (나중)']], (side) => {
+const sideButtons = optionButtons(sideBox, [[BLACK, t('흑 (먼저)')], [WHITE, t('백 (나중)')]], (side) => {
   pref.side = side
   store.write(PREF_KEY, pref)
   newGame()
@@ -151,8 +157,13 @@ function newGame() {
   view.game = createGame()
   view.thinking = false
   view.started = false
-  const limit = mode === 'expert' ? ` · 한 수 ${moveSeconds(expertStreak(pref.level)).toFixed(1)}초` : ''
-  note(`${mode === 'expert' ? '전문가 ' : ''}${LEVEL_NAME[pref.level]} 컴퓨터와 한 판${limit} · 나는 ${COLOR_NAME[pref.side]}${pref.side === BLACK ? ' - 먼저 두세요' : ''}`)
+  const level = LEVEL_LABEL[pref.level]
+  const color = COLOR_NAME[pref.side]
+  note([
+    mode === 'expert' ? t('전문가 {level} 컴퓨터와 한 판', { level }) : t('{level} 컴퓨터와 한 판', { level }),
+    mode === 'expert' && t('한 수 {s}초', { s: moveSeconds(expertStreak(pref.level)).toFixed(1) }),
+    pref.side === BLACK ? t('나는 {color} - 먼저 두세요', { color }) : t('나는 {color}', { color }),
+  ].filter(Boolean).join(' · '))
   render()
   if (view.game.turn === cpu()) cpuTurn()
   else startClock()
@@ -182,7 +193,7 @@ function next() {
   if (game.turn === pref.side) {
     if (game.passed === cpu()) {
       Sound.play('pass')
-      note('컴퓨터가 둘 곳이 없어요. 한 번 더 두세요.')
+      note(t('컴퓨터가 둘 곳이 없어요. 한 번 더 두세요.'))
     } else {
       note('')
     }
@@ -191,7 +202,7 @@ function next() {
   } else {
     if (game.passed === pref.side) {
       Sound.play('pass')
-      note('둘 곳이 없어 차례를 넘깁니다.')
+      note(t('둘 곳이 없어 차례를 넘깁니다.'))
     }
     cpuTurn()
   }
@@ -257,7 +268,7 @@ function showClock(left) {
   if (hide) return
   const running = turn.clock && isRunning(turn.clock)
   const ms = Math.max(0, left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : moveSeconds(expertStreak(pref.level)) * 1000))
-  const text = `⏱ ${ms < 10000 ? (ms / 1000).toFixed(1) : Math.ceil(ms / 1000)}초`
+  const text = t('⏱ {s}초', { s: ms < 10000 ? (ms / 1000).toFixed(1) : Math.ceil(ms / 1000) })
   const low = !!running && ms < LOW_MS
   if (text + low === shownClock) return
   shownClock = text + low
@@ -296,33 +307,33 @@ function finish() {
   showShare(result, mine, theirs)
 
   if (game.loser) {
-    note(`시간이 다 됐어요. 졌어요 (${mine} : ${theirs}) - 새 판으로 다시 해 보세요.`)
+    note(t('시간이 다 됐어요. 졌어요 ({mine} : {theirs}) - 새 판으로 다시 해 보세요.', { mine, theirs }))
     Sound.play('lose')
   } else if (result === 'w') {
-    note(`이겼어요! ${mine} : ${theirs}`)
+    note(t('이겼어요! {mine} : {theirs}', { mine, theirs }))
     Sound.play('win')
     celebrate(confetti, { duration: CELEBRATE_MS })
   } else if (result === 'l') {
-    note(`졌어요. ${mine} : ${theirs} - 새 판으로 다시 해 보세요.`)
+    note(t('졌어요. {mine} : {theirs} - 새 판으로 다시 해 보세요.', { mine, theirs }))
     Sound.play('lose')
   } else {
-    note(`비겼어요. ${mine} : ${theirs}`)
+    note(t('비겼어요. {mine} : {theirs}', { mine, theirs }))
   }
   render()
 }
 
 /* ---------- 기록 공유 ---------- */
 
-const RESULT_NAME = { w: '승리', d: '무승부', l: '패배' }
+const RESULT_NAME = { w: t('승리'), d: t('무승부'), l: t('패배') }
 
 function showShare(result, mine, theirs) {
   const game = view.game
   const level = view.level
   const line = records[view.mode].summary(level) // "12전 9승 2무 1패 · 3연승 중"
-  const limit = view.mode === 'expert' && `한 수 ${(turn.limit / 1000 || moveSeconds(0)).toFixed(1)}초`
-  const detail = [game.loser && '시간 초과', limit, line].filter(Boolean).join(' · ')
+  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || moveSeconds(0)).toFixed(1) })
+  const detail = [game.loser && t('시간 초과'), limit, line].filter(Boolean).join(' · ')
   const board = game.board.slice()
-  share.show({ mode: view.mode, headline: `${LEVEL_NAME[level]} ${RESULT_NAME[result]} ${mine} : ${theirs}`, detail, shot: () => boardShot(board) })
+  share.show({ mode: view.mode, headline: t('{level} {result} {mine} : {theirs}', { level: LEVEL_LABEL[level], result: RESULT_NAME[result], mine, theirs }), detail, shot: () => boardShot(board) })
 }
 
 // 공유 카드에 넣을 끝난 판 (판만, 화면의 판 색 그대로)
@@ -366,7 +377,7 @@ function undoMove() {
   clearTimeout(view.cpuTimer)
   undoTo(game, pref.side)
   view.thinking = false
-  note('한 수 물렀어요.')
+  note(t('한 수 물렀어요.'))
   render()
 }
 
@@ -395,7 +406,8 @@ function render(moved = false) {
     const cell = cells[i]
     cell.classList.toggle('can', open.has(i) && pref.hints)
     cell.classList.toggle('last', i === game.last)
-    const label = `${(i >> 3) + 1}행 ${(i & 7) + 1}열 ${v ? COLOR_NAME[v] : '빈칸'}${open.has(i) && pref.hints ? ' · 둘 수 있음' : ''}`
+    const where = t('{row}행 {col}열 {what}', { row: (i >> 3) + 1, col: (i & 7) + 1, what: v ? COLOR_NAME[v] : t('빈칸') })
+    const label = open.has(i) && pref.hints ? `${where} · ${t('둘 수 있음')}` : where
     if (cell.getAttribute('aria-label') !== label) cell.setAttribute('aria-label', label)
   }
   if (animate.length) {
@@ -409,9 +421,10 @@ function render(moved = false) {
   countWhite.querySelector('b').textContent = String(white)
   countBlack.classList.toggle('now', !game.over && game.turn === BLACK)
   countWhite.classList.toggle('now', !game.over && game.turn === WHITE)
-  countBlack.setAttribute('aria-label', `흑${pref.side === BLACK ? '(나)' : '(컴퓨터)'} ${black}개`)
-  countWhite.setAttribute('aria-label', `백${pref.side === WHITE ? '(나)' : '(컴퓨터)'} ${white}개`)
-  turnBox.textContent = game.over ? '판 끝' : view.thinking ? '컴퓨터가 생각 중…' : myTurn ? '내 차례' : ''
+  const who = (side) => (pref.side === side ? t('나') : t('컴퓨터'))
+  countBlack.setAttribute('aria-label', t('{color}({who}) {n}개', { color: COLOR_NAME[BLACK], who: who(BLACK), n: black }))
+  countWhite.setAttribute('aria-label', t('{color}({who}) {n}개', { color: COLOR_NAME[WHITE], who: who(WHITE), n: white }))
+  turnBox.textContent = game.over ? t('판 끝') : view.thinking ? t('컴퓨터가 생각 중…') : myTurn ? t('내 차례') : ''
 
   for (const { value, btn } of levelButtons) btn.classList.toggle('on', value === pref.level)
   for (const { value, btn } of sideButtons) btn.classList.toggle('on', value === pref.side)
@@ -423,7 +436,7 @@ function render(moved = false) {
   normalHere.hidden = mode !== 'normal'
   expertHere.hidden = mode !== 'expert'
 
-  recordBox.textContent = `${mode === 'expert' ? '전문가 ' : ''}${records[mode].show(pref.level)}`
+  recordBox.textContent = `${expertTag(mode)}${records[mode].show(pref.level)}`
   if (!turn.clock) showClock()
 }
 

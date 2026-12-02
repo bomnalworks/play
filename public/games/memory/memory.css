@@ -95,6 +95,7 @@
   .mm-stages { margin-bottom: 6px; }
   .mm-lv { padding: 5px 0; }
   .mm-lv small { display: inline; margin-left: 2px; }  /* "1단계 2×2" 를 한 줄로 */
+  :lang(en) .mm-lv small { display: none; }  /* 영어 "Stage 1 2×2" 는 한 줄에 안 들어가 칸 수는 뺀다 (버튼 이름에는 남는다) */
   .mm-bar { margin-bottom: 6px; }
 }
 /* 폭 320px 대 폰: 단계 버튼 5개가 한 줄에 들어가게 칸 수(2×2…)는 뺀다 */

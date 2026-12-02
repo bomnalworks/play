@@ -9,6 +9,8 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
 import { STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, createGame, flip, hideMiss, isFaceUp, expertLimitMs } from './logic.js'
 
@@ -23,7 +25,8 @@ const CELEBRATE_MS = 2600
 const NEXT_AFTER_MS = 5000 // '기록 공유'를 누를 틈을 둔다. 누르면 넘어가지 않는다
 const LOW_MS = 10000 // 남은 시간이 이보다 적으면 시계가 빨개진다
 
-const faceUrl = (theme, face) => `cards/${theme.key}/${String(face + 1).padStart(2, '0')}.webp`
+// 이 모듈 자리 기준 주소 - 영어 페이지(/en/games/memory/)도 같은 그림을 쓴다
+const faceUrl = (theme, face) => new URL(`cards/${theme.key}/${String(face + 1).padStart(2, '0')}.webp`, import.meta.url).href
 
 // 단계마다(STAGES 순서대로) 판 최대 너비와 카드 사이. 판이 화면 높이를 넘지 않게 하는 계산은 memory.css 에 있다
 const LOOK = [
@@ -43,6 +46,7 @@ const TUNES = {
   fanfare: FANFARE,
 }
 
+const t = makeT(dicts)
 const $ = (sel) => document.querySelector(sel)
 const boardBox = $('#board')
 const wrapBox = boardBox.parentElement
@@ -63,12 +67,12 @@ const hallHere = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('memory')
-const share = createShare({ wrap: wrapBox, game: '봄날 짝맞추기', path: '/games/memory/', onOpen: () => holdForShare() })
+const share = createShare({ wrap: wrapBox, game: t('봄날 짝맞추기'), path: '/games/memory/', onOpen: () => holdForShare() })
 
 const pref = { stage: 1, theme: THEMES[0].key, ...store.read(PREF_KEY, {}) }
 pref.stage = clampStage(pref.stage)
-if (!THEMES.some((t) => t.key === pref.theme)) pref.theme = THEMES[0].key
-const themeOf = () => THEMES.find((t) => t.key === pref.theme)
+if (!THEMES.some((th) => th.key === pref.theme)) pref.theme = THEMES[0].key
+const themeOf = () => THEMES.find((th) => th.key === pref.theme)
 const bests = store.read(BEST_KEY, {}) // { 단계: { ms, tries } } - 시간과 횟수는 따로 가장 좋은 값
 const expert = { stage: 1, clears: 0, best: {}, ...store.read(EXPERT_KEY, {}) }
 expert.stage = clampStage(expert.stage)
@@ -103,8 +107,8 @@ const stageButtons = STAGES.map(({ cols, rows }, k) => {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'opt mm-lv'
-  btn.innerHTML = `${k + 1}단계<small>${cols}×${rows}</small>`
-  btn.setAttribute('aria-label', `${k + 1}단계 ${cols}×${rows}`)
+  btn.innerHTML = `${t('{n}단계', { n: k + 1 })}<small>${cols}×${rows}</small>`
+  btn.setAttribute('aria-label', `${t('{n}단계', { n: k + 1 })} ${cols}×${rows}`)
   btn.addEventListener('click', () => newGame(k + 1))
   stageBox.appendChild(btn)
   return btn
@@ -114,7 +118,7 @@ const themeButtons = THEMES.map((theme) => {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'opt mm-theme'
-  btn.innerHTML = `<img src="${faceUrl(theme, 0)}" alt="" width="20" height="30" />${theme.name}`
+  btn.innerHTML = `<img src="${faceUrl(theme, 0)}" alt="" width="20" height="30" />${t(theme.name)}`
   btn.addEventListener('click', () => {
     pref.theme = theme.key
     newGame(stage())
@@ -178,7 +182,7 @@ function newGame(n, { go = false } = {}) {
 function peek(left) {
   view.peeking = left > 0
   if (view.peeking) {
-    note(`잘 봐 두세요 - ${left}초 뒤에 덮습니다`)
+    note(t('잘 봐 두세요 - {n}초 뒤에 덮습니다', { n: left }))
     view.peekTimer = setTimeout(() => peek(left - 1), 1000)
   } else {
     if (isExpert()) startTimer(view.timer, Date.now())
@@ -192,12 +196,13 @@ function peek(left) {
 const hintLine = () => {
   if (isExpert()) {
     const best = expert.best[stage()]
-    return `전문가 ${stage()}단계 · ${formatTime(view.limit)} 안에${best ? ` · 최고 ${formatTime(best.ms)}` : ''}`
+    const parts = [t('전문가 {n}단계', { n: stage() }), t('{time} 안에', { time: formatTime(view.limit) }), best && t('최고 {time}', { time: formatTime(best.ms) })]
+    return parts.filter(Boolean).join(' · ')
   }
   const best = bests[stage()]
   return best
-    ? `${stage()}단계 최고 기록 ${formatTime(best.ms)} · 최소 ${best.tries}번`
-    : `${stage()}단계 - 첫 기록을 남겨 보세요`
+    ? t('{n}단계 최고 기록 {time} · 최소 {tries}번', { n: stage(), time: formatTime(best.ms), tries: best.tries })
+    : t('{n}단계 - 첫 기록을 남겨 보세요', { n: stage() })
 }
 
 /* ---------- 전문가 모드: 눌러서 시작 · 시간 끝 ---------- */
@@ -206,14 +211,14 @@ const hintLine = () => {
 function showCover(kind) {
   coverBox.dataset.kind = kind
   if (kind === 'start') {
-    $('#cover-title').textContent = `전문가 ${stage()}단계`
-    $('#cover-sub').textContent = `짝 ${pairsOf(stage())}개 · ${view.limit / 1000}초 안에 (미리 보기 ${PEEK_SECONDS}초 뒤부터)`
-    coverGo.textContent = '눌러서 시작'
-    note(`전문가 ${stage()}단계 - 누르면 미리 보기 뒤 시계가 돕니다`)
+    $('#cover-title').textContent = t('전문가 {n}단계', { n: stage() })
+    $('#cover-sub').textContent = t('짝 {pairs}개 · {s}초 안에 (미리 보기 {peek}초 뒤부터)', { pairs: pairsOf(stage()), s: view.limit / 1000, peek: PEEK_SECONDS })
+    coverGo.textContent = t('눌러서 시작')
+    note(t('전문가 {n}단계 - 누르면 미리 보기 뒤 시계가 돕니다', { n: stage() }))
   } else {
-    $('#cover-title').textContent = '시간이 다 됐어요'
-    $('#cover-sub').textContent = `짝 ${view.game.found}/${pairsOf(stage())} · ${stage()}단계를 처음부터 다시 합니다`
-    coverGo.textContent = '눌러서 다시'
+    $('#cover-title').textContent = t('시간이 다 됐어요')
+    $('#cover-sub').textContent = t('짝 {found}/{pairs} · {n}단계를 처음부터 다시 합니다', { found: view.game.found, pairs: pairsOf(stage()), n: stage() })
+    coverGo.textContent = t('눌러서 다시')
   }
   coverBox.hidden = false
   coverGo.focus({ preventScroll: true })
@@ -240,7 +245,7 @@ function expire() {
   pauseTimer(view.timer, Date.now())
   logEvent('over')
   Sound.play('over')
-  note(`시간이 다 됐어요. 누르면 ${stage()}단계를 처음부터 다시 합니다`)
+  note(t('시간이 다 됐어요. 누르면 {n}단계를 처음부터 다시 합니다', { n: stage() }))
   showCover('over')
 }
 
@@ -280,7 +285,9 @@ function finish() {
   const ms = timerMs(view.timer, Date.now())
   const n = stage()
   const next = Math.min(n + 1, MAX_STAGE)
-  let detail = `${game.tries}번 뒤집어서`
+  let detail = t('{n}번 뒤집어서', { n: game.tries })
+  const found = t('다 찾았어요! {time}', { time: formatTime(ms) })
+  const nextUp = t('곧 {n}단계', { n: next })
   if (isExpert()) {
     const left = timeLeft()
     expert.clears += 1
@@ -289,8 +296,9 @@ function finish() {
     const fewest = !old || game.tries < old.tries
     if (fastest || fewest) expert.best[n] = { ms: fastest ? ms : old.ms, tries: fewest ? game.tries : old.tries }
     store.write(EXPERT_KEY, expert)
-    detail = `${(left / 1000).toFixed(1)}초 남기고 · ${detail}`
-    note(`다 찾았어요! ${formatTime(ms)} · ${game.tries}번 · ${(left / 1000).toFixed(1)}초 남기고${fastest ? ' - 최고 기록' : ''} · 곧 ${next}단계`)
+    const leftText = t('{s}초 남기고', { s: (left / 1000).toFixed(1) })
+    detail = `${leftText} · ${detail}`
+    note([found, t('{n}번', { n: game.tries }), fastest ? `${leftText} - ${t('최고 기록')}` : leftText, nextUp].join(' · '))
   } else {
     const old = bests[n]
     const fastest = !old || ms < old.ms
@@ -299,13 +307,14 @@ function finish() {
       bests[n] = { ms: fastest ? ms : old.ms, tries: fewest ? game.tries : old.tries }
       store.write(BEST_KEY, bests)
     }
-    const praise = fastest && fewest ? ' - 시간·횟수 모두 최고 기록' : fastest ? ' - 최고 기록' : fewest ? ' - 최소 횟수 기록' : ''
-    note(`다 찾았어요! ${formatTime(ms)} · ${game.tries}번${praise} · 곧 ${next}단계`)
+    const praise = fastest && fewest ? t('시간·횟수 모두 최고 기록') : fastest ? t('최고 기록') : fewest ? t('최소 횟수 기록') : ''
+    const count = t('{n}번', { n: game.tries })
+    note([found, praise ? `${count} - ${praise}` : count, nextUp].join(' · '))
   }
   logEvent('clear')
   Sound.play('fanfare')
   celebrate(confetti, { duration: CELEBRATE_MS })
-  share.show({ mode, headline: `${n}단계 ${formatTime(ms)}`, detail, shot: () => cardsShot(game) })
+  share.show({ mode, headline: t('{n}단계 {time}', { n, time: formatTime(ms) }), detail, shot: () => cardsShot(game) })
   // 1~5등에 들면 이니셜을 받고(보통 모드만), 창을 닫은 뒤에 다음 단계로 넘어간다
   // (그사이 다른 판을 골랐거나 '기록 공유'를 눌렀으면 넘기지 않는다)
   const offered = isExpert() ? Promise.resolve() : hall.offer(n, ms)
@@ -319,7 +328,7 @@ function finish() {
 function holdForShare() {
   view.holdNext = true
   clearTimeout(view.nextTimer)
-  note('공유를 마치면 단계를 고르거나 다시를 누르세요')
+  note(t('공유를 마치면 단계를 고르거나 다시를 누르세요'))
 }
 
 // 공유 카드에 넣을 다 찾은 판 - 카드 그림을 판 모양대로 (늘 밝은 바탕)
@@ -380,13 +389,15 @@ function render() {
     card.classList.toggle('got', game.matched[i])
     card.classList.toggle('miss', missed.has(i))
     card.disabled = game.matched[i] || view.peeking || view.waiting || view.over
-    card.setAttribute('aria-label', `${i + 1}번 카드 ${up ? `그림 ${game.cards[i] + 1}` : '뒤집힘'}${game.matched[i] ? ' · 짝 찾음' : ''}`)
+    const state = up ? t('그림 {n}', { n: game.cards[i] + 1 }) : t('뒤집힘')
+    const label = t('{n}번 카드 {state}', { n: i + 1, state })
+    card.setAttribute('aria-label', game.matched[i] ? `${label} · ${t('짝 찾음')}` : label)
   })
 
-  statBox.textContent = `짝 ${game.found}/${pairsOf(stage())} · ${game.tries}번`
+  statBox.textContent = t('짝 {found}/{pairs} · {tries}번', { found: game.found, pairs: pairsOf(stage()), tries: game.tries })
   stageButtons.forEach((btn, k) => btn.classList.toggle('on', k + 1 === stage()))
   themeButtons.forEach((btn, k) => btn.classList.toggle('on', THEMES[k].key === pref.theme))
-  pauseBtn.textContent = view.paused ? '이어서 하기' : '잠깐 멈춤'
+  pauseBtn.textContent = view.paused ? t('이어서 하기') : t('잠깐 멈춤')
   pauseBtn.disabled = (!isRunning(view.timer) && !view.paused) || view.over
 }
 
@@ -421,7 +432,7 @@ function clockTick() {
   // 전문가 모드: 남은 시간을 세고, 다 되면 끝
   if (isRunning(view.timer) && !view.over && !view.game.done && timeLeft() <= 0) expire()
   const left = timeLeft()
-  const text = `⏱ ${(left / 1000).toFixed(1)}초`
+  const text = t('⏱ {s}초', { s: (left / 1000).toFixed(1) })
   if (text !== shownClock) {
     shownClock = text
     clockBox.textContent = text
@@ -444,7 +455,7 @@ function togglePause() {
     if (!isRunning(view.timer)) return
     pauseTimer(view.timer, Date.now())
     view.paused = true
-    note('멈춰 두었어요. 이어서 하기를 누르세요.')
+    note(t('멈춰 두었어요. 이어서 하기를 누르세요.'))
   }
   render()
 }

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/sudoku/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Sudoku - Bomnal Arcade</title>
+<meta name="description" content="Free sudoku in 10 levels. Pick a cell and only the numbers that fit can be placed, and you can cross numbers out with an X. Timer and best time for each level." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/sudoku/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/sudoku/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/sudoku/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/sudoku/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Sudoku - Bomnal Arcade" />
+<meta property="og:description" content="Sudoku in 10 levels. Only numbers that fit can be placed, and you cross out the rest with an X." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/sudoku/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/sudoku/sudoku.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/sudoku/ui.js" />
+<link rel="modulepreload" href="/games/sudoku/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+<link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/js/share.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/games/memory/logic.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/sudoku/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/sudoku/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Sudoku</h1>
+  <p class="lead intro">Pick a cell and <strong>only the numbers that fit</strong> can be placed. Cross out the ones you rule out with an X as you go.</p>
+
+  <div class="sudoku play">
+    <div class="levels" id="levels" role="group" aria-label="Choose a level"></div>
+
+    <div class="bar">
+      <span class="time" id="timer">00:00</span>
+      <span class="left" id="left">- left</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="pause">Pause</button>
+      <button type="button" class="primary" id="new">New puzzle</button>
+    </div>
+
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+
+    <div class="boardwrap fit">
+      <div class="board fit-board" id="board" role="group" aria-label="Sudoku board"></div>
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      <div class="sd-cover" id="cover" hidden>
+        <p class="sd-cover-title" id="cover-title"></p>
+        <p class="sd-cover-sub" id="cover-sub"></p>
+        <button type="button" class="primary" id="cover-go">Tap to start</button>
+      </div>
+    </div>
+    <p class="note" id="note" role="status" aria-live="polite"></p>
+
+    <div class="numpad" id="numpad" role="group" aria-label="Enter a number"></div>
+
+    <div class="tools">
+      <button type="button" class="plain" id="markmode" aria-pressed="false">X mark</button>
+      <button type="button" class="plain" id="erase">Erase</button>
+      <button type="button" class="plain" id="undo">Undo</button>
+      <button type="button" class="plain" id="cands" aria-pressed="true">Candidates</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Placing</dt><dd>Pick a cell and tap a number below. <strong>A number already in the same row, column or box can’t be pressed.</strong></dd>
+      <dt>X mark</dt><dd>Turn on <strong>X mark</strong> and tap a number to note “not this number in this cell”. Tap it again to clear the X.</dd>
+      <dt>Candidates</dt><dd>The small numbers in an empty cell are the ones that can still go there. Numbers you crossed out with an X disappear.</dd>
+      <dt>Levels</dt><dd>Levels 1 to 10. The fewer numbers you’re given and the harder the techniques needed, the higher the level. <strong>Level 10 can’t be solved by simple elimination alone.</strong></dd>
+      <dt>Time</dt><dd>The timer starts when you place your first number. Your best time for each level is kept in this browser.</dd>
+      <dt>When you solve it</dt><dd>Confetti goes off and <strong>a new puzzle at the same level follows shortly.</strong> To stop, tap a different level. Tap ‘Share result’ to post your result image to Instagram, TikTok, Threads and more (the game won’t move on while you share).</dd>
+      <dt>Expert mode</dt><dd>Solve each level <strong>within a time limit</strong>: 5 minutes at level 1, 2 more minutes per level, 23 minutes at level 10. Each time you solve that level in expert mode the limit shrinks by 2%, down to half the original. The clock starts at ‘Tap to start’, and if time runs out you get a new puzzle at the same level. Expert times don’t go to the Hall of Fame; they stay in this browser.</dd>
+      <dt>Keyboard</dt><dd>Arrows move · 1–9 place · 0/Backspace erase · X mark mode · P pause · N new puzzle · Ctrl+Z undo</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Each puzzle is <strong>generated fresh in this browser.</strong> Every puzzle has exactly one solution.</li>
+      <li>Your records and settings (normal and expert records kept separately, and the mode) stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, time and date stored on the leaderboard server.</li>
+      <li>We use Google Analytics cookies to count visits. Only whether you started or solved a puzzle is counted; <strong>your times and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/sudoku/ui.js"></script>
+</body>
+</html>

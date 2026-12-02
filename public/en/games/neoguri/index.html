@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/neoguri/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Raccoon - Bomnal Arcade</title>
+<meta name="description" content="A free 1982-style arcade game: jump the holes and eat all the fruit. Hunger bar, mystery pots, snakes and scorpions. Plays right in your browser, no install." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/neoguri/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/neoguri/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/neoguri/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/neoguri/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Raccoon - Bomnal Arcade" />
+<meta property="og:description" content="A 1982-style arcade game: jump the holes and eat all the fruit. Hunger bar and mystery pots." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/neoguri/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/neoguri/neoguri.css" />
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || []
+  function gtag() { dataLayer.push(arguments) }
+  gtag('js', new Date())
+  gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+</script>
+<link rel="modulepreload" href="/games/neoguri/game.js" />
+<link rel="modulepreload" href="/games/neoguri/logic.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/games/memory/logic.js" />
+<link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/games/neoguri/touch.js" />
+<link rel="modulepreload" href="/games/neoguri/skin.js" />
+<link rel="modulepreload" href="/js/share.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <p class="brand"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture>Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/neoguri/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/neoguri/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="nav" aria-label="Menu">
+      <a href="/en/" class="on" aria-current="page">Games</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1>Bomnal Raccoon</h1>
+  <p class="lead intro">Climb the ladders, jump the holes and eat all the fruit. Before you get too hungry, and out of reach of the snakes and scorpions.</p>
+
+  <div class="arcade play">
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="nq-wrap fit-board">
+        <canvas id="board" class="screen" width="360" height="460" tabindex="0"
+          aria-label="Bomnal Raccoon game screen. Swipe the screen, or use the buttons below or the arrow keys to move."></canvas>
+      </div>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+
+    <div class="controls">
+      <button type="button" class="primary" id="start">Start</button>
+      <button type="button" class="plain" id="pause">Pause</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+
+    <div class="pad">
+      <div class="dpad">
+        <button type="button" class="key up" data-key="up" aria-label="Up (climb a ladder)">▲</button>
+        <button type="button" class="key left" data-key="left" aria-label="Left">◀</button>
+        <button type="button" class="key right" data-key="right" aria-label="Right">▶</button>
+        <button type="button" class="key down" data-key="down" aria-label="Down (climb down a ladder)">▼</button>
+      </div>
+      <button type="button" class="key jump" data-key="jump" aria-label="Jump">Jump</button>
+    </div>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Swiping</dt><dd><strong>On a phone, swipe the game screen with your finger</strong> to move. Swipe left or right to walk until you lift your finger, swipe up or down to use a ladder, and <strong>swipe diagonally up-right or up-left to jump that way.</strong> A quick tap jumps on the spot</dd>
+      <dt>Moving</dt><dd>Arrow keys ←→ or the ◀▶ buttons below the screen</dd>
+      <dt>Ladders</dt><dd>▲▼ in front of a ladder to go up or down a floor</dd>
+      <dt>Jumping</dt><dd>Space or the Jump button</dd>
+      <dt>Holes</dt><dd>Gaps in the floor. <strong>Fall in and you lose a life, so always jump over them.</strong> The only way down a floor is a ladder</dd>
+      <dt>Tacks</dt><dd>Stuck in the floor. Step on one and you lose a life. Jump over these too</dd>
+      <dt>Fruit and veg</dt><dd>Carrot 50 · Mushroom 60 · Apple 70 · Grapes 80 · Watermelon 100 points. <strong>Eat all the fruit on a board to reach the next stage</strong></dd>
+      <dt>Pots</dt><dd>You only know once you open one: <strong>a 300-point bonus, or a snake jumps out</strong></dd>
+      <dt>Hunger</dt><dd>The bar at the top keeps shrinking. <strong>Finish the board before it runs out.</strong> Eating fruit fills it a little</dd>
+      <dt>Snakes and scorpions</dt><dd>Neither can climb ladders; each stays on its own floor. Scorpions are faster than snakes</dd>
+      <dt>Lives</dt><dd>Three. The higher the stage, the more enemies and the less time</dd>
+      <dt>Expert mode</dt><dd>Pick ‘Expert’ above the board and <strong>everything speeds up</strong>: the snakes and scorpions, the raccoon’s steps, and the hunger bar. It starts at 1.1× on stage 1 and <strong>gets 2% faster every stage</strong>, up to 2×. The boards are the same, so there’s no hole you can’t jump. The current speed shows above the board as ‘Speed ×1.10’. Your best score is kept separately from normal mode, and the Hall of Fame only takes normal-mode scores</dd>
+      <dt>Other keys</dt><dd>P pause · M sound off</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Bomnal Works made this game from scratch, following the <strong>rules</strong> of a 1982 arcade game. <strong>No art, sound or data from the original is used</strong>; everything on screen is drawn by this page.</li>
+      <li>Your best score (normal and expert separately) and your mode and sound settings are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> (normal mode) are the initials, score and date stored on the leaderboard server.</li>
+      <li>When a game ends, ‘Share result’ makes an image of your score that you can post to Instagram, TikTok, Threads and so on. The image is made in this browser and is not sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only whether a game started or ended is counted; <strong>your score and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
+    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="/games/neoguri/game.js"></script>
+</body>
+</html>

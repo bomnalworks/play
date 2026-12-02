@@ -8,6 +8,8 @@ import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createRun } from '../../js/progress.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   CAP, MAX_LEVEL, levelSpec, createGame, restart, pour, undo, addTube, useHint, hasMove, tubeDone,
@@ -62,6 +64,7 @@ const TUNES = {
   clear: FANFARE,
 }
 
+const t = makeT(dicts)
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
 let ctx = canvas.getContext('2d') // 공유 카드에 넣을 판을 따로 그릴 때 잠깐 바꿔 낀다 (boardShot)
@@ -82,14 +85,14 @@ const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
 const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 물감 퍼즐', path: '/games/pour/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 물감 퍼즐'), path: '/games/pour/' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('pour')
 const LEAGUE = { normal: 'all', expert: 'expert' }
 const runs = { normal: createRun('bomnal-pour-run-v1'), expert: createRun('bomnal-pour-expert-run-v1') }
 let marks = store.read(MARKS_KEY, false) === true
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-const modeTag = () => (mode === 'expert' ? '전문가 ' : '')
+const modeTag = () => (mode === 'expert' ? `${t('전문가')} ` : '')
 // 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (pour_start / pour_expert_start …)
 const logEvent = (name) => track(mode === 'expert' ? `pour_expert_${name}` : `pour_${name}`)
 
@@ -215,7 +218,7 @@ function begin() {
   Sound.play('go')
   showBar()
   announce()
-  say(`시작! ${timeLimit(game.level)}초 안에 색 ${game.colors}가지를 모으세요`)
+  say(t('시작! {s}초 안에 색 {n}가지를 모으세요', { s: timeLimit(game.level), n: game.colors }))
   dirty = true
 }
 
@@ -265,14 +268,14 @@ function tapTube(i) {
       bonused.add(res.color)
       const plus = bonusSeconds(game.level)
       bonusMs += plus * 1000
-      text = `+${plus.toFixed(1)}초`
+      text = t('+{s}초', { s: plus.toFixed(1) })
     }
     fx.push({ kind: 'text', t0: now + settle, dur: 900, x: r.x + r.w / 2, y: r.y - unit * 0.9, text }) // 마개 위로
   }
   if (game.won) win(now + settle)
   else {
     stuck = !hasMove(game)
-    say(stuck ? '더 부을 곳이 없어요. 되돌리거나 관을 더하세요' : `${res.amount}칸 부었어요`)
+    say(stuck ? t('더 부을 곳이 없어요. 되돌리거나 관을 더하세요') : t('{n}칸 부었어요', { n: res.amount }))
   }
   showBar()
   save()
@@ -283,7 +286,7 @@ function lift(i, now) {
   sel = i
   selAt = now
   Sound.play('pick')
-  say(`${i + 1}번 관을 들었어요. 부을 관을 고르세요`)
+  say(t('{n}번 관을 들었어요. 부을 관을 고르세요', { n: i + 1 }))
   dirty = true
 }
 
@@ -291,7 +294,7 @@ function shake(i, now) {
   shakes.set(i, now)
   Sound.play('bad')
   if (Sound.on) navigator.vibrate?.(30)
-  say(tubeDone(game, i) ? '다 채운 관이에요' : game.tubes[i].length ? '여기에는 부을 수 없어요' : '빈 관이에요')
+  say(tubeDone(game, i) ? t('다 채운 관이에요') : game.tubes[i].length ? t('여기에는 부을 수 없어요') : t('빈 관이에요'))
   dirty = true
 }
 
@@ -300,7 +303,7 @@ function doUndo() {
   finishAnim()
   const res = undo(game)
   if (!res) {
-    if (game.history.length && game.undos <= 0) say('되돌리기를 다 썼어요')
+    if (game.history.length && game.undos <= 0) say(t('되돌리기를 다 썼어요'))
     return
   }
   sel = -1
@@ -308,7 +311,7 @@ function doUndo() {
   corks.delete(res.to)
   stuck = !hasMove(game)
   Sound.play('undo')
-  say(`한 수 되돌렸어요. 되돌리기 ${game.undos}번 남음`)
+  say(t('한 수 되돌렸어요. 되돌리기 {n}번 남음', { n: game.undos }))
   showBar()
   save()
   dirty = true
@@ -322,29 +325,29 @@ function doAdd() {
   stuck = false
   layout()
   Sound.play('add')
-  say('빈 관을 하나 더 놓았어요')
+  say(t('빈 관을 하나 더 놓았어요'))
   showBar()
   save()
 }
 
 function doHint() {
   if (!playing()) return
-  if (game.maxHints === 0) return say('이 단계는 힌트가 없어요')
+  if (game.maxHints === 0) return say(t('이 단계는 힌트가 없어요'))
   finishAnim()
   const res = useHint(game)
   if (!res) return
   const now = performance.now()
   if (res.stuck) {
-    const text = res.aborted ? '길을 못 찾았어요' : '이대로는 안 풀려요'
-    fx.push({ kind: 'banner', t0: now, dur: 1800, text, sub: game.extra > 0 ? '되돌리거나 관을 더해 보세요' : '되돌려 보세요' })
-    say(`${text}. 되돌려 보세요 (힌트는 줄지 않았어요)`)
+    const text = res.aborted ? t('길을 못 찾았어요') : t('이대로는 안 풀려요')
+    fx.push({ kind: 'banner', t0: now, dur: 1800, text, sub: game.extra > 0 ? t('되돌리거나 관을 더해 보세요') : t('되돌려 보세요') })
+    say(t('{text}. 되돌려 보세요 (힌트는 줄지 않았어요)', { text }))
     dirty = true
     return
   }
   sel = -1
   hintAt = { ...res, t0: now }
   Sound.play('hint')
-  say(`${res.from + 1}번 관을 ${res.to + 1}번 관에 부어 보세요`)
+  say(t('{from}번 관을 {to}번 관에 부어 보세요', { from: res.from + 1, to: res.to + 1 }))
   showBar()
   save()
   dirty = true
@@ -362,12 +365,12 @@ function win(at) {
   pauseTimer(clock, performance.now()) // 통과 화면에 남은 시간을 그대로 보여 준다
   logEvent('clear')
   const perfect = game.hints === game.maxHints && game.added === 0 && game.undos === game.maxUndos
-  fx.push({ kind: 'banner', t0: at + 150, dur: 1300, text: perfect ? '완벽해요!' : '통과!' })
+  fx.push({ kind: 'banner', t0: at + 150, dur: 1300, text: perfect ? t('완벽해요!') : t('통과!') })
   setTimeout(() => {
     Sound.play('clear')
     celebrate(confetti, { duration: perfect ? 2200 : 1500 })
   }, Math.max(0, at - performance.now()) + 180)
-  say(`${game.level}단계 통과! ${game.moves}번 부었어요. 화면을 누르면 다음 단계`)
+  say(t('{n}단계 통과! {moves}번 부었어요. 화면을 누르면 다음 단계', { n: game.level, moves: game.moves }))
 }
 
 // 전문가 모드에서 시간이 다 됐다
@@ -382,7 +385,7 @@ function lose(now) {
   logEvent('over')
   Sound.play('over')
   if (Sound.on) navigator.vibrate?.([60, 40, 60])
-  say('시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터')
+  say(t('시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터'))
 }
 
 // 이 단계부터 바뀌는 규칙 - 단계 규칙(logic.js levelSpec)을 바로 앞 단계와 견줘서 찾는다
@@ -391,13 +394,13 @@ function news(level) {
   const now = levelSpec(level)
   const before = levelSpec(level - 1)
   const changes = []
-  if (now.extra !== before.extra) changes.push(now.extra ? `관 더하기 ${now.extra}번` : '관 더하기 없음')
-  if (now.undos !== before.undos) changes.push(`되돌리기 ${now.undos}번`)
-  if (now.hints !== before.hints) changes.push(now.hints ? `힌트 ${now.hints}번` : '힌트 없음')
-  if (before.tries > 1 && now.tries > before.tries) changes.push('더 엉킨 판')
+  if (now.extra !== before.extra) changes.push(now.extra ? t('관 더하기 {n}번', { n: now.extra }) : t('관 더하기 없음'))
+  if (now.undos !== before.undos) changes.push(t('되돌리기 {n}번', { n: now.undos }))
+  if (now.hints !== before.hints) changes.push(now.hints ? t('힌트 {n}번', { n: now.hints }) : t('힌트 없음'))
+  if (before.tries > 1 && now.tries > before.tries) changes.push(t('더 엉킨 판'))
   if (changes.length) return changes.join(' · ')
-  if (now.hidden && !before.hidden) return '맨 위 칸만 보여요'
-  if (now.colors !== before.colors) return `색이 ${now.colors}가지예요`
+  if (now.hidden && !before.hidden) return t('맨 위 칸만 보여요')
+  if (now.colors !== before.colors) return t('색이 {n}가지예요', { n: now.colors })
   return ''
 }
 
@@ -406,7 +409,7 @@ function announce() {
   if (!started) return // 전문가 모드는 '눌러서 시작' 뒤에 알린다
   const sub = news(game.level)
   if (!sub && !game.hidden) return
-  fx.push({ kind: 'banner', t0: performance.now() + 150, dur: sub ? 1900 : 1200, text: game.hidden ? '가린 판' : `${game.level}단계`, sub })
+  fx.push({ kind: 'banner', t0: performance.now() + 150, dur: sub ? 1900 : 1200, text: game.hidden ? t('가린 판') : t('{n}단계', { n: game.level }), sub })
 }
 
 function nextLevel() {
@@ -416,11 +419,13 @@ function nextLevel() {
 
 function retry() {
   start(restart(game))
-  say(`${game.level}단계 처음부터${started ? '' : '. 화면을 누르면 시작'}`)
+  say(tapToStart(t('{n}단계 처음부터', { n: game.level })))
 }
 
+// 전문가 모드 시작 전이면 "… 화면을 누르면 시작" 을 붙인다
+const tapToStart = (text) => (started ? text : `${text}. ${t('화면을 누르면 시작')}`)
 // "전문가 12단계. 화면을 누르면 시작" 처럼 지금 단계를 읽어 준다
-const sayLevel = () => say(`${modeTag()}${game.level}단계${started ? '' : '. 화면을 누르면 시작'}`)
+const sayLevel = () => say(tapToStart(`${modeTag()}${t('{n}단계', { n: game.level })}`))
 
 // 새 판을 연다. 전문가 모드는 '눌러서 시작' 화면부터 (알림 글자가 판을 가리는 동안 시간이 흐르지 않게)
 function start(next) {
@@ -442,7 +447,7 @@ function start(next) {
   stuck = !game.won && !hasMove(game)
   endAt = 0
   againUntil = 0
-  againBtn.textContent = '다시'
+  againBtn.textContent = t('다시')
   layout()
   save()
   showBar()
@@ -494,7 +499,7 @@ function showClock(now) {
   const text = left < 10 ? left.toFixed(1) : String(Math.ceil(left))
   if (text === shownClock) return
   shownClock = text
-  clockBox.textContent = `⏱ ${text}초`
+  clockBox.textContent = t('⏱ {s}초', { s: text })
   clockBox.classList.toggle('low', left < 10 && started && !game.won)
 }
 // 탭을 가리면 시계를 멈추고, 돌아오면 이어서 잰다
@@ -509,13 +514,13 @@ document.addEventListener('visibilitychange', () => {
 function askResume() {
   if (game.level <= 1) return false
   const best = store.read(BEST_KEYS[mode], 0)
-  $('#ask-title').textContent = `${modeTag()}지난번 ${game.level}단계까지 했어요`
-  $('#ask-best').textContent = best ? `지금까지 최고 ${best}단계 통과` : ''
-  askContinue.textContent = `${game.level}단계부터 이어서`
+  $('#ask-title').textContent = t('{mode}지난번 {n}단계까지 했어요', { mode: modeTag(), n: game.level })
+  $('#ask-best').textContent = best ? t('지금까지 최고 {n}단계 통과', { n: best }) : ''
+  askContinue.textContent = t('{n}단계부터 이어서', { n: game.level })
   fx = [] // 판 위 알림 글자는 고른 뒤에 띄운다
   askBox.hidden = false
   askContinue.focus({ preventScroll: true })
-  say(`지난번 ${game.level}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요`)
+  say(t('지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요', { n: game.level }))
   return true
 }
 function closeAsk() {
@@ -532,7 +537,7 @@ askRestart.addEventListener('click', () => {
   closeAsk()
   trial = false
   start(createGame(1))
-  say('1단계부터 다시 합니다')
+  say(t('1단계부터 다시 합니다'))
 })
 
 /* ---------- 버튼·자판 ---------- */
@@ -549,9 +554,9 @@ againBtn.addEventListener('click', () => {
   // 몇 수 둔 판은 한 번 더 눌러야 처음부터 (잘못 눌러 판을 날리지 않게)
   if (game.moves > 0 && !game.won && !game.over && now > againUntil) {
     againUntil = now + AGAIN_MS
-    againBtn.textContent = '한 번 더'
+    againBtn.textContent = t('한 번 더')
     setTimeout(() => {
-      if (performance.now() >= againUntil) againBtn.textContent = '다시'
+      if (performance.now() >= againUntil) againBtn.textContent = t('다시')
     }, AGAIN_MS)
     return
   }
@@ -584,7 +589,7 @@ window.addEventListener('keydown', (e) => {
   if (step && playing()) {
     e.preventDefault() // 화면이 밀리지 않게
     cursor = cursor === -1 ? Math.max(0, sel) : (((cursor + step) % n) + n) % n
-    say(`${cursor + 1}번 관${game.tubes[cursor].length ? '' : ', 비었어요'}`)
+    say(game.tubes[cursor].length ? t('{n}번 관', { n: cursor + 1 }) : t('{n}번 관, 비었어요', { n: cursor + 1 }))
     dirty = true
     return
   }
@@ -601,14 +606,14 @@ window.addEventListener('keydown', (e) => {
 })
 
 function showBar() {
-  levelBox.textContent = `${game.level}단계${game.hidden ? ' · 가린 판' : ''}`
-  movesBox.textContent = `${game.moves}번`
-  undoBtn.textContent = `되돌리기 ${game.undos}`
+  levelBox.textContent = [t('{n}단계', { n: game.level }), game.hidden && t('가린 판')].filter(Boolean).join(' · ')
+  movesBox.textContent = t('{n}번', { n: game.moves })
+  undoBtn.textContent = t('되돌리기 {n}', { n: game.undos })
   const off = !started || game.won || game.over
   undoBtn.disabled = off || game.undos <= 0 || !game.history.length
-  addBtn.textContent = `관 더하기 ${game.extra}`
+  addBtn.textContent = t('관 더하기 {n}', { n: game.extra })
   addBtn.disabled = off || game.extra <= 0
-  hintBtn.textContent = `힌트 ${game.hints}`
+  hintBtn.textContent = t('힌트 {n}', { n: game.hints })
   hintBtn.disabled = off || game.hints <= 0
   marksBtn.setAttribute('aria-pressed', String(marks))
 }
@@ -914,15 +919,16 @@ function drawEnd(now) {
   const fade = clamp01((since - (game.won ? END_MS : 300)) / 250)
   if (fade <= 0) return
   const ready = since > END_MS
-  if (game.over) return cover(fade, '시간이 다 됐어요', '같은 판을 처음부터 다시 합니다', ready && '눌러서 다시', LOOK.soft)
-  cover(fade, `${game.level}단계 통과`, clearNote(now), ready && '눌러서 다음 단계 →', LOOK.gold)
+  if (game.over) return cover(fade, t('시간이 다 됐어요'), t('같은 판을 처음부터 다시 합니다'), ready && t('눌러서 다시'), LOOK.soft)
+  cover(fade, t('{n}단계 통과', { n: game.level }), clearNote(now), ready && t('눌러서 다음 단계 →'), LOOK.gold)
 }
 
 // 통과 화면·공유 카드의 한 줄: "41번 부어서 · 도움 없이", 전문가는 앞에 "62.4초 남기고"
 function clearNote(now) {
-  const helped = [game.maxUndos - game.undos && `되돌리기 ${game.maxUndos - game.undos}`, game.added && '관 더하기', game.maxHints - game.hints && `힌트 ${game.maxHints - game.hints}`].filter(Boolean)
-  const note = `${game.moves}번 부어서${helped.length ? ` · ${helped.join(' · ')}` : ' · 도움 없이'}`
-  return timed() ? `${(timeLeft(now) / 1000).toFixed(1)}초 남기고 · ${note}` : note
+  const used = { undos: game.maxUndos - game.undos, hints: game.maxHints - game.hints }
+  const helped = [used.undos && t('되돌리기 {n}', { n: used.undos }), game.added && t('관 더하기'), used.hints && t('힌트 {n}', { n: used.hints })].filter(Boolean)
+  const note = [t('{n}번 부어서', { n: game.moves }), ...(helped.length ? helped : [t('도움 없이')])].join(' · ')
+  return timed() ? `${t('{s}초 남기고', { s: (timeLeft(now) / 1000).toFixed(1) })} · ${note}` : note
 }
 
 // 공유 카드에 넣을 판: 덮개·글자 없이 다 채운 판만, 늘 밝은 색으로 (카드가 밝은 바탕이라)
@@ -957,19 +963,20 @@ function draw(now) {
   if (!started) {
     // 전문가 모드 시작 전: 판을 가리고 몇 초인지 알려 준다 (미리 보고 수를 짜 두지 못하게)
     const sub = news(game.level)
-    cover(1, `${modeTag()}${game.level}단계`, `색 ${game.colors}가지 · ${timeLimit(game.level)}초 안에${game.hidden ? ' · 가린 판' : ''}`, '눌러서 시작', LOOK.gold)
+    const rules = [t('색 {n}가지', { n: game.colors }), t('{s}초 안에', { s: timeLimit(game.level) }), game.hidden && t('가린 판')]
+    cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, rules.filter(Boolean).join(' · '), t('눌러서 시작'), LOOK.gold)
     if (sub) {
       ctx.font = `600 13px ${FONT}`
       ctx.fillStyle = LOOK.soft
-      ctx.fillText(`이 단계부터: ${sub}`, W / 2, H / 2 + 88)
+      ctx.fillText(t('이 단계부터: {rules}', { rules: sub }), W / 2, H / 2 + 88)
     }
     return
   }
   drawBoard(now)
   drawFx(now, 'text')
   if (game.won || game.over) drawEnd(now)
-  else if (stuck) pill('부을 곳이 없어요 · 되돌리기나 관 더하기', H - 36)
-  else if (game.moves === 0 && game.level === 1 && sel === -1) pill('관을 누르고, 부을 관을 누르세요', H - 36)
+  else if (stuck) pill(t('부을 곳이 없어요 · 되돌리기나 관 더하기'), H - 36)
+  else if (game.moves === 0 && game.level === 1 && sel === -1) pill(t('관을 누르고, 부을 관을 누르세요'), H - 36)
   drawFx(now, 'banner')
 }
 
@@ -977,7 +984,7 @@ function draw(now) {
 
 function frame(now) {
   if (game.won && !share.shown && now - endAt > END_MS) {
-    share.show({ mode, headline: `${game.level}단계 통과`, detail: clearNote(now), shot: boardShot })
+    share.show({ mode, headline: t('{n}단계 통과', { n: game.level }), detail: clearNote(now), shot: boardShot })
   }
   if (timed() && started && timeLeft(now) <= 0 && expire(game)) {
     lose(now)

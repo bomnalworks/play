@@ -9,6 +9,8 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
 import {
   MAX_LEVEL, clampLevel, generateAsync, createBoard, isFixed, legalMask, openMask, has,
@@ -36,6 +38,7 @@ const TUNES = {
   fanfare: FANFARE,
 }
 
+const t = makeT(dicts)
 const $ = (sel) => document.querySelector(sel)
 const boardBox = $('#board')
 const wrapBox = boardBox.parentElement
@@ -60,7 +63,7 @@ const hallHere = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('sudoku')
-const share = createShare({ wrap: wrapBox, game: '봄날 스도쿠', path: '/games/sudoku/', onOpen: () => holdForShare() })
+const share = createShare({ wrap: wrapBox, game: t('봄날 스도쿠'), path: '/games/sudoku/', onOpen: () => holdForShare() })
 
 // 다음에 와도 그대로이길 바라는 설정은 pref, 이번 판에만 쓰는 것은 view
 const pref = { level: 3, candidates: true, ...store.read(PREF_KEY, {}) }
@@ -146,7 +149,7 @@ for (let lv = 1; lv <= MAX_LEVEL; lv++) {
   btn.type = 'button'
   btn.className = 'lv'
   btn.textContent = String(lv)
-  btn.setAttribute('aria-label', `난이도 ${lv}레벨`)
+  btn.setAttribute('aria-label', t('난이도 {n}레벨', { n: lv }))
   btn.addEventListener('click', () => newPuzzle(lv))
   levelBox.appendChild(btn)
   levelButtons.push(btn)
@@ -176,7 +179,7 @@ async function newPuzzle(lv, { go = false } = {}) {
   share.hide()
   coverBox.hidden = true
 
-  note(`${level()}레벨 문제를 만드는 중…`)
+  note(t('{n}레벨 문제를 만드는 중…', { n: level() }))
   if (!isExpert()) hall.show(level())
   lockButtons(true)
 
@@ -201,10 +204,11 @@ function lockButtons(locked) {
 const hintLine = () => {
   if (isExpert()) {
     const best = expert.best[level()]
-    return `전문가 ${level()}레벨 · ${formatTime(view.limit)} 안에${best ? ` · 최고 ${formatTime(best)}` : ''}`
+    const parts = [t('전문가 {n}레벨', { n: level() }), t('{time} 안에', { time: formatTime(view.limit) }), best && t('최고 {time}', { time: formatTime(best) })]
+    return parts.filter(Boolean).join(' · ')
   }
   const best = bests[level()]
-  return best ? `${level()}레벨 최고 기록 ${formatTime(best)}` : `${level()}레벨 - 첫 기록을 남겨 보세요`
+  return best ? t('{n}레벨 최고 기록 {time}', { n: level(), time: formatTime(best) }) : t('{n}레벨 - 첫 기록을 남겨 보세요', { n: level() })
 }
 
 /* ---------- 전문가 모드: 눌러서 시작 · 시간 끝 ---------- */
@@ -213,14 +217,14 @@ const hintLine = () => {
 function showCover(kind) {
   coverBox.dataset.kind = kind
   if (kind === 'start') {
-    $('#cover-title').textContent = `전문가 ${level()}레벨`
-    $('#cover-sub').textContent = `${formatTime(view.limit)} 안에 풀기`
-    coverGo.textContent = '눌러서 시작'
-    note(`전문가 ${level()}레벨 - 누르면 시계가 돕니다`)
+    $('#cover-title').textContent = t('전문가 {n}레벨', { n: level() })
+    $('#cover-sub').textContent = t('{time} 안에 풀기', { time: formatTime(view.limit) })
+    coverGo.textContent = t('눌러서 시작')
+    note(t('전문가 {n}레벨 - 누르면 시계가 돕니다', { n: level() }))
   } else {
-    $('#cover-title').textContent = '시간이 다 됐어요'
-    $('#cover-sub').textContent = `${level()}레벨 새 문제로 다시 합니다`
-    coverGo.textContent = '눌러서 다시'
+    $('#cover-title').textContent = t('시간이 다 됐어요')
+    $('#cover-sub').textContent = t('{n}레벨 새 문제로 다시 합니다', { n: level() })
+    coverGo.textContent = t('눌러서 다시')
   }
   coverBox.hidden = false
   coverGo.focus({ preventScroll: true })
@@ -251,7 +255,7 @@ function expire() {
   pauseTimer(view.timer, Date.now())
   logEvent('over')
   Sound.play('over')
-  note(`시간이 다 됐어요. 누르면 ${level()}레벨 새 문제로 다시 합니다`)
+  note(t('시간이 다 됐어요. 누르면 {n}레벨 새 문제로 다시 합니다', { n: level() }))
   showCover('over')
 }
 
@@ -304,8 +308,10 @@ function finishCheck() {
       const record = !best || ms < best
       if (record) expert.best[lv] = ms
       store.write(EXPERT_KEY, expert)
-      detail = `${formatTime(left)} 남기고${record ? ' · 최고 기록' : ''}`
-      note(`완성! ${formatTime(ms)} · ${formatTime(left)} 남기고${record ? ' - 최고 기록이에요' : ''} · 다음은 ${formatTime(expertLimitMs(lv, expert.clears[lv]))} 안에`)
+      const leftText = t('{time} 남기고', { time: formatTime(left) })
+      detail = [leftText, record && t('최고 기록')].filter(Boolean).join(' · ')
+      const next = t('다음은 {time} 안에', { time: formatTime(expertLimitMs(lv, expert.clears[lv])) })
+      note([t('완성! {time}', { time: formatTime(ms) }), record ? `${leftText} - ${t('최고 기록이에요')}` : leftText, next].join(' · '))
     } else {
       const best = bests[lv]
       const record = !best || ms < best
@@ -313,13 +319,15 @@ function finishCheck() {
         bests[lv] = ms
         store.write(BEST_KEY, bests)
       }
-      detail = record ? '최고 기록' : `최고 기록 ${formatTime(best)}`
-      note(`완성! ${formatTime(ms)}${record ? ' - 최고 기록이에요' : ` · 최고 ${formatTime(best)}`} · 곧 새 문제로 넘어갑니다`)
+      detail = record ? t('최고 기록') : t('최고 기록 {time}', { time: formatTime(best) })
+      const done = t('완성! {time}', { time: formatTime(ms) })
+      const vs = record ? `${done} - ${t('최고 기록이에요')}` : `${done} · ${t('최고 {time}', { time: formatTime(best) })}`
+      note(`${vs} · ${t('곧 새 문제로 넘어갑니다')}`)
     }
     logEvent('clear')
     Sound.play('fanfare')
     celebrate(confetti, { duration: CELEBRATE_MS })
-    share.show({ mode, headline: `${lv}레벨 ${formatTime(ms)}`, detail, shot: () => gridShot(board) })
+    share.show({ mode, headline: t('{n}레벨 {time}', { n: lv, time: formatTime(ms) }), detail, shot: () => gridShot(board) })
     // 1~5등에 들면 이니셜을 받고(보통 모드만), 창을 닫은 뒤에 새 문제로 넘어간다
     // (그사이 다른 문제를 골랐거나 '기록 공유'를 눌렀으면 넘기지 않는다)
     const offered = isExpert() ? Promise.resolve() : hall.offer(lv, ms)
@@ -327,7 +335,7 @@ function finishCheck() {
       if (view.board === board && !view.holdNext) view.nextPuzzle = setTimeout(() => newPuzzle(level()), NEXT_AFTER_MS)
     })
   } else {
-    note('다 채웠지만 틀린 칸이 있어요. 빨간 칸을 다시 보세요.')
+    note(t('다 채웠지만 틀린 칸이 있어요. 빨간 칸을 다시 보세요.'))
   }
 }
 
@@ -335,7 +343,7 @@ function finishCheck() {
 function holdForShare() {
   view.holdNext = true
   clearTimeout(view.nextPuzzle)
-  note('공유를 마치면 새 문제를 누르세요')
+  note(t('공유를 마치면 새 문제를 누르세요'))
 }
 
 // 공유 카드에 넣을 다 푼 판 - 주어진 숫자는 진하게, 내가 넣은 숫자는 초록으로 (늘 밝은 색)
@@ -406,7 +414,7 @@ function render() {
     if (stuck.has(i)) klass += ' stuck'
     if (cell.className !== klass) cell.className = klass
 
-    const label = `${ROW_OF[i] + 1}행 ${COL_OF[i] + 1}열 ${value || '빈칸'}`
+    const label = t('{r}행 {c}열 {v}', { r: ROW_OF[i] + 1, c: COL_OF[i] + 1, v: value || t('빈칸') })
     if (cell.getAttribute('aria-label') !== label) cell.setAttribute('aria-label', label)
 
     const face = value ? String(value) : ''
@@ -433,7 +441,7 @@ function render() {
   }
 
   const left = board.grid.reduce((n, v) => (v ? n : n + 1), 0)
-  leftBox.textContent = board.done ? '완성' : `빈칸 ${left}`
+  leftBox.textContent = board.done ? t('완성') : t('빈칸 {n}', { n: left })
   for (let lv = 1; lv <= MAX_LEVEL; lv++) levelButtons[lv - 1].classList.toggle('on', lv === level())
   markBtn.classList.toggle('on', view.markMode)
   markBtn.setAttribute('aria-pressed', String(view.markMode))
@@ -441,7 +449,7 @@ function render() {
   candBtn.setAttribute('aria-pressed', String(pref.candidates))
   undoBtn.disabled = !playable() || !canUndo(board)
   eraseBtn.disabled = !playable() || !canErase(board, sel)
-  pauseBtn.textContent = view.paused ? '이어서 하기' : '잠깐 멈춤'
+  pauseBtn.textContent = view.paused ? t('이어서 하기') : t('잠깐 멈춤')
   pauseBtn.disabled = (!isRunning(view.timer) && !view.paused) || view.over
 }
 
@@ -495,7 +503,7 @@ function togglePause() {
     pauseTimer(view.timer, Date.now())
     view.paused = true
     view.selected = -1
-    note('멈춰 두었어요. 이어서 하기를 누르세요.')
+    note(t('멈춰 두었어요. 이어서 하기를 누르세요.'))
   }
   render()
 }
@@ -514,7 +522,7 @@ undoBtn.addEventListener('click', () => {
 })
 markBtn.addEventListener('click', () => {
   view.markMode = !view.markMode
-  note(view.markMode ? 'X 표시 모드 - 숫자를 누르면 X 를 켜고 끕니다.' : '숫자 넣기 모드')
+  note(view.markMode ? t('X 표시 모드 - 숫자를 누르면 X 를 켜고 끕니다.') : t('숫자 넣기 모드'))
   render()
 })
 bindSoundButton(soundBtn, Sound)

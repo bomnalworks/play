@@ -5,6 +5,10 @@
 import { track, store } from './browser.js'
 import { formatTime } from './timer.js'
 import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies, splitStageTime } from './scores-rules.js'
+import { makeT, num } from './lang.js'
+import * as dicts from './strings.js'
+
+const t = makeT(dicts)
 
 // 순위표 서버 주소 (worker/README.md). 이 PC 에서는 npm run scores 로 띄운 시험 서버를 쓴다
 const API = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://scores.bomnalworks.com'
@@ -17,9 +21,9 @@ const fmt = (game, score) => {
   const { unit } = GAMES[game]
   if (unit === 'stage-time') {
     const { stages, ms } = splitStageTime(score)
-    return `${stages}단계 · ${formatTime(ms)}`
+    return t('{n}단계 · {time}', { n: stages, time: formatTime(ms) })
   }
-  return unit === 'time' ? formatTime(score) : `${score.toLocaleString('ko-KR')}${unit}`
+  return unit === 'time' ? formatTime(score) : `${num(score)}${t(unit)}`
 }
 
 async function getTop(game, board) {
@@ -48,14 +52,15 @@ const OFF = { show() {}, offer: () => Promise.resolve() }
 export function createHall(game) {
   const anchor = document.getElementById(ANCHOR)
   if (!anchor || !GAMES[game]) return OFF
-  const boardLabel = GAMES[game].label ?? (() => '')
+  const { label } = GAMES[game]
+  const boardLabel = (board) => (label ? t(...label(board)) : '')
 
   const card = document.createElement('section')
   card.className = 'card hall'
   card.hidden = true
-  card.innerHTML = `<h2>명예의 전당 <small class="hall-board"></small></h2>
+  card.innerHTML = `<h2>${t('명예의 전당')} <small class="hall-board"></small></h2>
     <ol class="hall-list"></ol>
-    <p class="small">순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.</p>`
+    <p class="small">${t('순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.')}</p>`
   anchor.appendChild(card)
   const listBox = card.querySelector('.hall-list')
   const boardBox = card.querySelector('.hall-board')
@@ -150,15 +155,15 @@ function ensureDialog() {
   dialog = document.createElement('dialog')
   dialog.className = 'hall-dialog'
   dialog.innerHTML = `<form method="dialog">
-      <p class="hall-title">명예의 전당에 들었어요!</p>
+      <p class="hall-title">${t('명예의 전당에 들었어요!')}</p>
       <p class="hall-what"></p>
-      <label class="hall-label">이니셜 3글자 (영문·숫자)
+      <label class="hall-label">${t('이니셜 3글자 (영문·숫자)')}
         <input name="name" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" required />
       </label>
       <p class="hall-error" role="alert"></p>
       <div class="hall-actions">
-        <button type="button" class="plain" value="skip">안 남기기</button>
-        <button type="submit" class="primary" value="send">남기기</button>
+        <button type="button" class="plain" value="skip">${t('안 남기기')}</button>
+        <button type="submit" class="primary" value="send">${t('남기기')}</button>
       </div>
     </form>`
   const input = dialog.querySelector('input')
@@ -181,7 +186,7 @@ function askName(game, board, score, label) {
   const error = d.querySelector('.hall-error')
   const skip = d.querySelector('[value="skip"]')
   const send = d.querySelector('[value="send"]')
-  what.textContent = `${GAMES[game].name}${label ? ` · ${label}` : ''} · ${fmt(game, score)}`
+  what.textContent = `${t(GAMES[game].name)}${label ? ` · ${label}` : ''} · ${fmt(game, score)}`
   input.value = store.read(NAME_KEY, '') || ''
   error.textContent = ''
   send.disabled = skip.disabled = false
@@ -205,11 +210,11 @@ function askName(game, board, score, label) {
       e.preventDefault()
       const name = cleanName(input.value)
       if (!name) {
-        error.textContent = '영문이나 숫자 1~3글자로 넣어 주세요.'
+        error.textContent = t('영문이나 숫자 1~3글자로 넣어 주세요.')
         return
       }
       send.disabled = skip.disabled = sending = true
-      error.textContent = '올리는 중…'
+      error.textContent = t('올리는 중…')
       try {
         sent = await postScore(game, board, name, score)
         store.write(NAME_KEY, name)
@@ -218,7 +223,7 @@ function askName(game, board, score, label) {
         d.close()
       } catch {
         send.disabled = skip.disabled = sending = false
-        error.textContent = '지금은 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+        error.textContent = t('지금은 올리지 못했어요. 잠시 뒤 다시 눌러 주세요.')
       }
     }
     form.addEventListener('submit', onSubmit)

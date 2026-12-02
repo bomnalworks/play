@@ -8,6 +8,8 @@ import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { makeT } from '../../js/lang.js'
+import * as dicts from './strings.js'
 import { W, H, COL, PLANE_X, PLANE, createGame, start, step, meters, expertSpeed } from './logic.js'
 
 // 최고 기록은 모드별로 따로 (보통은 예전 키 그대로)
@@ -41,6 +43,7 @@ const COLORS = {
   shade: 'rgba(20, 16, 13, 0.62)',
 }
 
+const t = makeT(dicts)
 const $ = (sel) => document.querySelector(sel)
 const canvas = $('#board')
 const ctx = canvas.getContext('2d')
@@ -52,7 +55,7 @@ const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('plane')
-const share = createShare({ wrap: canvas.parentElement, game: '봄날 종이비행기', path: '/games/plane/' })
+const share = createShare({ wrap: canvas.parentElement, game: t('봄날 종이비행기'), path: '/games/plane/' })
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 let best = store.read(BEST_KEYS[mode], 0) || 0
 // 방문 통계 이름 - 보통은 plane_start/plane_over, 전문가는 plane_expert_start/over
@@ -139,7 +142,7 @@ function begin() {
   track(eventName('start'))
   Sound.play('start')
   canvas.focus({ preventScroll: true })
-  say('출발! 누르고 있으면 오릅니다')
+  say(t('출발! 누르고 있으면 오릅니다'))
 }
 
 function finish() {
@@ -163,7 +166,7 @@ function finish() {
   const record = {
     mode,
     headline: `${m}m`,
-    detail: [newRecord ? '내 최고 기록' : `최고 ${best}m`, mode === 'expert' && `속도 ×${speed().toFixed(2)}`].filter(Boolean).join(' · '),
+    detail: [newRecord ? t('내 최고 기록') : t('최고 {n}m', { n: best }), mode === 'expert' && t('속도 ×{x}', { x: speed().toFixed(2) })].filter(Boolean).join(' · '),
     shot,
   }
   // 명예의 전당(보통 모드만) 이니셜 창이 닫힌 뒤 '기록 공유' 단추를 띄운다
@@ -172,7 +175,7 @@ function finish() {
   offered.then(() => {
     if (run === runId && game.phase === 'over') share.show(record)
   })
-  say(newRecord ? `${m}m, 최고 기록입니다` : `${m}m 에서 부딪혔어요. 최고 ${best}m`)
+  say(newRecord ? t('{n}m, 최고 기록입니다', { n: m }) : t('{n}m 에서 부딪혔어요. 최고 {best}m', { n: m, best }))
 }
 
 startBtn.addEventListener('click', () => {
@@ -191,7 +194,7 @@ function setMode(next) {
   reset()
   showMode()
   lastStill = ''
-  say(mode === 'expert' ? '전문가 모드. 250m 마다 2%씩 빨라집니다' : '보통 모드')
+  say(mode === 'expert' ? t('전문가 모드. 250m 마다 2%씩 빨라집니다') : t('보통 모드'))
 }
 modeBtns.normal.addEventListener('click', () => setMode('normal'))
 modeBtns.expert.addEventListener('click', () => setMode('expert'))
@@ -205,14 +208,14 @@ function showMode() {
 }
 // 지금 배속 글자 - 매 프레임 불리니 글자가 그대로면 DOM 을 건드리지 않는다
 function showSpeed() {
-  const text = mode === 'expert' ? `속도 ×${speed().toFixed(2)}` : ''
+  const text = mode === 'expert' ? t('속도 ×{x}', { x: speed().toFixed(2) }) : ''
   if (text === shownClock) return
   shownClock = text
   clockBox.textContent = text
 }
 
 function say(text = '') {
-  startBtn.textContent = game.phase === 'ready' ? '시작' : '다시'
+  startBtn.textContent = game.phase === 'ready' ? t('시작') : t('다시')
   if (text) statusBox.textContent = text
 }
 
@@ -337,7 +340,7 @@ function drawHud() {
   ctx.font = `13px ${FONT}`
   ctx.textAlign = 'right'
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(`최고 ${best}m`, W - 12, 12)
+  ctx.fillText(t('최고 {n}m', { n: best }), W - 12, 12)
 }
 
 function drawCenter(lines) {
@@ -370,7 +373,7 @@ function drawSpeedUp() {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
   ctx.fillStyle = '#e0b35a'
-  ctx.fillText(`빨라져요 ×${shownSpeed.toFixed(2)}`, W / 2, 40)
+  ctx.fillText(t('빨라져요 ×{x}', { x: shownSpeed.toFixed(2) }), W / 2, 40)
   ctx.globalAlpha = 1
 }
 
@@ -378,12 +381,12 @@ function draw() {
   drawScene()
   if (game.phase === 'playing') drawSpeedUp()
   if (game.phase === 'ready') {
-    drawCenter([['봄날 종이비행기', 22, COLORS.hud], ['누르고 있으면 올라요', 14, COLORS.hudSoft], ['눌러서 시작', 14, COLORS.hudSoft]])
+    drawCenter([[t('봄날 종이비행기'), 22, COLORS.hud], [t('누르고 있으면 올라요'), 14, COLORS.hudSoft], [t('눌러서 시작'), 14, COLORS.hudSoft]])
   } else if (game.phase === 'over') {
-    const again = performance.now() - overAt > OVER_HOLD_MS ? '눌러서 다시' : ''
+    const again = performance.now() - overAt > OVER_HOLD_MS ? t('눌러서 다시') : ''
     drawCenter([
       [`${meters(game)}m`, 26, COLORS.hud],
-      [newRecord ? '최고 기록!' : `최고 ${best}m`, 14, newRecord ? '#e0b35a' : COLORS.hudSoft],
+      [newRecord ? t('최고 기록!') : t('최고 {n}m', { n: best }), 14, newRecord ? '#e0b35a' : COLORS.hudSoft],
       [again, 14, COLORS.hudSoft],
     ])
   }
