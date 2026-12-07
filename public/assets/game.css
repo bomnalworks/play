@@ -33,7 +33,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .clock.low { color: #b3261e; }
 @media (prefers-color-scheme: dark) { .clock.low { color: #f0786e; } }
 
-/* 기록 공유 (js/share.js) - 판이 끝나면 판 아래쪽에 뜨는 단추와, 공유 창이 없는 PC 에서 여는 창 */
+/* 기록 공유 (js/share.js) - 판이 끝나면 판 아래쪽에 뜨는 단추와, 누르면 여는 기록 공유 창 */
 .share-btn {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3;
   padding: 9px 20px; font-size: 0.92rem; font-weight: 700; border-radius: 999px;
@@ -46,14 +46,17 @@ button { -webkit-tap-highlight-color: transparent; }
 .share-dialog::backdrop { background: rgba(20, 16, 13, 0.55); }
 .share-title { margin: 0 0 10px; font-size: 1.1rem; font-weight: 700; color: var(--brand); text-align: center; }
 .share-img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+.share-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; }
+.share-apps button { padding: 11px 4px; font-weight: 700; }
 .share-tip { margin: 10px 0; font-size: 0.85rem; color: var(--ink-soft); }
-.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 단추 수가 폰(4개)·PC(3개)마다 달라 두 칸씩 채우고, 남는 하나(닫기)는 한 줄을 다 쓴다 */
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-actions > * { flex: 1 1 calc(50% - 4px); }
 .share-actions .share-save {
   display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 10px;
   background: var(--brand-2); color: var(--on-brand-2); font-weight: 700; text-decoration: none;
 }
 .share-actions button { padding: 10px; }
-.share-actions .share-close { grid-column: 1 / -1; }
 .share-done { min-height: 1.3em; margin: 8px 0 0; font-size: 0.85rem; color: var(--brand); text-align: center; overflow-wrap: anywhere; }
 
 /* 조작 설명 */
