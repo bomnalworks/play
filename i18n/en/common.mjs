@@ -3,10 +3,11 @@
 export default [
   // 머리
   ['<a class="skip" href="#main">본문으로 건너뛰기</a>', '<a class="skip" href="#main">Skip to content</a>'],
-  ['봄날 운세 오락실 <span class="brand-sub">봄날웍스 · 놀이</span>', 'Bomnal Arcade <span class="brand-sub">Bomnal Works · Play</span>'],
+  ['봄날 운세 오락실 <span class="brand-sub"><a href="https://bomnalworks.com/">봄날웍스</a> · 놀이</span>', 'Bomnal Arcade <span class="brand-sub"><a href="https://bomnalworks.com/">Bomnal Works</a> · Play</span>'],
   ['<nav class="nav" aria-label="메뉴">', '<nav class="nav" aria-label="Menu">'],
   ['aria-current="page">추억의 게임</a>', 'aria-current="page">Games</a>'],
   ['\n      <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
+  ['<a href="https://bomnalworks.com/" class="nav-home">봄날웍스 홈 ↗</a>', '<a href="https://bomnalworks.com/" class="nav-home">Bomnal Works ↗</a>'],
 
   // 발
   [
