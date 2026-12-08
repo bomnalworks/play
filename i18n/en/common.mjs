@@ -3,11 +3,18 @@
 export default [
   // 머리
   ['<a class="skip" href="#main">본문으로 건너뛰기</a>', '<a class="skip" href="#main">Skip to content</a>'],
-  ['봄날 운세 오락실 <span class="brand-sub"><a href="https://bomnalworks.com/">봄날웍스</a> · 놀이</span>', 'Bomnal Arcade <span class="brand-sub"><a href="https://bomnalworks.com/">Bomnal Works</a> · Play</span>'],
+  ['title="봄날웍스 메인으로 이동"', 'title="Go to Bomnal Works Home"'],
+  ['<span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a>', '<span>Bomnal Works</span></a><a class="brand-sub" href="/">· Play</a>'],
+  ['<nav class="site-nav" aria-label="봄날웍스 메뉴">', '<nav class="site-nav" aria-label="Bomnal Works Menu">'],
+  ['<a href="https://bomnalworks.com/work">손</a>', '<a href="https://bomnalworks.com/work">Work</a>'],
+  ['<a href="https://bomnalworks.com/books">책</a>', '<a href="https://bomnalworks.com/books">Books</a>'],
+  ['<a href="https://bomnalworks.com/app">앱</a>', '<a href="https://bomnalworks.com/app">Apps</a>'],
+  ['<a href="https://seo.bomnalworks.com/">도구</a>', '<a href="https://seo.bomnalworks.com/">SEO Tool</a>'],
+  ['<a href="/" class="on" aria-current="page">놀이</a>', '<a href="/" class="on" aria-current="page">Play</a>'],
+  ['<a href="https://bomnalworks.com/blog/">기록</a>', '<a href="https://bomnalworks.com/blog/">Blog</a>'],
   ['<nav class="nav" aria-label="메뉴">', '<nav class="nav" aria-label="Menu">'],
   ['aria-current="page">추억의 게임</a>', 'aria-current="page">Games</a>'],
-  ['\n      <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
-  ['<a href="https://bomnalworks.com/" class="nav-home">봄날웍스 홈 ↗</a>', '<a href="https://bomnalworks.com/" class="nav-home">Bomnal Works ↗</a>'],
+  ['\n        <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
 
   // 발
   [
