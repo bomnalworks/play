@@ -136,39 +136,35 @@ button { -webkit-tap-highlight-color: transparent; }
 .games-sub { font-size: 1.05rem; margin: 8px 0 10px; color: var(--ink-soft); }
 .games .shot-text { font-size: 0.95rem; font-weight: 700; line-height: 1.3; text-align: center; color: var(--brand); background: var(--brand-soft); }
 
-/* 폰에서는 게임 한 판이 스크롤 없이 한 화면에 들어오게 한다.
-   머리말을 한 줄로 줄이고, 제목 아래 안내 문장(.intro)은 숨긴다 — 같은 내용이 아래 '놀이 방법'에 있다.
-   게임 칸(.play)을 화면 높이만큼의 세로 줄로 세우고, 판 자리(.fit)가 버튼 줄들을 뺀 나머지를 채운다.
-   판(.fit-board)은 그 자리 안에서 모양(--aspect = 넓이/높이)을 지키며 가장 크게 - 버튼 줄을 더하거나 빼도 다시 잴 것이 없다.
-   --page-top 은 머리말과 제목 높이(+아래 여유)다. 이 블록의 머리말·제목 규칙을 바꿀 때만 다시 본다 */
+/* 넓은 화면(1200px)에서도 개별 게임 판은 적정 폭으로 가운데 정렬 */
+.card.play { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+/* 폰에서는 게임 한 판이 스크롤 없이 한 화면에 들어오게 한다. */
 @media (max-width: 600px) {
-  .top { padding: 8px 0; }
-  .top .wrap { padding: 0 12px; }
-  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .top .brand { font-size: 0.95rem; white-space: nowrap; }
-  .top .nav { margin: 0 0 0 auto; gap: 12px; font-size: 0.85rem; white-space: nowrap; }
-  /* 언어 고르기: 메뉴 오른쪽에 지구 모양만 (이름은 화면 읽기 프로그램에만) */
+  .top-inner { padding: 8px 14px; gap: 6px 12px; }
+  .site-nav { gap: 12px; font-size: 13px; }
+  .play-tabs { margin: 12px 0 4px; padding-bottom: 8px; }
+  .play-tabs a { padding: 5px 12px; font-size: 0.85rem; }
+  /* 언어 고르기: 지구 모양만 (이름은 화면 읽기 프로그램에만) */
   .langs { position: relative; top: auto; right: auto; order: 3; flex: none; }
   .langs summary { padding: 4px 7px; }
   .langs summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  main button { white-space: nowrap; }  /* 버튼 글자가 두 줄로 꺾이면 줄마다 높이를 더 먹는다 */
-  main.wrap { padding: 0 12px; }
+  main button { white-space: nowrap; }
+  main.wrap { padding: 0 14px; }
   main > h1 { font-size: 1.2rem; margin: 8px 0 8px; }
   .lead.intro { display: none; }
-  /* 컨테이너 쿼리(cqw·cqh)를 모르는 브라우저(iOS 15 등)는 이 블록을 건너뛰고 예전처럼 페이지가 스크롤된다 */
   @supports (width: 1cqh) {
     .play {
-      --page-top: 104px;
+      --page-top: 120px;
       display: flex; flex-direction: column;
-      /* 최소 높이다 - 버튼 줄이 길거나 글자를 키운 폰에서는 판이 160 을 지키고 페이지가 늘어난다 (아래 칸을 덮지 않는다) */
       min-height: calc(100vh - var(--page-top));
-      min-height: calc(100svh - var(--page-top)); /* 100svh 를 모르는 브라우저는 위 줄을 쓴다 */
+      min-height: calc(100svh - var(--page-top));
       margin-bottom: 18px;
     }
     .play > * { flex: none; }
     .play > .fit {
       flex: 1 1 0; min-height: 160px;
-      container-type: size; /* 아래 cqw·cqh 가 이 자리의 넓이·높이다 */
+      container-type: size;
       display: grid; place-items: center;
     }
     .fit > .fit-board { width: min(100cqw, 100cqh * var(--aspect, 1)); }
@@ -179,16 +175,7 @@ button { -webkit-tap-highlight-color: transparent; }
   .modes button { padding: 4px 10px; }
   .tools button { padding: 8px 4px; font-size: 0.8rem; min-width: 0; }
 }
-/* 폭 420px 아래 폰: 메뉴 두 개(한국어)와 지구 단추가 이름과 한 줄에 안 들어간다 (이름이 꺾여 머리가 높아진다).
-   메뉴는 위로 붙이고, 지구 단추는 그 아래 오른쪽 - 이름 둘째 줄(봄날웍스 · 놀이) 높이 안이라 머리 높이는 그대로 */
-@media (max-width: 420px) {
-  .top .wrap { align-items: flex-start; }
-  .langs { position: absolute; right: 12px; bottom: -5px; }
-  .langs summary { padding: 0 6px; line-height: 1.5; }
-}
-/* 폭 320px 대 폰: 머리말과 도구 줄이 한 줄에 들어가게 글자를 한 번 더 줄인다 (높이는 그대로) */
 @media (max-width: 350px) {
-  .top .brand { font-size: 0.85rem; }
-  .top .nav { gap: 8px; font-size: 0.78rem; }
+  .site-nav { gap: 8px; font-size: 12px; }
   .tools button { font-size: 0.7rem; padding: 8px 2px; }
 }

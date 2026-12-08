@@ -42,7 +42,7 @@ body {
   line-height: 1.75;
   word-break: keep-all;
 }
-.wrap { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 a { color: var(--brand); }
 h1 { font-size: 1.7rem; margin: 28px 0 6px; letter-spacing: -0.01em; }
 h2 { font-size: 1.15rem; margin: 0 0 12px; }
@@ -53,9 +53,9 @@ p { margin: 0 0 12px; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 8px; top: 8px; background: var(--paper-up); padding: 8px 12px; border-radius: 8px; z-index: 5; }
 
-/* 헤더: 3개 사이트(bomnalworks · seo · play) 공통 치수 — 높이 64px · 로고 30px · 제목 16px(800) · 메뉴 14px(600) */
-.top { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--line); background: var(--paper); padding: 0; }
-.top-inner { max-width: 1152px; min-height: 64px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+/* 헤더: 3개 사이트(bomnalworks · seo · play) 공통 치수 — 1줄 · 높이 64px · 최대 폭 1200px · 로고 30px · 제목 16px(800) · 메뉴 14px(600) */
+.top { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--line); background: var(--paper); padding: 0; }
+.top-inner { max-width: 1200px; min-height: 64px; margin: 0 auto; padding: 8px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .brand { margin: 0 auto 0 0; display: inline-flex; align-items: center; gap: 6px; order: 1; }
 .brand-link { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: var(--brand); text-decoration: none; }
 .brand-link:hover { color: var(--brand-2); text-decoration: none; }
@@ -67,13 +67,14 @@ p { margin: 0 0 12px; }
 .site-nav a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .site-nav a:hover { color: var(--brand-2); }
 .site-nav a.on { color: var(--brand-2); font-weight: 700; }
-.sub-bar { background: var(--paper-soft); border-top: 1px solid var(--line); }
-.sub-inner { max-width: 1152px; margin: 0 auto; padding: 7px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
-.tag { margin: 0; font-size: 0.85rem; color: var(--ink-soft); }
-.nav { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; font-size: 0.9rem; }
-.nav a { color: var(--ink-soft); text-decoration: none; padding: 2px 0; border-bottom: 2px solid transparent; }
-.nav a:hover { color: var(--brand); }
-.nav a.on { color: var(--brand); font-weight: 600; border-bottom-color: var(--brand-2); }
+
+/* 본문 상단 놀이 탭 (seo.bomnalworks.com의 .tabs와 같은 알약 모양) */
+.play-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.play-tabs a { border: 1px solid var(--line); background: var(--paper-up); color: var(--ink-soft); border-radius: 999px;
+  padding: 7px 18px; font-size: 0.92rem; font-weight: 700; text-decoration: none; }
+.play-tabs a:hover { border-color: var(--brand-2); color: var(--brand-2); }
+.play-tabs a.on { background: var(--brand); color: var(--paper); border-color: var(--brand); }
+.play-tabs .tag { margin: 0 0 0 auto; font-size: 0.85rem; color: var(--ink-soft); }
 
 .card {
   background: var(--paper-up);

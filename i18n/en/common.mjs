@@ -12,9 +12,9 @@ export default [
   ['<a href="https://seo.bomnalworks.com/">도구</a>', '<a href="https://seo.bomnalworks.com/">SEO Tool</a>'],
   ['<a href="/" class="on" aria-current="page">놀이</a>', '<a href="/" class="on" aria-current="page">Play</a>'],
   ['<a href="https://bomnalworks.com/blog/">기록</a>', '<a href="https://bomnalworks.com/blog/">Blog</a>'],
-  ['<nav class="nav" aria-label="메뉴">', '<nav class="nav" aria-label="Menu">'],
+  ['<nav class="play-tabs" aria-label="놀이 메뉴">', '<nav class="play-tabs" aria-label="Play Menu">'],
   ['aria-current="page">추억의 게임</a>', 'aria-current="page">Games</a>'],
-  ['\n        <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
+  ['\n    <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
 
   // 발
   [
