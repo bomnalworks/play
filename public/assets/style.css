@@ -16,7 +16,7 @@
     'Noto Sans KR', 'Malgun Gothic', sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light) {
     --paper: #1e1a16;
     --paper-soft: #28221d;
     --paper-up: #28221d;
@@ -29,6 +29,19 @@
     --brand-soft: rgba(169, 183, 156, 0.16);
   }
 }
+:root.dark {
+  --paper: #1e1a16;
+  --paper-soft: #28221d;
+  --paper-up: #28221d;
+  --ink: #ede6da;
+  --ink-soft: #b5a99a;
+  --line: #3a322b;
+  --brand: #a9b79c;
+  --brand-2: #87977b;
+  --on-brand-2: #1e1a16;
+  --brand-soft: rgba(169, 183, 156, 0.16);
+}
+html.dark .only-light, html:not(.dark) .only-dark { display: none; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }  /* .chip 등 display 지정이 hidden 을 이기지 못하게 */
@@ -67,6 +80,9 @@ p { margin: 0 0 12px; }
 .site-nav a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .site-nav a:hover { color: var(--brand-2); }
 .site-nav a.on { color: var(--brand-2); font-weight: 700; }
+.theme-btn { border: 1px solid var(--line); background: var(--paper-soft); color: var(--ink);
+  border-radius: 999px; padding: 4px 12px; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.5; cursor: pointer; }
+.theme-btn:hover { border-color: var(--brand-2); color: var(--brand-2); }
 
 /* 본문 상단 놀이 탭 (seo.bomnalworks.com의 .tabs와 같은 알약 모양) */
 .play-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }

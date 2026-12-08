@@ -80,6 +80,7 @@
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/assets/game.css" />
 <link rel="stylesheet" href="/games/arrows/arrows.css" />
 <script>
@@ -104,7 +105,7 @@
 
 <header class="top">
   <div class="top-inner">
-    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
     <details class="langs">
       <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
       <ul>
@@ -119,6 +120,7 @@
       <a href="https://seo.bomnalworks.com/">SEO Tool</a>
       <a href="/en/" class="on" aria-current="page">Play</a>
       <a href="https://bomnalworks.com/blog/">Blog</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="Light" data-light="Dark" aria-label="Toggle theme">Dark</button>
     </nav>
   </div>
 </header>

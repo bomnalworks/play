@@ -17,6 +17,7 @@
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
 <!-- 방문 통계(Google 애널리틱스). 생년월일·괘 번호는 보내지 않고, 버튼을 눌렀다는 사실만 남긴다. -->
 <script>
   // GA only on the real domain: skip localhost / LAN dev views
@@ -46,7 +47,7 @@
 
 <header class="top">
   <div class="top-inner">
-    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><picture class="brand-mark"><source srcset="/assets/bomnal-symbol-ivory.svg" media="(prefers-color-scheme: dark)"><img src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"></picture><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
     <nav class="site-nav" aria-label="봄날웍스 메뉴">
       <a href="https://bomnalworks.com/work">손</a>
       <a href="https://bomnalworks.com/books">책</a>
@@ -54,6 +55,7 @@
       <a href="https://seo.bomnalworks.com/">도구</a>
       <a href="/" class="on" aria-current="page">놀이</a>
       <a href="https://bomnalworks.com/blog/">기록</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="밝게" data-light="어둡게" aria-label="화면 밝기 전환">어둡게</button>
     </nav>
   </div>
 </header>
