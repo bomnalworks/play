@@ -17,8 +17,8 @@ export default [
   ['\n  <p class="to-tojeong"><a href="/tojeong/">2027 토정비결 보러 오셨나요? 여기서 바로 보세요 →</a></p>', ''],
   ['<em class="new">새 게임</em>', '<em class="new">New</em>'],
   [
-    '<span>줄 맨 앞 차를 눌러 같은 색 주차 칸에 넣는 퍼즐. 맞는 칸이 없으면 임시 주차로. 임시 주차가 꽉 차기 전에 모두 주차하면 통과, 20단계부터는 가린 차까지.</span>',
-    '<span>Tap the front car in a lane to park it in the bay of the same color. No match? It goes to a waiting spot. Park every car before those spots fill up, with hidden cars from level 20.</span>',
+    '<span>줄 맨 앞 차를 눌러 같은 색 주차 칸에 넣는 퍼즐. 맞는 칸이 없으면 임시 주차로. 임시 주차가 꽉 차기 전에 모두 주차하면 통과. 같은 판으로 친구와 겨루는 도전 링크도.</span>',
+    '<span>Tap the front car in a lane to park it in the bay of the same color. No match? It goes to a waiting spot. Park every car before those spots fill up, and challenge a friend on the same board.</span>',
   ],
   [
     '<span>사과를 먹을수록 길어지는 뱀. 하트·별·도넛 등 10가지 모양 판을 돌며 사과를 다 먹으면 다음 단계. 5단계마다 가운데 구멍, 20단계마다 빨라집니다.</span>',
