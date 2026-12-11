@@ -12,6 +12,7 @@
 //   판이 끝나면  share.show({ mode: 'expert', headline: '23단계 통과', detail: '62.4초 남기고 · 41번 부어서', shot: () => 판 캔버스 })
 //   record.best 가 true 면(내 최고 기록) 자랑하는 문구, 아니면 도전하는 문구를 카드와 공유 글 첫 줄에 넣는다.
 //   게임이 직접 주려면 record.taunt: '…' (예: 오늘의 판은 '같은 판이다' 쪽으로)
+//   record.query: 'vs=7-423-0' 처럼 주면 공유 링크 뒤에 ?vs=… 를 붙인다 (친구 도전 링크 - 주차장)
 //   새 판을 열면 share.hide()
 // shot 은 기록 카드 가운데 들어갈 게임 화면(캔버스, 또는 캔버스를 돌려주는 함수). 없으면 글자만 크게 그린다.
 import { track } from './browser.js'
@@ -283,8 +284,8 @@ function shareDialog() {
   return ui
 }
 
-/** card: { file, text } (file 은 기록 카드 PNG) */
-function openDialog({ file, text }, { url, game }) {
+/** card: { file, text, url } (file 은 기록 카드 PNG, url 은 공유 링크) */
+function openDialog({ file, text, url }, game) {
   const { dialog, img, save, tip, done, more } = shareDialog()
   if (dialog.open) return
   const c = (current = { file, text, url, game, mode: shareMode(file), copied: false, saved: false })
@@ -328,7 +329,8 @@ export function createShare({ wrap, game, path, onOpen }) {
     const r = round
     const rec = record
     const p = Promise.resolve(symbolReady).then(() => toBlob(drawCard(game, rec))).then((blob) => {
-      const made = { file: new File([blob], name, { type: 'image/png' }), text: shareText(game, rec, url) }
+      const link = rec.query ? `${url}?${rec.query}` : url
+      const made = { file: new File([blob], name, { type: 'image/png' }), text: shareText(game, rec, link), url: link }
       if (r === round) card = made
       return made
     })
@@ -348,7 +350,7 @@ export function createShare({ wrap, game, path, onOpen }) {
     track('record_share')
     try {
       // 미리 만든 카드가 있으면 기다리지 않고 바로 기록 공유 창을 연다
-      openDialog(card ?? (await (making ?? prepare())), { url, game })
+      openDialog(card ?? (await (making ?? prepare())), game)
     } catch {
       /* 이미지를 못 만들면 조용히 넘어간다 */
     } finally {

@@ -1,0 +1,105 @@
+// 봄날 주차장 화면 글자 사전 - 한국어 원문이 열쇠다 (쓰는 법은 js/lang.js)
+
+const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
+
+export const en = {
+  '봄날 주차장': 'Bomnal Parking',
+  '전문가': 'Expert',
+
+  // 판 위 글자 (캔버스)
+  '+{s}초': '+{s}s',
+  '완벽해요!': 'Perfect!',
+  '통과!': 'Cleared!',
+  '{n}단계': 'Level {n}',
+  '{n}단계 통과': 'Level {n} cleared',
+  '시간이 다 됐어요': 'Time’s up',
+  '막혔어요': 'Stuck',
+  '같은 판을 처음부터 다시 합니다': 'Same board, from the start',
+  '눌러서 다시': 'Tap to retry',
+  '눌러서 다음 단계 →': 'Tap for the next level →',
+  '눌러서 시작': 'Tap to start',
+  '차 {n}대': ({ n }) => s(n, 'car', 'cars'),
+  '{s}초 안에': '{s}s limit',
+  '이 단계부터: {rules}': 'From this level: {rules}',
+  '갈 곳이 없어요 · 되돌리기나 자리 더하기': 'Nowhere to go · Undo or add a spot',
+  '줄 맨 앞 차를 누르세요': 'Tap the front car in a lane',
+  '길을 못 찾았어요': 'Couldn’t find a way',
+  '이대로는 못 풀어요': 'Not solvable from here',
+  '되돌리거나 자리를 더해 보세요': 'Try undoing or adding a spot',
+  '다시 해 보세요': 'Try again from the start',
+  '다음': 'Next',
+  '마지막 칸': 'Last bay',
+  '임시 주차 {a}/{b}': 'Waiting {a}/{b}',
+
+  // 이 단계부터 바뀌는 규칙
+  '줄 {n}개': '{n} lanes',
+  '열린 칸 {n}개': '{n} open bays',
+  '임시 주차 {n}자리': '{n} waiting spots',
+  '자리 더하기 {n}번': 'Extra spot ×{n}',
+  '자리 더하기 없음': 'No extra spot',
+  '되돌리기 {n}번': 'Undo ×{n}',
+  '힌트 {n}번': 'Hint ×{n}',
+  '힌트 없음': 'No hints',
+  '같은 색 칸이 또 와요': 'Colors can come twice',
+  '더 엉킨 판': 'Trickier boards',
+  '색이 {n}가지예요': '{n} colors now',
+
+  // 친구 도전
+  '이겼어요!': 'You win!',
+  '비겼어요': 'It’s a tie',
+  '졌어요': 'You lose',
+  '나 {me} · 친구 {them}': 'You {me} · Friend {them}',
+  '{s}초': '{s}s',
+  '도움 {n}': ({ n }) => s(n, 'help', 'helps'),
+  '도움 {n}번': ({ n }) => `${s(n, 'help', 'helps')} used`,
+  '친구 기록 {s}초 · {help}. 이겨 보세요!': 'Friend’s record: {s}s · {help}. Beat it!',
+  '눌러서 내 단계로 →': 'Tap to go back to my levels →',
+  '눌러서 다시 도전': 'Tap to try again',
+  '친구 기록 깼다! 다시 덤빌래?': 'Beat my friend’s record! Want a rematch?',
+  '같은 판으로 덤벼 봐. 이 기록 넘을 수 있어?': 'Same board. Can you beat this?',
+  '친구 도전! {n}단계에서 친구 기록 {s}초를 이겨 보세요': 'Friend challenge! Beat {s} seconds on level {n}',
+  '{s}초 만에': 'in {s}s',
+
+  // 통과 한 줄 (통과 화면·공유 카드)
+  '도움 없이': 'no help',
+  '자리 더하기': 'extra spot',
+  '{s}초 남기고': '{s}s left',
+
+  // 위 줄·버튼
+  '남은 차 {n}': '{n} left',
+  '되돌리기 {n}': 'Undo {n}',
+  '자리 더하기 {n}': 'Add spot {n}',
+  '힌트 {n}': 'Hint {n}',
+  '다시': 'Restart',
+  '한 번 더': 'Tap again',
+  '⏱ {s}초': '⏱ {s}s',
+
+  // 이어서 할까요?
+  '{mode}지난번 {n}단계까지 했어요': ({ mode, n }) => `Last time you reached ${mode ? 'expert ' : ''}level ${n}`,
+  '지금까지 최고 {n}단계 통과': 'Best so far: level {n} cleared',
+  '{n}단계부터 이어서': 'Continue from level {n}',
+
+  // 화면 읽기 프로그램에 읽어 주는 말
+  '시작! {s}초 안에 차 {n}대를 주차하세요': 'Go! Park {n} cars in {s} seconds',
+  '갈 곳이 없어요. 되돌리거나 자리를 더하세요': 'Nowhere to go. Undo or add a spot',
+  '주차했어요': 'Parked',
+  '임시 주차에 세웠어요': 'Sent to a waiting spot',
+  '빈 줄이에요': 'That lane is empty',
+  '갈 곳이 없어요': 'Nowhere for that car to go',
+  '되돌리기를 다 썼어요': 'No undos left',
+  '한 수 되돌렸어요. 되돌리기 {n}번 남음': ({ n }) => `Move undone. ${s(n, 'undo', 'undos')} left`,
+  '임시 주차를 한 자리 늘렸어요': 'Added a waiting spot',
+  '이 단계는 힌트가 없어요': 'No hints on this level',
+  '{text}. 되돌리거나 자리를 더해 보세요 (힌트는 줄지 않았어요)': '{text}. Try undoing or adding a spot (your hint wasn’t used)',
+  '{text}. 처음부터 다시 해 보세요 (힌트는 줄지 않았어요)': '{text}. Try again from the start (your hint wasn’t used)',
+  '{n}번 줄 맨 앞 차를 보내 보세요': 'Try sending the front car of lane {n}',
+  '{n}단계 통과! 화면을 누르면 다음 단계': 'Level {n} cleared. Tap for the next level',
+  '시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터': 'Time’s up. Tap to restart this level',
+  '막혔어요. 화면을 누르면 이 단계를 처음부터': 'Stuck. Tap to restart this level',
+  '화면을 누르면 시작': 'Tap the board to start',
+  '{n}단계 처음부터': 'Level {n} from the start',
+  '지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요': 'You got to level {n} last time. Continue, or start over from level 1?',
+  '1단계부터 다시 합니다': 'Starting over from level 1',
+  '{n}번 줄, 차 {m}대': ({ n, m }) => `Lane ${n}, ${s(m, 'car', 'cars')}`,
+  '{n}번 줄, 비었어요': 'Lane {n}, empty',
+}

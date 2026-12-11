@@ -1,0 +1,58 @@
+/* 봄날 주차장 전용. 이 게임 말고는 아무 데서도 안 읽는다 (이름은 pk- 로 시작) */
+
+.parking {
+  --aspect: calc(360 / 560); /* 게임 화면 모양 - 폰에서 남는 높이에 맞출 때 쓴다 (game.css .fit) */
+  max-width: 400px; margin: 0 auto 18px;
+}
+
+.pk-bar { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.pk-bar .spacer { flex: 1; }
+.pk-bar button { padding: 7px 12px; font-size: 0.85rem; align-self: center; }
+.pk-level { font-size: 1.4rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pk-left { font-size: 0.95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.parking .tools button:disabled { opacity: 0.45; cursor: default; }
+.parking .tools button[aria-pressed="true"] { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand-2); font-weight: 600; }
+
+/* 친구 도전 막대 */
+.pk-vs {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 8px 8px 8px 14px;
+  border-radius: 12px; background: var(--brand-2); color: var(--on-brand-2); font-weight: 700; font-size: 0.92rem;
+}
+.pk-vs[hidden] { display: none; }
+.pk-vs-text { flex: 1; min-width: 0; }
+.pk-vs button { padding: 6px 10px; font-size: 0.82rem; white-space: nowrap; }
+
+/* 판 상자. 폭죽 캔버스(.confetti)가 위에 겹친다 */
+.pk-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
+.pk-canvas {
+  display: block; width: 100%; height: 100%;
+  background: var(--paper-up); border: 1px solid var(--line); border-radius: 14px;
+  touch-action: manipulation; /* 두 번 눌러 확대하지 않게 */
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pk-canvas:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+
+/* 이어서 할까요? - 판 위를 덮는 창 */
+.pk-ask {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 20px; text-align: center; border-radius: 14px;
+  background: color-mix(in srgb, var(--paper-up) 94%, transparent);
+}
+.pk-ask-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--ink); }
+.pk-ask-best { margin: 0 0 10px; font-size: 0.9rem; color: var(--ink-soft); }
+.pk-ask-best:empty { display: none; }
+.pk-ask-btns { display: flex; flex-direction: column; gap: 8px; width: min(240px, 100%); }
+.pk-ask-btns button { padding: 11px 14px; font-size: 1rem; }
+
+@media (max-width: 600px) {
+  .pk-bar { gap: 8px; margin-bottom: 6px; }
+  .pk-bar button { padding: 7px 9px; }
+  .pk-level { font-size: 1.2rem; }
+}
+@media (max-width: 360px) {
+  .pk-bar { gap: 5px; }
+  .pk-bar button { padding: 6px 6px; font-size: 0.78rem; }
+  .pk-level { font-size: 1.05rem; }
+}

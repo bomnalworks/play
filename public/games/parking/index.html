@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>봄날 주차장 - 봄날 운세 오락실</title>
+<meta name="description" content="줄 맨 앞 차를 눌러 같은 색 주차 칸에 넣는 퍼즐. 맞는 칸이 없으면 임시 주차로 갑니다. 임시 주차가 꽉 차기 전에 차를 모두 주차하세요." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/games/parking/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/parking/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/parking/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/parking/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="봄날 운세 오락실" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="봄날 주차장 - 봄날 운세 오락실" />
+<meta property="og:description" content="줄 맨 앞 차를 눌러 같은 색 칸에 주차. 임시 주차가 꽉 차면 막혀요." />
+<meta property="og:url" content="https://play.bomnalworks.com/games/parking/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="parking.css" />
+<!-- 방문 통계(Google 애널리틱스). 단계나 조작은 보내지 않고, 시작·통과했다는 사실만 남긴다. -->
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="ui.js" />
+<link rel="modulepreload" href="logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>한국어</span></summary>
+      <ul>
+        <li><a href="/games/parking/" hreflang="ko" lang="ko" aria-current="true">한국어</a></li>
+        <li><a href="/en/games/parking/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="봄날웍스 메뉴">
+      <a href="https://bomnalworks.com/work">손</a>
+      <a href="https://bomnalworks.com/books">책</a>
+      <a href="https://bomnalworks.com/app">앱</a>
+      <a href="https://seo.bomnalworks.com/">도구</a>
+      <a href="/" class="on" aria-current="page">놀이</a>
+      <a href="https://bomnalworks.com/blog/">기록</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="밝게" data-light="어둡게" aria-label="화면 밝기 전환">어둡게</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="놀이 메뉴">
+    <a href="/" class="on" aria-current="page">추억의 게임</a>
+    <a href="/tojeong/">2027 토정비결</a>
+  </nav>
+  <h1>봄날 주차장</h1>
+  <p class="lead intro">줄 <strong>맨 앞 차를 누르면</strong> 같은 색 주차 칸으로 들어갑니다. 맞는 칸이 없으면 임시 주차로 가요. 임시 주차가 꽉 차기 전에 모두 주차하면 통과.</p>
+
+  <div class="parking play">
+    <div class="pk-bar">
+      <span class="pk-level" id="level">1단계</span>
+      <span class="pk-left" id="left">남은 차 12</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">다시</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">소리 켜짐</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <!-- 친구 도전 링크(?vs=)로 왔을 때: 친구 기록과 '내 단계로' -->
+    <div class="pk-vs" id="vs" hidden>
+      <span class="pk-vs-text" id="vs-text">친구 기록</span>
+      <button type="button" class="plain" id="vs-leave">내 단계로</button>
+    </div>
+    <div class="fit">
+      <div class="pk-wrap fit-board">
+        <canvas id="board" class="pk-canvas" width="360" height="560" tabindex="0"
+          aria-label="봄날 주차장 게임 화면. 아래 줄의 맨 앞 차를 누르면 같은 색 칸이나 임시 주차로 갑니다. 자판으로는 숫자 1~5 로 그 줄 보내기, 좌우 방향키로 줄 고르기, 엔터로 보내기, Z 되돌리기, H 힌트."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <!-- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻는다 (2단계 이상까지 갔던 사람만) -->
+        <div class="pk-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="pk-ask-title" id="ask-title">지난번 2단계까지 했어요</p>
+          <p class="pk-ask-best" id="ask-best"></p>
+          <div class="pk-ask-btns">
+            <button type="button" class="primary" id="ask-continue">이어서</button>
+            <button type="button" class="plain" id="ask-restart">1단계부터 다시</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="undo">되돌리기 3</button>
+      <button type="button" class="plain" id="add">자리 더하기 1</button>
+      <button type="button" class="plain" id="hint">힌트 1</button>
+      <button type="button" class="plain" id="marks" aria-pressed="false">무늬</button>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- 광고 자리. 페이지를 열면 바로 쿠팡 광고가 들어온다 (/js/ad.js) -->
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">놀이 방법</h2>
+    <dl>
+      <dt>보내기</dt><dd>아래 줄마다 <strong>맨 앞 차만</strong> 누를 수 있습니다. 누르면 위에 열린 <strong>같은 색 주차 칸</strong>으로 들어가고, 맞는 칸이 없으면 가운데 <strong>임시 주차</strong>로 갑니다. 줄 어디를 눌러도 그 줄 맨 앞 차가 갑니다.</dd>
+      <dt>주차 칸</dt><dd>칸 하나에 네 대가 들어갑니다. 다 차면 칸이 빠져나가고 <strong>다음 색 칸</strong>이 들어옵니다. 앞으로 올 칸 색은 '다음' 줄에 순서대로 모두 보입니다. 새 칸이 들어오면 임시 주차에 있던 그 색 차가 저절로 옮겨 갑니다. <strong>마지막 칸까지 들어오면</strong> 남은 차는 어떻게 눌러도 제 칸에 들어가니 저절로 주차됩니다.</dd>
+      <dt>막힘</dt><dd>임시 주차가 꽉 차서 <strong>맨 앞 차들이 아무 데도 못 가면</strong> 막힌 것입니다. 되돌리기나 자리 더하기가 남았으면 그것으로 풀고, 다 썼으면 그 단계를 처음부터 합니다.</dd>
+      <dt>통과</dt><dd>차를 <strong>모두 주차하면</strong> 다음 단계로. 색 3가지·2줄에서 시작해 14단계쯤 10가지·5줄이 되고, 15단계부터는 같은 색 칸이 한 번 더 오는 색이 늘어납니다. 1~2단계는 연습판(임시 주차 5자리)이고, 3단계부터 임시 주차가 4자리로 줄며 <strong>눈앞의 차만 보고 두면 막히기도 하는 판</strong>이 나옵니다. 같은 단계는 누구에게나 같은 판이고, 모두 풀리는 판입니다.</dd>
+      <dt>다 보이는 판</dt><dd>줄의 앞 세 대는 크게, 그 뒤 차는 작은 막대로 <strong>줄 끝까지 다 보입니다.</strong> 칸이 올 순서도 다 보이니, 찍지 말고 따져서 풀 수 있습니다.</dd>
+      <dt>도움</dt><dd>단계마다 <strong>되돌리기 3번 · 임시 주차 한 자리 더 · 힌트 1번</strong>. 30단계부터 되돌리기 1번, 40단계부터 임시 주차 3자리에 자리 더하기 없음, 50단계부터 힌트 없음. 단계가 오를수록 더 엉킨 판이 나옵니다. 힌트는 지금 판에서 끝까지 풀리는 길의 다음 한 수를 알려 줍니다. 이미 막힌 판이면 알려 주고 힌트는 줄지 않습니다.</dd>
+      <dt>전문가 모드</dt><dd>같은 판을 <strong>시간 안에</strong> 풉니다. 차 한 대에 3초로 시작해 단계마다 2%씩 줄고(1.2초에서 멈춤). 칸 하나를 채워 내보낼 때마다 차 한 대 몫의 시간을 더 받습니다. '눌러서 시작'부터 재고, 다른 탭을 보는 동안은 멈춥니다. 시간이 다 되면 그 단계를 처음부터. 보통·전문가 단계는 따로 이어 가며, 전문가는 하던 판을 저장하지 않습니다.</dd>
+      <dt>친구 도전</dt><dd>통과한 뒤 '기록 공유'로 보내는 링크에는 <strong>단계 · 걸린 시간 · 도움 쓴 횟수</strong>가 담깁니다. 받은 사람은 링크를 열면 <strong>같은 판</strong>으로 그 기록과 겨룹니다. 도움을 덜 쓴 쪽이 이기고, 같으면 빨리 깬 쪽이 이깁니다. 시간은 첫 차를 누른 때부터 잽니다. 도전 판은 내 단계에 저장되지 않습니다.</dd>
+      <dt>무늬</dt><dd>색이 헷갈리면 '무늬'를 켜세요. 색마다 다른 모양이 차 지붕에 찍힙니다.</dd>
+      <dt>요령</dt><dd>누르기 전에 줄 뒤쪽까지 보세요. 맞는 색이 얕게 묻힌 줄을 무작정 파다 보면 임시 주차가 금방 찹니다. 어느 줄을 먼저 비우느냐에 따라 뒤에 나올 차가 달라지고, 임시 주차에 세운 차가 언제 빠질지(그 색 칸이 언제 오는지)도 따져야 합니다. 막히면 되돌리기로 몇 수 물러나 다른 줄부터 풀어 보세요.</dd>
+      <dt>자판</dt><dd>숫자 1~5 그 줄 보내기 · 좌우 방향키 줄 고르기 · 엔터(스페이스) 보내기 · Z 되돌리기 · H 힌트 · M 소리</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">알려 드립니다</h2>
+    <ul>
+      <li>판은 단계 번호로 <strong>이 브라우저에서 만듭니다.</strong> 판을 받아 오지 않습니다.</li>
+      <li>지금 단계·하던 판·최고 기록·모드·무늬 설정은 <strong>이 브라우저에만</strong> 남습니다(보통·전문가 따로). 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>
+      <li>단계를 통과하고 '기록 공유'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>
+      <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·통과했다는 사실만 집계하며 <strong>단계나 조작은 보내지 않습니다.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p>봄날 운세 오락실 · <a href="https://bomnalworks.com" rel="noopener">봄날웍스</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a></p>
+    <p class="small">봄날의곰 (Bomnal Works) · 사업자등록번호 264-01-02496 · contact@bomnalworks.com</p>
+  </div>
+</footer>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>
