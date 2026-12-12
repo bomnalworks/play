@@ -18,11 +18,15 @@ export default [
   ['\n    <a href="/tojeong/">2027 토정비결</a>', ''], // 토정비결은 한국어로만
 
   // 발
+  ['<span class="wordmark">BOMNALWORKS<small>봄날 운세 오락실 · 봄날웍스가 만듭니다</small></span>', '<span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>'],
+  ['>Facebook 봄날웍스</a>', '>Facebook Bomnal Works</a>'],
+  ['설치도 가입도 없이, 눌러서 바로 한 판.<br />', 'No install, no sign-up. Tap and play.<br />'],
+  ['문의 · <a href="mailto:contact@bomnalworks.com">', 'Contact · <a href="mailto:contact@bomnalworks.com">'],
   [
-    '<p>봄날 운세 오락실 · <a href="https://bomnalworks.com" rel="noopener">봄날웍스</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a></p>',
-    '<p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>',
+    '<a href="https://bomnalworks.com/" rel="noopener">봄날웍스 홈</a> · <a href="https://seo.bomnalworks.com/">무료 SEO 진단</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a>',
+    '<a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>',
   ],
-  ['<p class="small">봄날의곰 (Bomnal Works) · 사업자등록번호 264-01-02496 · contact@bomnalworks.com</p>', '<p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>'],
+  ['<span>봄날의곰 (Bomnal Works)</span><span>사업자등록번호 264-01-02496</span>', '<span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span>'],
 
   // 게임 페이지 공통
   ['<meta property="og:site_name" content="봄날 운세 오락실" />', '<meta property="og:site_name" content="Bomnal Arcade" />'],

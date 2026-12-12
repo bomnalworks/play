@@ -79,6 +79,7 @@
 <meta property="og:url" content="https://play.bomnalworks.com/en/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
 <link rel="stylesheet" href="/assets/style.css" />
 <script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/assets/game.css" />
@@ -96,7 +97,7 @@
   }
 </script>
 </head>
-<body>
+<body class="bw3-page">
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
@@ -121,12 +122,34 @@
   </div>
 </header>
 
+<section class="bw3-hero">
+  <div class="bw3-orbits" aria-hidden="true">
+    <svg viewBox="0 0 900 900" fill="none">
+      <circle cx="450" cy="450" r="140" stroke="rgba(246,236,212,.30)" stroke-width="1.5" />
+      <circle cx="450" cy="450" r="230" stroke="rgba(246,236,212,.24)" stroke-width="1.5" />
+      <g class="bw3-spin">
+        <circle cx="450" cy="450" r="320" stroke="rgba(246,236,212,.18)" stroke-width="1.5" />
+        <circle cx="130" cy="450" r="10" fill="#E79A28" />
+        <circle cx="770" cy="450" r="6" fill="#F6ECD4" />
+      </g>
+      <circle cx="450" cy="450" r="410" stroke="rgba(246,236,212,.16)" stroke-width="1.5" stroke-dasharray="2 9" />
+    </svg>
+  </div>
+  <div class="wrap bw3-hero-in">
+    <p class="bw3-issue">BOMNAL ARCADE · PLAY</p>
+    <h1>Classic games</h1>
+    <p class="bw3-tagline">Retro arcade-style games, right in your browser</p>
+    <p class="lead">No install, no sign-up. Tap and play. Scores stay in this browser, and you can put your initials in the Hall of Fame if you like.</p>
+  </div>
+  <img class="bw3-plane" src="/assets/bomnal-symbol.svg" alt="" aria-hidden="true" width="190" height="190" />
+</section>
+
 <main id="main" class="wrap">
   <nav class="play-tabs" aria-label="Play Menu">
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
-  <h1>Classic games</h1>
-  <p class="lead">No install, no sign-up. Tap and play. Scores stay in this browser, and you can put your initials in the Hall of Fame if you like.</p>
+
+  <div class="bw3-head"><span class="no">No. 01</span><h2>Pick a game</h2><p>The newest game is at the top.</p></div>
 
   <ul class="games">
     <li>
@@ -242,10 +265,27 @@
   <p class="small">We use Google Analytics cookies to count visits. We only see how you arrived and which pages you viewed.</p>
 </main>
 
-<footer class="bottom">
-  <div class="wrap">
-    <p>Bomnal Arcade · <a href="https://bomnalworks.com" rel="noopener">Bomnal Works</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a></p>
-    <p class="small">Bomnal Works (봄날의곰) · Korean business registration no. 264-01-02496 · contact@bomnalworks.com</p>
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook Bomnal Works</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        No install, no sign-up. Tap and play.<br />
+        Contact · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
   </div>
 </footer>
 </body>

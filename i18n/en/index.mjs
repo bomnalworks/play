@@ -10,6 +10,8 @@ export default [
   ['<meta property="og:title" content="봄날 운세 오락실 - 추억의 게임과 2027 토정비결" />', '<meta property="og:title" content="Bomnal Arcade - Free retro browser games" />'],
   ['<meta property="og:description" content="설치 없이 브라우저에서 바로 하는 옛 오락실풍 게임." />', '<meta property="og:description" content="Retro arcade-style games, right in your browser. No install." />'],
   ['<h1>추억의 게임</h1>', '<h1>Classic games</h1>'],
+  ['<p class="bw3-tagline">옛 오락실풍 게임과 2027 토정비결</p>', '<p class="bw3-tagline">Retro arcade-style games, right in your browser</p>'],
+  ['<h2>게임 한 판</h2><p>새로 나온 게임이 맨 위에 있습니다.</p>', '<h2>Pick a game</h2><p>The newest game is at the top.</p>'],
   [
     '<p class="lead">설치도, 가입도 없습니다. 눌러서 바로 한 판. 점수는 이 브라우저에 남고, 원하면 명예의 전당에 이니셜로 올릴 수 있습니다.</p>',
     '<p class="lead">No install, no sign-up. Tap and play. Scores stay in this browser, and you can put your initials in the Hall of Fame if you like.</p>',
@@ -68,7 +70,7 @@ export default [
   [
     `
 
-  <h2 class="games-sub">운세</h2>
+  <div class="bw3-head"><span class="no">No. 02</span><h2>운세</h2></div>
   <ul class="games">
     <li>
       <a href="/tojeong/">

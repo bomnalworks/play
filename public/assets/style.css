@@ -178,3 +178,99 @@ button.plain { background: var(--paper); color: var(--ink-soft); border-color: v
 .lang-bar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 16px; background: var(--brand-2); color: var(--on-brand-2); font-size: 0.92rem; }
 .lang-bar a { color: inherit; font-weight: 700; }
 .lang-bar button { padding: 0 6px; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; }
+
+/* ── 홈페이지 3안 (2026-12-12) ─────────────────────────────────────────────
+   bomnalworks.com 첫 화면(.vitepress/theme/components/BomnalHome.vue·BomnalFooter.vue)과 같은 모양.
+   글꼴은 bomnalworks.com/fonts/home-fonts.css (Noto Serif KR 700·900, IBM Plex Mono) 를 같이 쓴다. */
+:root {
+  --bw-serif: 'Noto Serif KR', 'Nanum Myeongjo', serif;
+  --bw-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --bw-cream: #FAF3E2;
+  --bw-cream-deep: #F3E7CB;
+  --bw-paper: #FFFDF4;
+  --bw-ink: #2C2015;
+  --bw-soft: #6E5C49;
+  --bw-line: #E2D3B4;
+  --bw-coral: #DE5B33;
+  --bw-coral-deep: #C2491F;
+  --bw-coral-soft: #F0805C;
+  --bw-amber: #E79A28;
+  --bw-amber-soft: #F6C667;
+  --bw-terra: #C9714F;
+  --bw-forest: #17452C;
+  --bw-on-dark: #F6ECD4;
+  --bw-muted-on-dark: #A9BBA4;
+}
+:root.dark {
+  --bw-cream: #1e1a16;
+  --bw-cream-deep: #28221d;
+  --bw-paper: #28221d;
+  --bw-ink: #ede6da;
+  --bw-soft: #b5a99a;
+  --bw-line: #3a322b;
+  --bw-coral-deep: #F0805C;
+}
+h1, h2 { font-family: var(--bw-serif); }
+
+/* 첫 화면 히어로 */
+body.bw3-page { background: var(--bw-cream); }
+body.bw3-page .top { background: var(--paper); }
+.bw3-hero { position: relative; overflow: hidden; background: var(--bw-forest); color: var(--bw-on-dark); padding: clamp(48px, 8vw, 96px) 0 clamp(52px, 7vw, 84px); }
+.bw3-orbits { position: absolute; top: -340px; right: -300px; width: 900px; height: 900px; pointer-events: none; }
+.bw3-orbits svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bw3-spin { transform-origin: 450px 450px; animation: bw3-spin 140s linear infinite; }
+@keyframes bw3-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw3-spin { animation: none; } }
+@media (max-width: 760px) { .bw3-orbits { top: -420px; right: -430px; width: 760px; height: 760px; } }
+.bw3-hero-in { position: relative; z-index: 1; }
+.bw3-issue { font-family: var(--bw-mono); font-size: 13px; letter-spacing: .08em; color: var(--bw-amber-soft); display: flex; align-items: center; gap: 10px; margin: 0 0 22px; }
+.bw3-issue::before { content: ""; width: 34px; height: 1px; background: var(--bw-amber); }
+.bw3-hero h1 { font-weight: 900; color: var(--bw-on-dark); font-size: clamp(40px, 7.4vw, 84px); line-height: 1.14; letter-spacing: -.01em; margin: 0; max-width: 11em; }
+.bw3-hero h1 .accent { color: var(--bw-coral-soft); }
+.bw3-hero .lead { margin: 22px 0 0; color: var(--bw-muted-on-dark); font-size: clamp(16px, 2vw, 18px); max-width: 32em; }
+.bw3-hero .bw3-tagline { margin: 24px 0 0; font-size: clamp(17px, 2.2vw, 20px); font-weight: 600; color: var(--bw-on-dark); display: flex; align-items: center; gap: 12px; }
+.bw3-hero .bw3-tagline::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--bw-amber); flex: none; }
+.bw3-plane { position: absolute; z-index: 1; width: clamp(110px, 15vw, 190px); height: auto; right: clamp(2%, 9vw, 11%); top: clamp(120px, 20vw, 190px); transform: rotate(4deg);
+  filter: drop-shadow(0 0 28px rgba(246, 236, 212, .30)) drop-shadow(0 18px 24px rgba(0, 0, 0, .35)); }
+@media (max-width: 760px) { .bw3-plane { display: none; } }
+
+/* 구역 머리: No. 01 제목 */
+.bw3-head { display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; margin: 40px 0 22px; }
+.bw3-head .no { font-family: var(--bw-serif); font-style: italic; font-weight: 600; font-size: 19px; color: var(--bw-coral); }
+.bw3-head h2 { font-weight: 700; font-size: clamp(26px, 4vw, 38px); line-height: 1.25; margin: 0; color: var(--bw-ink); }
+.bw3-head p { margin: 0 0 0 auto; color: var(--bw-soft); font-size: 15px; max-width: 26em; }
+
+/* 첫 화면 게임 카드 */
+.bw3-page .games { gap: 16px; }
+.bw3-page .games li { background: var(--bw-paper); border-color: var(--bw-line); border-radius: 22px; }
+.bw3-page .games li > a, .bw3-page .games li > div { padding: 16px; gap: 16px; }
+.bw3-page .games a:hover { background: var(--bw-cream-deep); }
+.bw3-page .games img, .bw3-page .games .shot-empty { border-radius: 16px; border-color: var(--bw-line); }
+.bw3-page .games strong { font-family: var(--bw-serif); font-weight: 700; font-size: 1.15rem; color: var(--bw-ink); margin-bottom: 4px; }
+.bw3-page .games a:hover strong { color: var(--bw-coral-deep); }
+.bw3-page .games .new { font-family: var(--font); color: #FFF8EC; background: var(--bw-coral); }
+.bw3-page .games span { color: var(--bw-soft); }
+.bw3-page .games .shot-text { font-family: var(--bw-serif); color: var(--bw-coral-deep); background: var(--bw-cream-deep); }
+.bw3-page .play-tabs { border-bottom-color: var(--bw-line); }
+.bw3-page .to-tojeong { margin: 0 0 8px; }
+.bw3-page .to-tojeong a { color: var(--bw-coral-deep); }
+
+/* 사이트 공통 푸터 (bomnalworks.com 과 같은 모양) */
+.bm-footer { --f-bg: #F3E7CB; --f-paper: #FFFDF4; --f-ink: #2C2015; --f-soft: #6E5C49; --f-line: #E2D3B4; --f-coral: #DE5B33;
+  background: var(--f-bg); color: var(--f-ink); border-top: 1px solid var(--f-line); word-break: keep-all; margin-top: 48px;
+  padding: 52px 0 calc(36px + env(safe-area-inset-bottom, 0px)); font-size: 15px; line-height: 1.6; }
+:root.dark .bm-footer { --f-bg: #191613; --f-paper: #28221d; --f-ink: #ede6da; --f-soft: #b5a99a; --f-line: #3a322b; }
+.bm-footer-wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.bm-footer-in { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.bm-footer-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+.bm-footer-brand img { width: 52px; height: 52px; background: var(--f-paper); border: 1px solid var(--f-line); border-radius: 14px; padding: 7px; display: block; }
+.bm-footer-brand .wordmark { font-weight: 800; letter-spacing: .14em; font-size: 16px; line-height: 1.3; }
+.bm-footer-brand .wordmark small { display: block; font-weight: 500; letter-spacing: 0; font-size: 13px; color: var(--f-soft); }
+.bm-sns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.bm-sns a { text-decoration: none; color: var(--f-ink); border: 1px solid color-mix(in srgb, var(--f-ink) 32%, transparent); border-radius: 999px;
+  padding: 8px 16px; font-size: 14px; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
+.bm-sns a:hover { background: var(--f-coral); border-color: var(--f-coral); color: #FFF8EC; }
+.bm-footer-meta { margin-left: auto; font-size: 14.5px; line-height: 1.9; color: var(--f-soft); }
+.bm-footer-meta a { color: var(--f-ink); text-decoration: underline; text-underline-offset: 3px; }
+.bm-footer-bottom { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--f-line); display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 13.5px; color: var(--f-soft); }
+@media (max-width: 640px) { .bm-footer-meta { margin-left: 0; } }
