@@ -218,9 +218,11 @@ body.bw3-page .top { background: var(--paper); }
 .bw3-hero { position: relative; overflow: hidden; background: var(--bw-forest); color: var(--bw-on-dark); padding: clamp(48px, 8vw, 96px) 0 clamp(52px, 7vw, 84px); }
 .bw3-orbits { position: absolute; top: -340px; right: -300px; width: 900px; height: 900px; pointer-events: none; }
 .bw3-orbits svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.bw3-spin { transform-origin: 450px 450px; animation: bw3-spin 140s linear infinite; }
+.bw3-orb { transform-origin: 450px 450px; animation-name: bw3-spin; animation-timing-function: linear; animation-iteration-count: infinite; }
+.bw3-orb-rev { animation-name: bw3-spin-rev; }
 @keyframes bw3-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bw3-spin { animation: none; } }
+@keyframes bw3-spin-rev { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw3-orb { animation: none; } }
 @media (max-width: 760px) { .bw3-orbits { top: -420px; right: -430px; width: 760px; height: 760px; } }
 .bw3-hero-in { position: relative; z-index: 1; }
 .bw3-issue { font-family: var(--bw-mono); font-size: 13px; letter-spacing: .08em; color: var(--bw-amber-soft); display: flex; align-items: center; gap: 10px; margin: 0 0 22px; }
