@@ -59,6 +59,7 @@ export const en = {
   '되돌리기를 다 썼어요': 'No undos left',
   '한 수 되돌렸어요. 되돌리기 {n}번 남음': ({ n }) => `Move undone. ${s(n, 'undo', 'undos')} left`,
   '받침 칸을 하나 더 놓았어요': 'Added a tray spot',
+  '이제 남은 나사는 알아서 빠져요': 'Nothing left to decide, so the rest come out on their own',
   '{n}단계 통과! {moves}번 만에 다 뺐어요. 화면을 누르면 다음 단계': ({ n, moves }) => `Level ${n} cleared in ${s(moves, 'move', 'moves')}. Tap for the next level`,
   '시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터': 'Time’s up. Tap to restart this level',
   '화면을 누르면 시작': 'Tap the board to start',

@@ -67,8 +67,8 @@ export default [
     '<dt>Tray</dt><dd>If no box matches, the screw waits on <strong>the tray (5 spots)</strong>. When a box of its color arrives, it moves over by itself. <strong>When the tray is full</strong>, only screws that match an open box can come out, and if there are none, you’re stuck.</dd>',
   ],
   [
-    '<dt>통과</dt><dd>나사를 <strong>모두 빼고 받침도 비면</strong> 다음 단계로. 나사 12개에서 시작해 18단계부터 42개, 색은 3가지에서 8가지까지 늘어납니다. 같은 단계는 누구에게나 같은 판이고, 끝까지 풀리는 판만 냅니다.</dd>',
-    '<dt>Clearing a level</dt><dd>When <strong>every screw is out and the tray is empty</strong>, you move on. It starts with 12 screws and reaches 42 from level 18, with colors growing from 3 to 8. A level is the same board for everyone, and every board is built to be solvable.</dd>',
+    '<dt>통과</dt><dd>나사를 <strong>모두 빼고 받침도 비면</strong> 다음 단계로. 나사 12개에서 시작해 18단계부터 42개, 색은 3가지에서 8가지까지 늘어납니다. 같은 단계는 누구에게나 같은 판이고, 끝까지 풀리는 판만 냅니다. 남은 나사를 <strong>어떤 순서로 빼도 풀리는 때가 오면</strong> 나머지는 알아서 빠집니다.</dd>',
+    '<dt>Clearing a level</dt><dd>When <strong>every screw is out and the tray is empty</strong>, you move on. It starts with 12 screws and reaches 42 from level 18, with colors growing from 3 to 8. A level is the same board for everyone, and every board is built to be solvable. Once <strong>any order would finish the board</strong>, the remaining screws come out on their own.</dd>',
   ],
   [
     '<dt>도움</dt><dd>단계마다 <strong>되돌리기 3번 · 받침 한 칸 더하기 1번</strong>. 30단계부터 되돌리기 2번, 50단계부터 받침 더하기 없음, 60단계부터 되돌리기 1번.</dd>',

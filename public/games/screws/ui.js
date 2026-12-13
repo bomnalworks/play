@@ -12,7 +12,7 @@ import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   PER_BOX, BOXES, R, FW, FH, MAX_LEVEL, levelSpec, createGame, restart, unscrew, undo, addSlot, covered,
-  placed, swingRoom, warm, snapshot, freshSnapshot, restore, prepare, timeLimit, BOX_BONUS, expire,
+  placed, swingRoom, warm, decided, autoPick, snapshot, freshSnapshot, restore, prepare, timeLimit, BOX_BONUS, expire,
 } from './logic.js'
 
 // 보통·전문가(시간 제한) 모드는 단계를 따로 이어 간다. 판은 같다
@@ -29,6 +29,7 @@ const FLY_MS = 230 // 빠진 나사가 공구함·받침으로 날아가는 시�
 const SWAP_MS = 320 // 다 찬 공구함이 나가고 새 공구함이 들어오는 시간
 const FALL_MS = 650 // 나사가 다 빠진 판이 떨어지는 시간
 const SHAKE_MS = 320
+const AUTO_MS = 380 // 끝이 정해지면 남은 나사를 이 간격으로 알아서 뺀다
 const GRAV = 2400 // 판이 떨어지는 빠르기 (px/s²)
 const SWING_MS = 1700 // 걸리지 않고 매달린 판이 흔들리다 멈추는 시간
 const BOUNCE_MS = 420 // 걸린 판이 튕겼다 멈추는 시간
@@ -143,6 +144,7 @@ let flights = [] // 날아가는 나사 { color, x0, y0, x1, y1, t0, dur, spin, 
 let swaps = new Map() // 공구함 칸 → { old: { color }, t0 } 다 찬 공구함이 나가고 새 공구함이 들어온다
 let holds = new Map() // 받침 칸 → { color, until } 공구함으로 옮겨 가기 전까지 받침에 그대로 보인다
 let falling = [] // 떨어지는 판 { plate, t0, spin }
+let autoAt = 0 // 남은 나사를 알아서 빼는 중이면 다음에 뺄 때 (0 이면 아님)
 let motions = new Map() // 도는·내려앉는 판: 판 번호 → { kind, from, to, t0, ... } (화면에 그릴 자리만 바꾼다)
 let shakes = [] // { kind: 'screw'|'tray', i, t0 }
 let fx = [] // 지나가는 글자
@@ -238,7 +240,11 @@ function tapScrew(i) {
   Sound.play('twist')
   play(res.events, screwXY(i), now)
   if (game.won) win(now + (calm() ? 0 : FLY_MS + SPIN_MS + 200))
-  else if (game.stuck) say(t('받침이 꽉 차서 더 뺄 나사가 없어요. 되돌리거나 받침을 더하세요'))
+  else if (!autoAt && decided(game)) {
+    // 더 고를 것이 없으면 마지막은 알아서 뺀다
+    autoAt = now + AUTO_MS
+    say(t('이제 남은 나사는 알아서 빠져요'))
+  } else if (game.stuck) say(t('받침이 꽉 차서 더 뺄 나사가 없어요. 되돌리거나 받침을 더하세요'))
   else say(t('나사 {left}개 남음', { left: game.screws.filter((s) => !s.out).length }))
   showBar()
   save()
@@ -368,6 +374,7 @@ function doUndo() {
   }
   falling = []
   motions = new Map()
+  autoAt = 0
   Sound.play('undo')
   say(t('한 수 되돌렸어요. 되돌리기 {n}번 남음', { n: game.undos }))
   showBar()
@@ -459,6 +466,7 @@ function start(next) {
   finishAnim()
   falling = []
   motions = new Map()
+  autoAt = 0
   shakes = []
   fx = []
   cursor = -1
@@ -1088,6 +1096,13 @@ function frame(now) {
     dirty = true
   }
   showClock(now)
+  if (autoAt && now >= autoAt) {
+    if (!playing() || game.stuck) autoAt = 0
+    else {
+      autoAt = now + AUTO_MS
+      tapScrew(autoPick(game))
+    }
+  }
   if (flights.length) flights = flights.filter((f) => now < f.t0 + f.dur)
   for (const [b, s] of swaps) if (now >= s.t0 + SWAP_MS) swaps.delete(b)
   for (const [s, h] of holds) if (now >= h.until) holds.delete(s)

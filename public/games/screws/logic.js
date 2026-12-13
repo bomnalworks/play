@@ -853,6 +853,42 @@ export function hasMove(g) {
   return free.some((i) => destination(g, i))
 }
 
+/**
+ * 끝이 정해졌나: 지금부터 어떤 순서로 빼도 다 풀린다 (더 고를 것이 없다).
+ * 화면은 이때부터 남은 나사를 알아서 뺀다. 고를 것이 남았으면 false 라 난이도는 그대로다
+ */
+export function decided(g, tries = 40) {
+  if (g.won || g.over || g.stuck) return false
+  let left = 0
+  for (const sc of g.screws) if (!sc.out) left += 1
+  if (!left) return false
+  const before = state(g)
+  const history = g.history
+  g.history = []
+  const rnd = mulberry32(left * 7919 + g.moves)
+  let ok = true
+  for (let t = 0; t < tries && ok; t++) {
+    while (!g.won && !g.stuck) {
+      const free = freeScrews(g).filter((i) => destination(g, i))
+      if (!free.length) break
+      unscrew(g, free[Math.floor(rnd() * free.length)])
+    }
+    ok = g.won
+    apply(g, before)
+    g.history = []
+    g.won = false
+    g.stuck = false
+  }
+  g.history = history
+  return ok
+}
+
+/** 끝이 정해진 판에서 다음에 뺄 나사 (공구함에 바로 들어가는 것부터) */
+export function autoPick(g) {
+  const free = freeScrews(g).filter((i) => destination(g, i))
+  return free.find((i) => 'box' in destination(g, i)) ?? free[0] ?? -1
+}
+
 /** 한 수 되돌린다. 되돌렸으면 true */
 export function undo(g) {
   if (g.won || g.over || g.undos <= 0 || !g.history.length) return false

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {
   PER_BOX, TRAY, MAX_COLORS, levelSpec, generate, createGame, restart, unscrew, undo, addSlot, covered, freeScrews,
   hasMove, snapshot, freshSnapshot, restore, timeLimit, expire, edgeDist, R, luckOf, thinkPlay,
-  placed, swingRoom,
+  placed, swingRoom, decided, autoPick,
 } from '../public/games/screws/logic.js'
 
 const LEVELS = Array.from({ length: 60 }, (_, i) => i + 1).concat([75, 99, 250, 1000, 9999])
@@ -193,4 +193,27 @@ test('중력: 저장했다 되살리면 판 자리도 같다', () => {
   assert.ok(back)
   assert.deepEqual(back.plates.map((p) => [p.gone, p.turn, p.dy, p.pvx, p.pvy]), g.plates.map((p) => [p.gone, p.turn, p.dy, p.pvx, p.pvy]))
   for (let j = 0; j < g.screws.length; j++) assert.equal(covered(back, j), covered(g, j))
+})
+
+test('마지막: 고를 것이 없으면 끝이 정해졌다고 보고, 알아서 빼면 다 풀린다', () => {
+  for (const level of [3, 12, 20, 40]) {
+    const g = createGame(level)
+    const order = generate(level).order
+    assert.equal(decided(g), false, '처음부터 정해진 판은 없다')
+    let at = -1
+    for (let k = 0; k < order.length; k++) {
+      if (decided(g)) {
+        at = k
+        break
+      }
+      unscrew(g, order[k])
+    }
+    assert.ok(at >= 0, `${level}단계: 끝이 정해지는 때가 온다`)
+    // 정해진 뒤에도 판은 그대로 (되돌리기 기록도)
+    const moves = g.moves
+    const hist = g.history.length
+    for (let guard = 0; !g.won && guard < 60; guard++) assert.ok(unscrew(g, autoPick(g)).ok)
+    assert.ok(g.won, `${level}단계: 알아서 빼면 깬다`)
+    assert.ok(g.moves > moves && g.history.length >= Math.min(hist, 60))
+  }
 })
