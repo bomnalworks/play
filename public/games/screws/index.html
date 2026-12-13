@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>봄날 나사 풀기 - 봄날 운세 오락실</title>
+<meta name="description" content="겹겹이 쌓인 판에서 나사를 빼 같은 색 공구함에 담는 퍼즐. 위 판에 가린 나사는 뺄 수 없고, 맞는 공구함이 없으면 받침에 잠시 둡니다. 받침이 꽉 차기 전에 다 빼면 통과." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/games/screws/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/screws/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/screws/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/screws/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="봄날 운세 오락실" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="봄날 나사 풀기 - 봄날 운세 오락실" />
+<meta property="og:description" content="나사를 빼서 같은 색 공구함에. 받침이 꽉 차기 전에 다 빼면 통과." />
+<meta property="og:url" content="https://play.bomnalworks.com/games/screws/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="screws.css" />
+<!-- 방문 통계(Google 애널리틱스). 단계나 조작은 보내지 않고, 시작·통과했다는 사실만 남긴다. -->
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="ui.js" />
+<link rel="modulepreload" href="logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>한국어</span></summary>
+      <ul>
+        <li><a href="/games/screws/" hreflang="ko" lang="ko" aria-current="true">한국어</a></li>
+        <li><a href="/en/games/screws/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="봄날웍스 메뉴">
+      <a href="https://bomnalworks.com/work">손</a>
+      <a href="https://bomnalworks.com/books">책</a>
+      <a href="https://bomnalworks.com/app">앱</a>
+      <a href="https://seo.bomnalworks.com/">도구</a>
+      <a href="/" class="on" aria-current="page">놀이</a>
+      <a href="https://bomnalworks.com/blog/">기록</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="밝게" data-light="어둡게" aria-label="화면 밝기 전환">어둡게</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="놀이 메뉴">
+    <a href="/" class="on" aria-current="page">추억의 게임</a>
+    <a href="/tojeong/">2027 토정비결</a>
+  </nav>
+  <h1>봄날 나사 풀기</h1>
+  <p class="lead intro"><strong>나사를 누르면 빠져서</strong> 같은 색 공구함으로 들어갑니다. 맞는 공구함이 없으면 받침에 잠시 놓여요. 받침이 꽉 차기 전에 나사를 다 빼면 통과.</p>
+
+  <div class="screws play">
+    <div class="sw-bar">
+      <span class="sw-level" id="level">1단계</span>
+      <span class="sw-left" id="left">나사 12개</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">다시</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">소리 켜짐</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="sw-wrap fit-board">
+        <canvas id="board" class="sw-canvas" width="360" height="560" tabindex="0"
+          aria-label="봄날 나사 풀기 게임 화면. 나사를 누르면 빠집니다. 자판으로는 방향키로 나사 고르기, 엔터로 빼기, Z 되돌리기."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <!-- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻는다 (2단계 이상까지 갔던 사람만) -->
+        <div class="sw-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="sw-ask-title" id="ask-title">지난번 2단계까지 했어요</p>
+          <p class="sw-ask-best" id="ask-best"></p>
+          <div class="sw-ask-btns">
+            <button type="button" class="primary" id="ask-continue">이어서</button>
+            <button type="button" class="plain" id="ask-restart">1단계부터 다시</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="undo">되돌리기 3</button>
+      <button type="button" class="plain" id="add">받침 더하기 1</button>
+      <button type="button" class="plain" id="marks" aria-pressed="false">무늬</button>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- 명예의 전당 (1~5등, 리그별). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <div id="hall-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">놀이 방법</h2>
+    <dl>
+      <dt>빼기</dt><dd>나사를 <strong>누르면 빙글 돌아 빠지고</strong>, 위쪽 <strong>같은 색 공구함</strong>으로 들어갑니다. 공구함 하나에 나사 3개가 차면 닫히고 다음 색 공구함이 옵니다. 오른쪽 위에 다음에 올 색이 보여요.</dd>
+      <dt>가린 나사</dt><dd>판은 겹겹이 쌓여 있고, <strong>위 판에 가린 나사는 뺄 수 없습니다.</strong> 판에 박힌 나사를 다 빼면 그 판이 떨어지고 아래 나사가 드러납니다.</dd>
+      <dt>받침</dt><dd>맞는 색 공구함이 없으면 나사는 <strong>받침(5칸)</strong>에 잠시 놓입니다. 그 색 공구함이 오면 받침에서 알아서 옮겨 가요. <strong>받침이 꽉 차면</strong> 공구함 색과 맞는 나사만 뺄 수 있고, 그것도 없으면 막힙니다.</dd>
+      <dt>통과</dt><dd>나사를 <strong>모두 빼고 받침도 비면</strong> 다음 단계로. 나사 12개에서 시작해 18단계부터 42개, 색은 3가지에서 8가지까지 늘어납니다. 같은 단계는 누구에게나 같은 판이고, 끝까지 풀리는 판만 냅니다.</dd>
+      <dt>도움</dt><dd>단계마다 <strong>되돌리기 3번 · 받침 한 칸 더하기 1번</strong>. 30단계부터 되돌리기 2번, 50단계부터 받침 더하기 없음, 60단계부터 되돌리기 1번.</dd>
+      <dt>전문가 모드</dt><dd>같은 판을 <strong>시간 안에</strong> 풉니다. 나사 하나에 2.6초로 시작해 단계마다 1%씩 줄어듭니다(1.5초까지). 공구함 하나를 채울 때마다 1.5초 더 받습니다. '눌러서 시작'부터 재고, 다른 탭을 보는 동안은 멈춥니다. 시간이 다 되면 그 단계를 처음부터. 보통·전문가 단계는 따로 이어 가며, 전문가는 하던 판을 저장하지 않습니다.</dd>
+      <dt>무늬</dt><dd>색이 헷갈리면 '무늬'를 켜세요. 나사 머리에 색마다 다른 모양이 찍힙니다.</dd>
+      <dt>요령</dt><dd>받침은 아껴 두세요. 지금 열린 공구함 색 나사를 먼저 빼고, 다음에 올 색을 보며 가린 판을 치울 순서를 정하세요.</dd>
+      <dt>명예의 전당</dt><dd><strong>보통 리그와 전문가 리그</strong>가 따로입니다. 1단계부터 이어서 <strong>통과한 단계가 많을수록 위</strong>, 같으면 <strong>걸린 시간이 짧은 사람이 위</strong>입니다. 걸린 시간에는 실패하고 다시 한 시간도 들어가고, 다른 탭을 보던 시간은 빠집니다. 처음 순위에 들 때 이니셜을 한 번 남기면, 그 뒤로는 단계를 깰 때마다 같은 이니셜 기록이 저절로 바뀝니다. 링크로 건너뛴 단계는 세지 않습니다.</dd>
+      <dt>자판</dt><dd>방향키 나사 고르기 · 엔터(스페이스) 빼기 · Z 되돌리기 · M 소리</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">알려 드립니다</h2>
+    <ul>
+      <li>판은 단계 번호로 <strong>이 브라우저에서 만듭니다.</strong> 판을 받아 오지 않습니다.</li>
+      <li>지금 단계·하던 판·최고 기록·순위용 기록(단계와 걸린 시간)·모드·무늬 설정은 <strong>이 브라우저에만</strong> 남습니다(보통·전문가 따로). <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다. 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>
+      <li>단계를 통과하고 '기록 공유'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>
+      <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·통과했다는 사실만 집계하며 <strong>단계나 조작은 보내지 않습니다.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>봄날 운세 오락실 · 봄날웍스가 만듭니다</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook 봄날웍스</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        설치도 가입도 없이, 눌러서 바로 한 판.<br />
+        문의 · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">봄날웍스 홈</a> · <a href="https://seo.bomnalworks.com/">무료 SEO 진단</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>봄날의곰 (Bomnal Works)</span><span>사업자등록번호 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>

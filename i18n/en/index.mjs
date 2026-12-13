@@ -19,6 +19,10 @@ export default [
   ['\n  <p class="to-tojeong"><a href="/tojeong/">2027 토정비결 보러 오셨나요? 여기서 바로 보세요 →</a></p>', ''],
   ['<em class="new">새 게임</em>', '<em class="new">New</em>'],
   [
+    '<span>겹겹이 쌓인 판에서 나사를 빼 같은 색 공구함에 담는 퍼즐. 위 판에 가린 나사는 못 빼고, 맞는 공구함이 없으면 받침에 잠시. 받침이 꽉 차기 전에 다 빼면 통과.</span>',
+    '<span>Unscrew bolts from stacked plates and drop each into the box of its color. Covered screws stay put, and unmatched ones wait on the tray. Clear them all before the tray fills up.</span>',
+  ],
+  [
     '<span>줄 맨 앞 차를 눌러 같은 색 주차 칸에 넣는 퍼즐. 맞는 칸이 없으면 임시 주차로. 임시 주차가 꽉 차기 전에 모두 주차하면 통과. 같은 판으로 친구와 겨루는 도전 링크도.</span>',
     '<span>Tap the front car in a lane to park it in the bay of the same color. No match? It goes to a waiting spot. Park every car before those spots fill up, and challenge a friend on the same board.</span>',
   ],

@@ -14,6 +14,7 @@ export const en = {
   '봄날 짝맞추기': 'Bomnal Memory Match',
   '봄날 화살 퍼즐': 'Bomnal Arrow Puzzle',
   '봄날 물감 퍼즐': 'Bomnal Paint Puzzle',
+  '봄날 나사 풀기': 'Bomnal Screw Puzzle',
   '봄날 뱀 게임': 'Bomnal Snake',
 
   // share.js - 기록 공유
