@@ -39,7 +39,6 @@ export default [
   ['<h2 id="notes-title">알려 드립니다</h2>', '<h2 id="notes-title">Good to know</h2>'],
 
   // 게임 이름 (홈 목록·제목 등에 남은 것)
-  ['봄날 선반 정리', 'Bomnal Shelf Sort'],
   ['봄날 나사 풀기', 'Bomnal Screw Puzzle'],
   ['봄날 주차장', 'Bomnal Parking'],
   ['봄날 물감 퍼즐', 'Bomnal Paint Puzzle'],
