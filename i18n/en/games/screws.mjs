@@ -71,8 +71,8 @@ export default [
     '<dt>Clearing a level</dt><dd>When <strong>every screw is out and the tray is empty</strong>, you move on. It starts with 12 screws and reaches 42 from level 18, with colors growing from 3 to 8. A level is the same board for everyone, and every board is built to be solvable. Once <strong>six or fewer screws are left and any order would finish the board</strong>, the rest come out on their own.</dd>',
   ],
   [
-    '<dt>도움</dt><dd>단계마다 <strong>되돌리기 3번 · 받침 한 칸 더하기 1번</strong>. 30단계부터 되돌리기 2번, 50단계부터 받침 더하기 없음, 60단계부터 되돌리기 1번.</dd>',
-    '<dt>Help</dt><dd>Each level gives you <strong>3 undos · 1 extra tray spot</strong>. From level 30: 2 undos. From 50: no extra spot. From 60: 1 undo.</dd>',
+    '<dt>도움</dt><dd>단계마다 <strong>되돌리기 3번</strong>, 30단계부터 2번, 60단계부터 1번. <strong>받침 더하기</strong>는 받침을 한 칸 늘리는데, 단계마다 주지 않고 1개로 시작해 5단계마다 하나씩 <strong>3개까지</strong> 모입니다. 한 판에 한 번만 쓸 수 있어요. 판은 받침 더하기 없이도 풀리니, 실수했을 때 아껴 쓰세요.</dd>',
+    '<dt>Help</dt><dd>Each level gives you <strong>3 undos</strong> (2 from level 30, 1 from level 60). An <strong>extra spot</strong> adds one tray spot. You start with 1 and earn one every 5 levels, holding <strong>up to 3</strong>. One per board. Every board can be solved without it, so save it for a mistake.</dd>',
   ],
   [
     '<dt>전문가 모드</dt><dd>같은 판을 <strong>시간 안에</strong> 풉니다. 나사 하나에 2.6초로 시작해 단계마다 1%씩 줄어듭니다(1.5초까지). 공구함 하나를 채울 때마다 1.5초 더 받습니다. \'눌러서 시작\'부터 재고, 다른 탭을 보는 동안은 멈춥니다. 시간이 다 되면 그 단계를 처음부터. 보통·전문가 단계는 따로 이어 가며, 전문가는 하던 판을 저장하지 않습니다.</dd>',

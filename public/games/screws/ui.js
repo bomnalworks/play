@@ -12,13 +12,15 @@ import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   PER_BOX, BOXES, R, FW, FH, MAX_LEVEL, levelSpec, createGame, restart, unscrew, undo, addSlot, covered,
-  placed, swingRoom, warm, decided, autoPick, snapshot, freshSnapshot, restore, timeLimit, BOX_BONUS, expire,
+  placed, swingRoom, warm, decided, autoPick, SLOTS_MAX, SLOTS_START, SLOT_EVERY, snapshot, freshSnapshot, restore, timeLimit, BOX_BONUS, expire,
 } from './logic.js'
 
 // 보통·전문가(시간 제한) 모드는 단계를 따로 이어 간다. 판은 같다
 const SAVE_KEYS = { normal: 'bomnal-screws-save-v1', expert: 'bomnal-screws-expert-v1' }
 // 모드별로 깬 가장 높은 단계 - 1단계부터 다시 해도 남는다
 const BEST_KEYS = { normal: 'bomnal-screws-best-v1', expert: 'bomnal-screws-expert-best-v1' }
+// 받침 더하기는 단계마다 주지 않고 모드별로 모아 둔다 (SLOT_EVERY 단계마다 하나, SLOTS_MAX 개까지)
+const SLOT_KEYS = { normal: 'bomnal-screws-slots-v1', expert: 'bomnal-screws-expert-slots-v1' }
 const MODE_KEY = 'bomnal-screws-mode-v1'
 const SOUND_KEY = 'bomnal-screws-sound-v1'
 const MARKS_KEY = 'bomnal-screws-marks-v1'
@@ -130,6 +132,10 @@ if (params.has('level')) {
 const savedLevel = store.read(SAVE_KEYS[mode], null)?.level ?? 1
 let trial = jumped && savedLevel > asked
 let game = jumped ? createGame(asked) : load(mode)
+const slots = () => Math.max(0, Math.min(SLOTS_MAX, Number(store.read(SLOT_KEYS[mode], SLOTS_START)) || 0))
+// 체험(낮은 단계 링크)으로 할 때는 모아 둔 것을 바꾸지 않는다
+const keepSlots = (n) => trial || store.write(SLOT_KEYS[mode], Math.max(0, Math.min(SLOTS_MAX, n)))
+game.extra = slots()
 
 // 전문가 모드 시계: '눌러서 시작'으로 판을 가리고, 누른 때부터 잰다 (탭을 가리면 멈춘다)
 const timed = () => mode === 'expert'
@@ -384,6 +390,7 @@ function doUndo() {
 
 function doAdd() {
   if (!playing() || !addSlot(game)) return
+  keepSlots(slots() - 1)
   finishAnim()
   Sound.play('add')
   say(t('받침 칸을 하나 더 놓았어요'))
@@ -406,7 +413,13 @@ function win(at) {
     Sound.play('clear')
     celebrate(confetti, { duration: perfect ? 2200 : 1500 })
   }, Math.max(0, at - performance.now()) + 180)
-  say(t('{n}단계 통과! {moves}번 만에 다 뺐어요. 화면을 누르면 다음 단계', { n: game.level, moves: game.moves }))
+  let got = ''
+  if (game.level % SLOT_EVERY === 0 && slots() < SLOTS_MAX) {
+    keepSlots(slots() + 1)
+    got = ` ${t('받침 더하기를 하나 받았어요. 가진 것 {n}개', { n: slots() })}`
+    fx.push({ kind: 'banner', t0: at + 1500, dur: 1600, text: t('받침 더하기 +1'), sub: t('가진 것 {n}개', { n: slots() }) })
+  }
+  say(t('{n}단계 통과! {moves}번 만에 다 뺐어요. 화면을 누르면 다음 단계', { n: game.level, moves: game.moves }) + got)
   // 통과 화면을 보는 동안 다음 단계 판을 미리 만들어 둔다 (넘어갈 때 기다리지 않게).
   // 판을 푸는 동안에는 만들지 않는다 (휴대폰에서 손이 멈칫하지 않게)
   const next = game.level + 1
@@ -430,7 +443,6 @@ function news(level) {
   const now = levelSpec(level)
   const before = levelSpec(level - 1)
   const changes = []
-  if (now.extra !== before.extra) changes.push(now.extra ? t('받침 더하기 {n}번', { n: now.extra }) : t('받침 더하기 없음'))
   if (now.undos !== before.undos) changes.push(t('되돌리기 {n}번', { n: now.undos }))
   if (now.colors !== before.colors) changes.push(t('색이 {n}가지예요', { n: now.colors }))
   return changes.join(' · ')
@@ -458,6 +470,8 @@ const sayLevel = () => say(tapToStart(`${modeTag()}${t('{n}단계', { n: game.le
 
 function start(next) {
   game = next
+  if (game.level === 1 && game.moves === 0) keepSlots(SLOTS_START)
+  game.extra = slots()
   share.hide()
   queueMicrotask(() => runs[mode].open(game.level, !trial))
   started = !timed()
@@ -639,7 +653,7 @@ function showBar() {
   const off = !started || game.won || game.over
   undoBtn.disabled = off || game.undos <= 0 || !game.history.length
   addBtn.textContent = t('받침 더하기 {n}', { n: game.extra })
-  addBtn.disabled = off || game.extra <= 0
+  addBtn.disabled = off || game.extra <= 0 || game.added > 0
   marksBtn.setAttribute('aria-pressed', String(marks))
 }
 

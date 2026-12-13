@@ -13,6 +13,9 @@
 export const PER_BOX = 3 // 공구함 하나에 들어가는 나사
 export const BOXES = 2 // 위에 열려 있는 공구함 수
 export const TRAY = 5 // 받침 칸 (받침 더하기로 하나 더)
+export const SLOTS_MAX = 3 // 모아 둘 수 있는 받침 더하기 (단계마다 주지 않는다)
+export const SLOTS_START = 1 // 1단계에서 가지고 시작하는 받침 더하기
+export const SLOT_EVERY = 5 // 이 단계마다 통과하면 하나 받는다
 export const R = 13 // 나사 머리 반지름 (판 좌표)
 export const FW = 336 // 판 자리 폭·높이 (판 좌표, 화면이 둘레에 옮겨 그린다)
 export const FH = 420
@@ -45,7 +48,7 @@ const groupsOf = (L) => Math.min(4 + Math.floor((L - 1) * 0.6), 14)
 /**
  * 단계마다 바뀌는 것. 화면이 앞 단계와 견줘 '이 단계부터' 알림을 만든다.
  * groups: 공구함 수 (나사 = groups × 3), colors: 나사 색 수, plates: 판 수,
- * undos·extra: 단계마다 주는 되돌리기·받침 더하기
+ * undos: 단계마다 주는 되돌리기 (받침 더하기는 단계마다 주지 않고 모아 쓴다: 화면이 SLOTS_MAX 까지 모은다)
  */
 export function levelSpec(level) {
   const L = Math.max(1, Math.min(MAX_LEVEL, Math.floor(level) || 1))
@@ -56,7 +59,6 @@ export function levelSpec(level) {
     colors: Math.min(3 + Math.floor(L * 0.6), MAX_COLORS),
     plates: Math.min(Math.max(3 + Math.floor(L * 0.5), Math.ceil((groupsOf(L) * PER_BOX) / 2.6)), 18),
     undos: L < 30 ? 3 : L < 60 ? 2 : 1,
-    extra: L < 50 ? 1 : 0,
   }
 }
 
@@ -488,7 +490,8 @@ const made = new Map()
 const ATTEMPTS = 160
 const TRIALS = 40 // 판 하나를 아무렇게나 눌러 보는 횟수
 const THINK = 12 // 생각하며 두는 흉내를 내 보는 횟수
-const NODES = 600 // 되짚어 풀 때 살펴보는 수의 한도 (넘으면 그 판은 버린다)
+const NODES = 600
+const SEEN = 3 // 화면에 보이는 다음 공구함 색 수 // 되짚어 풀 때 살펴보는 수의 한도 (넘으면 그 판은 버린다)
 export function generate(level) {
   const spec = levelSpec(level)
   if (made.has(spec.level)) return made.get(spec.level)
@@ -499,7 +502,8 @@ export function generate(level) {
     // 끝내 못 만들면 (일어나지 않아야 하지만) 공구함을 하나씩 줄여 본다
     if (attempt >= ATTEMPTS + 300) spec.groups = Math.max(4, spec.groups - 1)
     // 정해 둔 만큼 해 봤으면 그때까지 가장 어려운 판으로
-    if (attempt >= ATTEMPTS && best) break
+    // (막 눌러 꽤 깨지는 판뿐이면 조금 더 찾아 본다)
+    if (attempt >= ATTEMPTS && best && (bestScore <= 0.3 || attempt >= ATTEMPTS * 2)) break
     const rnd = mulberry32(seedOf(spec.level, attempt))
     const shape = layout(spec, rnd)
     if (!shape) continue
@@ -513,14 +517,13 @@ export function generate(level) {
     // 아무렇게나 몇 번 눌러 봐서 자꾸 깨지는 판은 바로 버린다 (더 따져 볼 것 없다)
     if (cap.random < 1 && attempt < ATTEMPTS) {
       let lucky = 0
-      for (let k = 0; k < 8; k++) if (blindPlay(board, 'random', trial)) lucky += 1
+      for (let k = 0; k < 8; k++) if (blindPlay(board, 'random', trial, spec.level < 3 ? TRAY : TRAY + 1)) lucky += 1
       if (lucky > cap.random * 8 + 1) continue
     }
-    // 받침 더하기를 쓸 수 있는 단계는 그 칸까지 쳐서 본다 (사람은 되돌리기도 있다)
-    const trayLen = TRAY + (spec.extra > 0 ? 1 : 0)
+    // 받침 더하기 없이 깨져야 한다 (받침 더하기는 실수했을 때 쓰는 것)
     let wins = 0
     for (let k = 0; k < THINK; k++) {
-      if (thinkPlay(board, trial, trayLen)) wins += 1
+      if (thinkPlay(board, trial, TRAY)) wins += 1
       else if (!wins && k >= 3) break // 네 번 내리 못 깨면 버린다
     }
     if (!wins) continue
@@ -532,7 +535,8 @@ export function generate(level) {
       best = board
       break
     }
-    const luck = luckOf(board, TRIALS, trial, cap)
+    // 막 누르는 쪽은 받침 더하기를 써도 거의 못 깨야 한다
+    const luck = luckOf(board, TRIALS, trial, cap, spec.level < 3 ? TRAY : TRAY + 1)
     const score =
       Math.max(0, luck.random - cap.random) * 4 + Math.max(0, luck.match - cap.match) + Math.max(0, cap.think - wins / THINK) * 2
     if (score < bestScore) {
@@ -551,13 +555,13 @@ export function generate(level) {
 export const warm = (level) => void generate(level)
 
 /** 판을 아무렇게나 n번 눌러 봐서 깨진 비율 { random, match } (되돌리기·받침 더하기 없이) */
-export function luckOf(board, n, rnd, cap = null) {
+export function luckOf(board, n, rnd, cap = null, trayLen = TRAY) {
   const out = { random: 0, match: 0 }
   for (const mode of ['random', 'match']) {
     let wins = 0
     let k = 0
     for (; k < n; k++) {
-      if (blindPlay(board, mode, rnd)) wins += 1
+      if (blindPlay(board, mode, rnd, trayLen)) wins += 1
       // 상한을 이미 훌쩍 넘었으면 더 볼 것 없다 (판 고를 때만)
       if (cap && k >= 9 && wins / (k + 1) > cap[mode] * 2 + 0.1) break
     }
@@ -566,8 +570,9 @@ export function luckOf(board, n, rnd, cap = null) {
   return out
 }
 
-function blindPlay(board, mode, rnd) {
+function blindPlay(board, mode, rnd, trayLen = TRAY) {
   const g = fromBoard(board, 0)
+  while (g.tray.length < trayLen) g.tray.push(null)
   for (let guard = 0; guard < g.screws.length + 1 && !g.won && !g.stuck; guard++) {
     let free = freeScrews(g).filter((i) => destination(g, i))
     if (!free.length) return false
@@ -634,8 +639,9 @@ export function thinkPlay(board, rnd, trayLen = TRAY) {
       let v
       if ('box' in destination(g, i)) v = 1000
       else {
+        // 사람이 보는 만큼만 (화면에 보이는 다음 공구함 셋)
         const at = g.queue.indexOf(sc.color, g.qi)
-        v = -(at < 0 ? 99 : at - g.qi) * 10
+        v = -(at < 0 || at - g.qi >= SEEN ? 99 : at - g.qi) * 10
         if (g.screws.every((o, j) => j === i || o.out || o.plate !== sc.plate)) {
           let hid = 0
           for (let j = 0; j < g.screws.length; j++) if (!g.screws[j].out && g.screws[j].plate < sc.plate && covered(g, j)) hid += 1
@@ -684,7 +690,6 @@ export function createGame(level) {
   const g = fromBoard(generate(spec.level), spec.undos)
   g.level = spec.level
   g.colors = spec.colors
-  g.extra = spec.extra
   return g
 }
 
@@ -899,9 +904,9 @@ export function undo(g) {
   return true
 }
 
-/** 받침 칸을 하나 늘린다. 늘렸으면 true */
+/** 받침 칸을 하나 늘린다 (판마다 한 번, 가진 것이 있을 때). 늘렸으면 true */
 export function addSlot(g) {
-  if (g.won || g.over || g.extra <= 0) return false
+  if (g.won || g.over || g.extra <= 0 || g.added > 0) return false
   g.tray.push(null)
   g.extra -= 1
   g.added += 1

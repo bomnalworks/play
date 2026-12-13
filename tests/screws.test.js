@@ -45,7 +45,7 @@ test('난이도: 아무렇게나 누르면 대개 막히고, 생각하며 두면
     n += 1
     assert.ok(luck.random <= 0.6, `${level}단계: 아무렇게나 눌러 ${Math.round(luck.random * 100)}% 깨진다`)
     let wins = 0
-    for (let k = 0; k < 20; k++) if (thinkPlay(board, rnd, TRAY + 1)) wins += 1
+    for (let k = 0; k < 20; k++) if (thinkPlay(board, rnd, TRAY)) wins += 1
     assert.ok(wins > 0, `${level}단계: 생각하며 둬도 못 깬다`)
   }
   assert.ok(sum / n <= 0.1, `아무렇게나 눌러 깨지는 비율 평균 ${Math.round((sum / n) * 100)}%`)
@@ -94,9 +94,12 @@ test('되돌리기·받침 더하기', () => {
   assert.equal(g.moves, 0)
   assert.equal(g.screws[i].out, false)
   assert.equal(g.undos, g.maxUndos - 1)
+  assert.equal(addSlot(g), false, '받침 더하기는 단계마다 주지 않는다 (화면이 모아 둔 만큼 넣는다)')
+  g.extra = 3
   assert.ok(addSlot(g))
   assert.equal(g.tray.length, TRAY + 1)
-  assert.equal(addSlot(g), false, '받침 더하기는 한 번')
+  assert.equal(g.extra, 2)
+  assert.equal(addSlot(g), false, '받침 더하기는 한 판에 한 번')
   // 되돌려도 늘린 받침은 그대로
   unscrew(g, freeScrews(g)[0])
   undo(g)

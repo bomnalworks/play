@@ -28,8 +28,9 @@ export const en = {
   '나사를 눌러 빼세요 · 같은 색 공구함으로 들어가요': 'Tap a screw · It goes to the box of its color',
 
   // 이 단계부터 바뀌는 규칙
-  '받침 더하기 {n}번': 'Extra spot ×{n}',
-  '받침 더하기 없음': 'No extra spot',
+  '받침 더하기를 하나 받았어요. 가진 것 {n}개': 'You got an extra spot. You have {n}',
+  '받침 더하기 +1': 'Extra spot +1',
+  '가진 것 {n}개': 'You have {n}',
   '되돌리기 {n}번': 'Undo ×{n}',
   '색이 {n}가지예요': '{n} colors now',
 
