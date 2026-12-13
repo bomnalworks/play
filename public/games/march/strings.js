@@ -27,7 +27,9 @@ export const en = {
   '여기부터 운 구간': 'Luck zone starts here',
   '운 구간': 'Luck zone',
   '+로 뒤집혔어요': 'Flipped to +',
-  '{n}명 잃고 이겨요': 'Win, lose {n}',
+  '이겨요': 'Win',
+  '격파!': 'Smashed!',
+  '중간 보스를 쓰러뜨렸어요 · 병사 {n}': 'Mid-boss down · {n} soldiers',
   '밀려요': 'Lose',
   '부딪칠 때 병사 {mine} · 상대 {theirs}': 'At contact: you {mine} · them {theirs}',
   '운 구간!': 'Luck zone!',
@@ -37,7 +39,7 @@ export const en = {
   // 진 까닭
   '병사가 다 사라졌어요': 'Your squad is gone',
   '통을 못 부쉈어요': 'The barrel was too tough',
-  '적 무리에 밀렸어요': 'The enemy crowd broke through',
+  '중간 보스를 못 넘었어요': 'The mid-boss held you back',
   '대장 성을 못 무너뜨렸어요': 'The castle held',
 
   // 단추·이어하기

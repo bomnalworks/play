@@ -5,8 +5,9 @@
 //     − 문은 쏠 수 있다. 그 칸에 서서 쏘면 숫자가 줄고, 0을 넘으면 +로 뒤집혀 맞힌 만큼 커진다
 //   · 통: 문 칸 앞을 막고 선 통. 그 칸에 서 있으면 총알이 통 숫자를 깎고, 남은 만큼 병사가 쓰러진다
 //     (0을 넘겨 더 쏘면 +로 뒤집혀 그만큼 병사가 는다)
-//   · 적 무리: 길 전체를 막는다. 다가가는 동안 쏜 만큼 줄고, 남은 만큼 병사와 맞바꾼다
-//     (다 쓰러뜨리고도 더 쏘면 +로 뒤집혀 그만큼 병사가 는다)
+//   · 중간 보스: 길 전체를 막는 큰 괴물 하나. 다가가는 동안 쏜 만큼 숫자가 줄고,
+//     부딪칠 때 남은 숫자보다 병사가 많으면 병사를 하나도 안 잃고 이긴다. 같거나 적으면 진다.
+//     숫자는 그 앞까지 가장 잘 골라 온 병사 수보다 2~3% 적게 잡는다 (잘 골라야만 이긴다)
 // 이 놓여 있고, 끝에 대장 성이 있다. 대장 성 체력보다 병사가 많이 남아 있으면 통과.
 // 병사가 0이 되면 그 자리에서 진다.
 //
@@ -80,7 +81,7 @@ export function levelSpec(level) {
     rows: Math.max(5, Math.round((sec * speed - FIRST - gap) / gap)),
     speed,
     gap,
-    crowd: L === 1 ? 0.18 : Math.min(0.3, 0.18 + 0.012 * L),
+    crowd: L === 1 ? 0.5 : Math.min(0.4, 0.25 + 0.01 * L), // 중간 보스 (앞 중간 보스에서 세 줄 넘게 떨어져야 나온다)
     guard: L < 3 ? 0 : Math.min(0.45, 0.14 + 0.03 * (L - 3)),
     three: L < 6 ? 0 : Math.min(0.4, 0.1 + 0.03 * (L - 6)),
     trap: Math.min(0.5, 0.2 + 0.03 * k),
@@ -132,7 +133,8 @@ export function cellRoll(n, cell, rand, hit = 0) {
   return { n: apply(net.op, net.v, n), ...net }
 }
 
-export const crowdAfter = (n, e) => hitLeft(n, e, shots(n))
+// 중간 보스(속으로는 crowd): 다가가며 쏜 만큼 깎이고, 남은 숫자보다 병사가 많으면 그대로, 아니면 0
+export const crowdAfter = (n, e) => (n > e - shots(n) ? n : 0)
 // 대장 성: 다가가는 동안 쏜 만큼 깎이고, 남은 체력보다 병사가 많아야 이긴다
 export const bossLeft = (n, hp) => n - Math.max(0, hp - bossShots(n))
 const rollRange = (lo, hi, rand) => lo + Math.min(hi - lo, Math.floor(rand() * (hi - lo + 1)))
@@ -304,20 +306,23 @@ function build(level, spec, rng) {
   let d = FIRST
   let prevKind = 'gate'
   let prevGain = false
+  let lastMid = -9
   const luckFrom = LUCK_SEC * spec.speed
   for (let i = 0; i < spec.rows; i++) {
     const luck = d >= luckFrom
     let row
-    const nm = Math.min(n, nr) // 적 무리는 '대체로 잘 고르는 사람' 기준, 문 숫자는 가장 잘 고른 쪽 기준 (그래야 숫자가 목표 근처에 머문다)
     // 적 무리: 첫 줄은 빼고, 연달아 두지 않는다. 크게 불린 문 바로 뒤엔 더 자주
-    const crowdP = spec.crowd + (prevGain ? 0.2 : 0) + (nm > spec.target * 1.5 ? 0.2 : 0) + (nm > spec.target * 3 ? 0.3 : 0)
-    if (i > 0 && prevKind !== 'crowd' && rng() < crowdP) {
-      const e = shots(nm) + Math.ceil(nm * between(rng, 0.15, nm > spec.target * 2 ? 0.6 : 0.4)) + 1
-      row = { kind: 'crowd', e }
-      if (luck) Object.assign(row, { lo: Math.max(1, Math.round(e * 0.7)), hi: Math.round(e * 1.3) })
+    // 중간 보스: 첫 두 줄은 빼고, 앞 중간 보스에서 세 줄 넘게 떨어뜨린다
+    const crowdP = spec.crowd + (prevGain ? 0.1 : 0)
+    if (i > 1 && i - lastMid > 3 && n >= 3 && rng() < crowdP) {
+      lastMid = i
+      // 가장 잘 골라 온 병사 수(n)보다 2~3% 적게 남게. 한 번이라도 덜 좋은 칸을 고르면 대개 못 넘는다.
+      // 운 구간은 문 숫자가 들쭉날쭉해 가장 잘 골라도 n 이 흔들리므로 15~20% 적게
+      const f = luck ? between(rng, 0.8, 0.85) : between(rng, 0.97, 0.98)
+      const e = shots(n) + Math.max(1, Math.min(n - 1, Math.ceil(n * f)))
+      // 운 구간은 숫자를 폭으로만 보여 주고, 처음 맞을 때 그 안에서 정한다
+      row = luck ? { kind: 'crowd', lo: Math.max(1, Math.round(e * 0.92)), hi: Math.max(2, Math.round(e * 1.08)) } : { kind: 'crowd', e }
       prevGain = false
-      n = crowdAfter(n, e)
-      nr = crowdAfter(nr, e)
     } else {
       row = gateRow(n, spec, rng, luck)
       const b = bestOf(nr, row.cells)
@@ -343,9 +348,10 @@ function build(level, spec, rng) {
   const sim = mulberry32(seedOf(level, 999))
   const ends = []
   for (let k = 0; k < 240; k++) ends.push(walkRows(rows, (row, m) => (sim() < 0.9 ? bestOf(m, row.cells).k : secondOf(m, row.cells)), sim))
-  ends.sort((a, b) => a - b)
-  const at = ends[Math.min(ends.length - 1, Math.floor(ends.length * (1 - spec.pass)))]
+  // 중간 보스를 못 넘은 사람(0)은 빼고, 대장 성까지 온 사람들로 정한다
+  const alive = ends.filter((e) => e > 0).sort((a, b) => a - b)
   const cap = Math.max(1, Math.ceil(n * (1 - spec.slack)))
+  const at = alive.length >= 24 ? alive[Math.min(alive.length - 1, Math.floor(alive.length * (1 - spec.pass)))] : cap
   const need = Math.max(2, Math.min(cap, at + 1))
   let hp = need - 1 + bossShots(need - 1)
   // 늘 왼쪽만, 늘 오른쪽만 골라도 깨지는 길은 버린다
@@ -512,14 +518,19 @@ function arrive(g, o, ev) {
     if (g.n <= 0) return lose(g, 'gate', ev)
   } else if (o.kind === 'crowd') {
     settle(g, o)
-    const loss = o.e - killed(g, o)
+    // 중간 보스: 남은 숫자보다 많으면 하나도 안 잃고 이긴다. 같거나 적으면 진다
+    const left = Math.max(0, o.e - killed(g, o))
     const before = g.n
-    o.left = loss
+    o.left = left
+    o.mine = before
     o.done = true
     g.i += 1
-    g.n = Math.min(MAX_N, g.n - loss)
-    ev.push({ kind: 'crowd', row: g.i - 1, loss: Math.max(0, loss), gain: Math.max(0, -loss), before })
-    if (g.n <= 0) return lose(g, 'crowd', ev)
+    const won = before > left
+    ev.push({ kind: 'crowd', row: g.i - 1, won, left, before })
+    if (!won) {
+      g.n = 0
+      return lose(g, 'crowd', ev)
+    }
   } else {
     settle(g, o)
     const left = bossHp(o) - killed(g, o)

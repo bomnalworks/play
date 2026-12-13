@@ -8,15 +8,15 @@ import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
-import * as dicts from './strings.js?v=10'
+import * as dicts from './strings.js?v=11'
 import {
   W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
   levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
-} from './logic.js?v=10'
+} from './logic.js?v=11'
 
 // 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 10
+export const VERSION = 11
 
 const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert-v1' }
 const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }
@@ -192,10 +192,28 @@ function react(events, now) {
         burst(game.x, SQUAD_Y - 6, LOOK.bad, now, 10)
       }
       say(t('{op} 문 · 병사 {n}', { op: `${signOf(e.op)}${e.v}`, n: Math.max(0, e.after) }))
-    } else if (e.kind === 'guard' || e.kind === 'crowd') {
+    } else if (e.kind === 'crowd') {
+      // 중간 보스: 내가 더 많으면 하나도 안 잃고 쓰러뜨린다
+      bump = now
+      clashText(e.before, e.left, W / 2, SQUAD_Y - 100, now, 'crowd')
+      if (e.won) {
+        Sound.play('smash')
+        boom(W / 2, SQUAD_Y - 30, now, 1.4)
+        shakeIt(now, 4, 200)
+        burst(W / 2, SQUAD_Y - 30, LOOK.good, now, 16, '✨')
+        fx.push({ kind: 'float', t0: now, dur: 900, x: game.x + 30, y: SQUAD_Y - 30, text: t('격파!'), color: LOOK.good, big: true })
+        say(t('중간 보스를 쓰러뜨렸어요 · 병사 {n}', { n: game.n }))
+      } else {
+        clash = { mine: e.before, theirs: e.left, kind: 'crowd' }
+        Sound.play('hit')
+        if (Sound.on) navigator.vibrate?.(25)
+        hurt(now, 10)
+        boom(game.x, SQUAD_Y - 14, now, 1)
+      }
+    } else if (e.kind === 'guard') {
       const row = game.rows[e.row]
-      const y = e.kind === 'guard' ? SQUAD_Y - 24 : SQUAD_Y - 14
-      const x = e.kind === 'guard' ? cellCenterX(row, e.cell) : game.x
+      const y = SQUAD_Y - 24
+      const x = cellCenterX(row, e.cell)
       bump = now
       const mine = e.before ?? game.n + e.loss
       if (e.loss > 0) {
@@ -228,7 +246,7 @@ function react(events, now) {
 // 부딪칠 때 셈: 💂22 > 🧟20 (내가 많으면 초록)
 function clashText(mine, theirs, x, y, now, kind) {
   if (snap) return
-  const foe = kind === 'guard' ? ICON.barrel : kind === 'boss' ? ICON.castle : ICON.enemy
+  const foe = kind === 'guard' ? ICON.barrel : kind === 'boss' ? ICON.castle : ICON.giant
   const win = mine > theirs
   fx.push({ kind: 'float', t0: now, dur: 1300, x: Math.max(70, Math.min(W - 70, x)), y, text: `${ICON.soldier}${mine} ${win ? '>' : '≤'} ${foe}${theirs}`, color: win ? LOOK.good : LOOK.bad })
 }
@@ -295,7 +313,7 @@ function win(now) {
 const WHY = {
   gate: '병사가 다 사라졌어요',
   guard: '통을 못 부쉈어요',
-  crowd: '적 무리에 밀렸어요',
+  crowd: '중간 보스를 못 넘었어요',
   boss: '대장 성을 못 무너뜨렸어요',
 }
 function lose(now) {
@@ -642,8 +660,7 @@ function pill(str, x, y, size, bg, fg) {
 function odds(left, x, y, fromLeft = false) {
   if (left <= 0 || !started || game.won || game.over || snap) return
   const win = game.n > left
-  // 이겨도 남은 상대 수만큼은 병사가 준다: 미리 '2명 잃고 이겨요' 로 보여 준다
-  const str = win ? t('{n}명 잃고 이겨요', { n: left }) : t('밀려요')
+  const str = win ? t('이겨요') : t('밀려요')
   ctx.font = `800 11px ${FONT}`
   const w = Math.max(22, ctx.measureText(str).width + 11)
   let cx = fromLeft ? x + w / 2 : x
@@ -655,7 +672,7 @@ function odds(left, x, y, fromLeft = false) {
 
 // 병사·적·대장은 이모지로 그린다. 기기마다 모양은 조금 다르다. 이모지를 못 그리는 기기면 도형으로
 const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Samsung Color Emoji", "Twemoji Mozilla", sans-serif'
-const ICON = { soldier: '💂', enemy: '🧟', barrel: '🛢️', boss: '👹', castle: '🏰', boom: '💥' }
+const ICON = { soldier: '💂', enemy: '🧟', giant: '👾', barrel: '🛢️', boss: '👹', castle: '🏰', boom: '💥' }
 const sprites = new Map()
 function sprite(ch, size) {
   const key = `${ch}|${size}|${dpr}`
@@ -704,44 +721,25 @@ function person(x, y, body, head, s = 1) {
 }
 const wobble = (k) => Math.sin(k * 12.9898) * 43758.5453 % 1 // k 마다 정해진 흔들림 (-1~1)
 
-// 적 무리 k 번째 자리
-const ENEMY_COLS = 9
-function enemySpot(k, y) {
-  const col = k % ENEMY_COLS
-  const line = Math.floor(k / ENEMY_COLS)
-  const x = ROAD_L + 18 + col * ((ROAD_R - ROAD_L - 36) / (ENEMY_COLS - 1)) + (line % 2 ? 9 : 0) + wobble(k) * 4
-  return [Math.min(ROAD_R - 12, x), y - line * 15 + wobble(k + 7) * 3]
-}
-
+// 중간 보스: 길을 막는 큰 괴물 하나. 위에 남은 숫자
+const GIANT = 66
 function drawCrowd(row, now) {
   const y = screenY(row.d)
-  if (y < -80 || y > H + 40) return
+  if (y < -100 || y > H + 60) return
+  if (row.done) return // 쓰러뜨렸거나 부딪쳐 끝났다
   const known = row.e !== undefined
-  if (row.done) return // 부딪친 뒤엔 무리가 흩어진다
-  const left = known ? row.e - killed(game, row) : Math.round((row.lo + row.hi) / 2)
-  const many = Math.min(45, Math.max(0, left))
+  const left = known ? Math.max(0, row.e - killed(game, row)) : 0
   const fog = hidden(row.d)
   const hitFresh = row.uiHitAt && now - row.uiHitAt < 90
-  // 뒤쪽 줄부터
-  for (let k = many - 1; k >= 0; k--) {
-    const [x, ey] = enemySpot(k, y)
-    const bob = Math.sin(now / 140 + k) * 1.5
-    if (EMOJI) emoji(ICON.enemy, x, ey + bob, 22, k === 0 && hitFresh ? 1.15 : 1)
-    else person(x, ey + bob, LOOK.enemy, LOOK.enemy, 1)
-  }
-  // 다 쓰러뜨리고 더 맞혀 + 로 뒤집힌 무리: 우리 편이 되어 기다린다
-  if (left < 0) {
-    const join = Math.min(18, -left)
-    for (let k = 0; k < join; k++) {
-      const [x, ey] = enemySpot(k, y)
-      if (EMOJI) emoji(ICON.soldier, x, ey, 18)
-      else person(x, ey, LOOK.soldier, LOOK.soldierHead, 1)
-    }
-  }
-  const top = y - Math.ceil(Math.max(1, many) / ENEMY_COLS) * 15 - 22
+  const bob = Math.sin(now / 260) * 2
+  const jig = hitFresh ? (Math.random() - 0.5) * 3 : 0
+  const cy = y - GIANT / 2 + bob
+  if (EMOJI) emoji(ICON.giant, W / 2 + jig, cy, GIANT, hitFresh ? 1.06 : 1)
+  else person(W / 2 + jig, y + bob, LOOK.enemy, LOOK.enemy, 3.4)
+  const top = y - GIANT - 22
   const luckLabel = !known && row.lo !== undefined
-  const str = fog ? '?' : luckLabel ? `${row.lo}~${row.hi}` : left > 0 ? String(left) : `+${-left}`
-  const bg = luckLabel ? LOOK.luckBg : left <= 0 && !fog ? LOOK.good : LOOK.bad
+  const str = fog ? '?' : luckLabel ? `${row.lo}~${row.hi}` : String(left)
+  const bg = luckLabel ? LOOK.luckBg : LOOK.bad
   const fg = luckLabel ? LOOK.luck : '#ffffff'
   const big = hitFresh ? 17 : 15
   pill(str, W / 2, top, big, bg, fg)
@@ -901,10 +899,10 @@ function aimTarget() {
   }
   const range = o.kind === 'boss' ? BOSS_RANGE : RANGE
   if (game.d < o.d - range) return null
-  return o.kind === 'boss' ? { x: W / 2, y: screenY(o.d) - 50, spread: 30 } : { x: W / 2, y: screenY(o.d) - 4, spread: 120 }
+  return o.kind === 'boss' ? { x: W / 2, y: screenY(o.d) - 50, spread: 30 } : { x: W / 2, y: screenY(o.d) - GIANT / 2, spread: 40 }
 }
 
-// 총알이 맞을 때마다 맞은 자리에 불티, − 문·통·적 무리가 + 로 뒤집히면 알린다
+// 총알이 맞을 때마다 맞은 자리에 불티, − 문·통이 + 로 뒤집히면 알린다
 function watchHits(now) {
   if (game.won || game.over) return
   const o = current(game)
@@ -925,16 +923,11 @@ function watchHits(now) {
     }
   } else {
     count = killed(game, o)
-    flipAt = o.kind === 'crowd' && o.e !== undefined ? o.e : Infinity
   }
   const before = holder.uiK ?? 0
   if (count > before && aim) {
     for (let k = 0; k < Math.min(2, count - before); k++) {
-      if (o.kind === 'crowd') {
-        const many = Math.max(1, Math.min(45, (o.e ?? 0) - count))
-        const [x, y] = enemySpot(Math.floor(Math.random() * Math.min(many, ENEMY_COLS)), screenY(o.d))
-        spark(x, y, now)
-      } else spark(aim.x + (aim.spread ? (Math.random() - 0.5) * aim.spread : 0), aim.y, now)
+      spark(aim.x + (aim.spread ? (Math.random() - 0.5) * aim.spread : 0), aim.y, now)
     }
     if (o.kind === 'gate') (o.cells[cellAt(o, game.x)]).uiHitAt = now
     else o.uiHitAt = now

@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex" /><!-- 2026-12-16(수) 공개 때 뺀다 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>봄날 숫자 행진 - 봄날 운세 오락실</title>
-<meta name="description" content="병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문 가운데 하나를 골라 지나는 숫자 행진 게임. 적 무리와 통을 버티고 끝에서 대장 성을 무너뜨리면 통과. 1분 30초가 지나면 운 구간." />
+<meta name="description" content="병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문 가운데 하나를 골라 지나는 숫자 행진 게임. 중간 보스와 통을 넘고 끝에서 대장 성을 무너뜨리면 통과. 1분 30초가 지나면 운 구간." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/games/march/" />
@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="/assets/style.css" />
 <script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/assets/game.css" />
-<link rel="stylesheet" href="march.css?v=10" />
+<link rel="stylesheet" href="march.css?v=11" />
 <!-- 방문 통계(Google 애널리틱스). 단계나 조작은 보내지 않고, 시작·통과했다는 사실만 남긴다. -->
 <script>
   // GA only on the real domain: skip localhost / LAN dev views
@@ -98,10 +98,10 @@
     document.head.appendChild(ga)
   }
 </script>
-<link rel="modulepreload" href="ui.js?v=10" />
-<link rel="modulepreload" href="logic.js?v=10" />
+<link rel="modulepreload" href="ui.js?v=11" />
+<link rel="modulepreload" href="logic.js?v=11" />
 <link rel="modulepreload" href="/js/celebrate.js" />
-<link rel="modulepreload" href="strings.js?v=10" />
+<link rel="modulepreload" href="strings.js?v=11" />
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -178,13 +178,13 @@
     <dl>
       <dt>움직이기</dt><dd>부대는 저절로 앞으로 걷고 총을 쏩니다. <strong>화면을 누른 채 좌우로 끌면</strong> 부대가 옆으로 움직여요. 손가락을 어디에 대든 끈 만큼만 움직입니다.</dd>
       <dt>숫자 문</dt><dd>문은 두 칸이나 세 칸으로 나뉘어 있고, <strong>지나간 칸의 셈</strong>이 병사 수에 걸립니다. 초록 문(+ ×)은 늘리고 붉은 문(− ÷)은 줄여요. 나누기는 나머지를 버립니다. 병사가 0이 되면 끝.</dd>
-      <dt>뒤집기</dt><dd><strong>− 문은 쏠 수 있습니다.</strong> 그 칸에 일찍 서서 쏘면 숫자가 줄고, 0을 넘기면 <strong>+로 뒤집혀</strong> 맞힌 만큼 커져요. 통과 적 무리도 다 깎고 더 맞히면 그만큼 병사가 늘어납니다.</dd>
+      <dt>뒤집기</dt><dd><strong>− 문은 쏠 수 있습니다.</strong> 그 칸에 일찍 서서 쏘면 숫자가 줄고, 0을 넘기면 <strong>+로 뒤집혀</strong> 맞힌 만큼 커져요. 통도 다 깎고 더 맞히면 그만큼 병사가 늘어납니다.</dd>
       <dt>함정 문</dt><dd>겉보기에 큰 숫자가 늘 이득은 아닙니다. 병사 10명일 때 <strong>×2보다 +15가 낫고</strong>, 30명일 때는 반대예요. 둘 다 줄이는 문에서는 <strong>덜 잃는 쪽</strong>을 고르세요.</dd>
       <dt>통</dt><dd>3단계부터 좋은 문 앞에 <strong>숫자가 적힌 통</strong>이 서 있기도 합니다. 그 칸에 미리 서 있으면 쏴서 숫자를 깎고, 다 못 깎은 만큼 병사가 줄어요. 문 바로 앞에서 비껴 들어가도 통은 맞습니다.</dd>
-      <dt>적 무리</dt><dd>다가오는 동안 쏜 만큼 쓰러지고, <strong>남은 수만큼 병사가 줄어듭니다.</strong> 병사가 많을수록 빨리 쏴요.</dd>
+      <dt>중간 보스</dt><dd>길을 막는 큰 괴물입니다. 다가가는 동안 쏜 만큼 숫자가 줄고, 부딪칠 때 <strong>남은 숫자보다 병사가 많으면 하나도 안 잃고 이겨요.</strong> 같거나 적으면 집니다. 숫자는 그때까지 가장 잘 골라 온 병사 수보다 조금 적어서, 문을 잘 골라 와야 넘을 수 있어요.</dd>
       <dt>대장 성</dt><dd>길 끝의 대장 성 체력은 <strong>처음부터 화면 위에 보입니다.</strong> 다가가며 쏜 만큼 깎이고, 남은 체력보다 병사가 많으면 통과. 단계가 오를수록 길이 길어지고(20초 → 1분 55초) 문 숫자가 빡빡해집니다.</dd>
-      <dt>운 구간</dt><dd>걸은 지 <strong>1분 30초</strong>가 넘는 긴 판은 뒤쪽이 운 구간입니다. 문 숫자가 <strong>폭(+5~19)으로만</strong> 보이고, 무엇이 나올지 모르는 <strong>? 문</strong>, 수가 들쭉날쭉한 적 무리, 체력이 폭으로만 보이는 대장 성이 나와요. 가장 잘 골라도 운이 없으면 질 수 있습니다.</dd>
-      <dt>전문가 모드</dt><dd>같은 길을 <strong>1.35배 빨리</strong> 걷고, 문 숫자와 통·적 무리 수는 <strong>가까이 와야</strong> 보입니다. 걸린 시간을 잽니다. 보통·전문가 단계는 따로 이어 갑니다.</dd>
+      <dt>운 구간</dt><dd>걸은 지 <strong>1분 30초</strong>가 넘는 긴 판은 뒤쪽이 운 구간입니다. 문 숫자가 <strong>폭(+5~19)으로만</strong> 보이고, 무엇이 나올지 모르는 <strong>? 문</strong>, 숫자가 폭으로만 보이는 중간 보스, 체력이 폭으로만 보이는 대장 성이 나와요. 가장 잘 골라도 운이 없으면 질 수 있습니다.</dd>
+      <dt>전문가 모드</dt><dd>같은 길을 <strong>1.35배 빨리</strong> 걷고, 문 숫자와 통·중간 보스 숫자는 <strong>가까이 와야</strong> 보입니다. 걸린 시간을 잽니다. 보통·전문가 단계는 따로 이어 갑니다.</dd>
       <dt>명예의 전당</dt><dd><strong>보통 리그와 전문가 리그</strong>가 따로입니다. 1단계부터 이어서 <strong>통과한 단계가 많을수록 위</strong>, 같으면 <strong>걸린 시간이 짧은 사람이 위</strong>입니다. 걸린 시간에는 실패하고 다시 한 시간도 들어가고, 다른 탭을 보던 시간은 빠집니다. 처음 순위에 들 때 이니셜을 한 번 남기면, 그 뒤로는 단계를 깰 때마다 같은 이니셜 기록이 저절로 바뀝니다. 링크로 건너뛴 단계는 세지 않습니다.</dd>
       <dt>자판</dt><dd>← → (A D) 움직이기 · 엔터(스페이스) 출발·다음 · M 소리</dd>
     </dl>
@@ -225,6 +225,6 @@
   </div>
 </footer>
 
-<script type="module" src="ui.js?v=10"></script>
+<script type="module" src="ui.js?v=11"></script>
 </body>
 </html>

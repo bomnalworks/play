@@ -30,14 +30,16 @@ test('셈: 더하기 빼기 곱하기 나누기(나머지 버림)', () => {
   assert.equal(apply('÷', 2, 7), 3)
 })
 
-test('쏘아서 0을 넘기면 + 로 뒤집힌다 (− 문·통·적 무리)', () => {
+test('쏘아서 0을 넘기면 + 로 뒤집힌다 (− 문·통)', () => {
   assert.deepEqual(netOf('-', 5, 3), { op: '-', v: 2 })
   assert.deepEqual(netOf('-', 5, 5), { op: '-', v: 0 })
   assert.deepEqual(netOf('-', 5, 8), { op: '+', v: 3 })
   assert.deepEqual(netOf('+', 5, 8), { op: '+', v: 5 }) // + 문은 쏴도 그대로
   const n = 30
-  assert.equal(crowdAfter(n, shots(n) - 4), n + 4)
-  assert.equal(crowdAfter(n, shots(n) + 4), n - 4)
+  // 중간 보스: 남은 숫자보다 많으면 하나도 안 잃고, 같거나 적으면 진다 (뒤집기 없음)
+  assert.equal(crowdAfter(n, shots(n) - 4), n)
+  assert.equal(crowdAfter(n, shots(n) + n - 1), n)
+  assert.equal(crowdAfter(n, shots(n) + n), 0)
   assert.equal(guardAfter(n, shots(n) - 2), n + 2)
   assert.equal(cellMean(n, { op: '-', v: 1 }), n - 1 + shots(n))
   assert.equal(gateShots(n, { op: '×', v: 2 }), 0)
@@ -89,7 +91,7 @@ test('아무렇게나 고르면 거의 진다, 늘 한쪽만 골라도 진다', 
   }
 })
 
-test('열에 한 번 헷갈리는 사람은 단계가 오를수록 덜 깬다', () => {
+test('열에 한 번 헷갈리는 사람은 단계가 오를수록 덜 깬다 (중간 보스는 잘 골라야만 넘는다)', () => {
   const rate = (L) => {
     const rand = mulberry32(L * 13 + 5)
     let w = 0
@@ -100,7 +102,18 @@ test('열에 한 번 헷갈리는 사람은 단계가 오를수록 덜 깬다', 
   const late = (rate(20) + rate(30) + rate(40)) / 3
   assert.ok(early > 0.4, `초반 깨는 비율이 너무 낮다 ${early}`)
   assert.ok(late < early - 0.15, `후반(${late})이 초반(${early})보다 충분히 어렵지 않다`)
-  assert.ok(late > 0.05, `후반이 사실상 못 깬다 ${late}`)
+  assert.ok(late < 0.1, `중간 보스가 너무 너그럽다: 자주 틀려도 후반을 ${late} 깬다`)
+})
+
+test('운 구간이 없는 판은 가장 잘 고르면 늘 깬다 (중간 보스는 가장 잘 고른 병사보다 2~3% 적다)', () => {
+  for (let L = 1; L <= 12; L++) {
+    const b = generate(L)
+    if (b.rows.some((r) => r.luck) || b.boss.lo !== undefined) continue
+    assert.ok(playChoices(L, (row, n) => bestCell(row, n), mulberry32(L)).won, `${L}단계를 가장 잘 골라도 못 깬다`)
+    // 중간 보스는 한 판에 몇 개만, 서로 떨어져 있다
+    const at = b.rows.map((r, i) => (r.kind === 'crowd' ? i : -1)).filter((i) => i >= 0)
+    for (let k = 1; k < at.length; k++) assert.ok(at[k] - at[k - 1] > 3)
+  }
 })
 
 test('1분 30초가 넘는 긴 판은 뒤쪽이 운 구간이고, 가장 잘 골라도 운이 없으면 진다', () => {

@@ -23,8 +23,8 @@ export default [
     '<span>Unscrew bolts from stacked plates and drop each into the box of its color. Covered screws stay put, and unmatched ones wait on the tray. Clear them all before the tray fills up.</span>',
   ],
   [
-    '<span>병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문을 골라 병사를 불리는 숫자 행진. 적 무리와 통을 버티고 대장 성을 무너뜨리면 통과. 1분 30초가 넘으면 운 구간.</span>',
-    '<span>A soldier squad marches and fires while you steer through plus, minus, times and divide gates to grow your numbers. Survive enemy crowds and barrels, then bring down the castle. Runs past 1:30 enter a luck zone.</span>',
+    '<span>병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문을 골라 병사를 불리는 숫자 행진. 중간 보스와 통을 넘고 대장 성을 무너뜨리면 통과. 1분 30초가 넘으면 운 구간.</span>',
+    '<span>A soldier squad marches and fires while you steer through plus, minus, times and divide gates to grow your numbers. Get past mid-bosses and barrels, then bring down the castle. Runs past 1:30 enter a luck zone.</span>',
   ],
   [
     '<span>줄 맨 앞 차를 눌러 같은 색 주차 칸에 넣는 퍼즐. 맞는 칸이 없으면 임시 주차로. 임시 주차가 꽉 차기 전에 모두 주차하면 통과. 같은 판으로 친구와 겨루는 도전 링크도.</span>',
