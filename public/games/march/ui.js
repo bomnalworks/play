@@ -8,15 +8,15 @@ import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
-import * as dicts from './strings.js?v=11'
+import * as dicts from './strings.js?v=12'
 import {
   W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
   levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
-} from './logic.js?v=11'
+} from './logic.js?v=12'
 
 // 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 11
+export const VERSION = 12
 
 const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert-v1' }
 const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }

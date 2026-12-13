@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   W, START, LUCK_SEC, levelSpec, generate, createGame, step, playChoices, bestCell, secondOf, cellCenter, mulberry32,
-  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots, cellLabel,
+  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots, cellLabel, visibleBest, midRoomRange,
 } from '../public/games/march/logic.js'
 
 const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1).concat([45, 99, 250, 1000, 9999])
@@ -85,10 +85,20 @@ test('아무렇게나 고르면 거의 진다, 늘 한쪽만 골라도 진다', 
       if (playChoices(L, (row) => Math.floor(rand() * row.cells.length), rand).won) random++
       if (playChoices(L, (row) => (k % 2 ? row.cells.length - 1 : 0), rand).won) side++
     }
-    const limit = L <= 2 ? 0.25 : L <= 5 ? 0.05 : 0.01
+    const limit = L <= 3 ? 0.25 : L <= 5 ? 0.05 : 0.01 // 1~3단계는 일부러 여유를 줬다
     assert.ok(random / T <= limit, `${L}단계 아무렇게나 골라도 ${((random / T) * 100).toFixed(1)}% 깬다`)
     assert.ok(side / T <= 0.1, `${L}단계 한쪽만 골라도 ${((side / T) * 100).toFixed(1)}% 깬다`)
   }
+})
+
+test('보이는 숫자만 보고 잘 골라도 (− 문을 뒤집지 않아도) 1~12단계는 깬다', () => {
+  for (let L = 1; L <= 12; L++) assert.ok(playChoices(L, (row, n) => visibleBest(n, row.cells), mulberry32(L)).won, `${L}단계`)
+})
+
+test('중간 보스 여유는 단계가 오를수록 줄고, 10단계부터 2~3%', () => {
+  assert.ok(midRoomRange(1)[1] <= 0.72 && midRoomRange(5)[1] <= 0.84)
+  for (let L = 2; L <= 30; L++) assert.ok(midRoomRange(L)[1] >= midRoomRange(L - 1)[1])
+  assert.deepEqual(midRoomRange(12).map((x) => Math.round(x * 100)), [97, 98])
 })
 
 test('열에 한 번 헷갈리는 사람은 단계가 오를수록 덜 깬다 (중간 보스는 잘 골라야만 넘는다)', () => {

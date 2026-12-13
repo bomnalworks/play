@@ -297,12 +297,32 @@ export function secondOf(n, cells) {
   return order.length > 1 && order[1][0] > 0 ? order[1][1] : order[0][1]
 }
 
+// 중간 보스 숫자: 가장 잘 골라 온 병사 수의 몇 배로 남길지 (단계가 오를수록 1에 가깝게)
+export const midRoomRange = (level) => {
+  const hi = Math.min(0.98, 0.69 + 0.03 * level)
+  return [hi - (level >= 10 ? 0.01 : 0.02), hi]
+}
+const midRoom = (level, rng) => between(rng, ...midRoomRange(level))
+
+// 보이는 숫자만으로 가장 좋아 보이는 칸 (통은 그 숫자만큼 빠진다고 본다, − 문을 쏴서 뒤집는 셈은 안 한다)
+export function visibleBest(n, cells) {
+  let k = 0
+  let best = -Infinity
+  cells.forEach((c, i) => {
+    const m0 = c.guard ? n - c.guard : n
+    const v = c.op === '?' ? cellMean(n, c) : m0 <= 0 ? m0 : apply(c.op, c.lo !== undefined ? (c.lo + c.hi) / 2 : c.v, m0)
+    if (v > best) [k, best] = [i, v]
+  })
+  return k
+}
+
 function build(level, spec, rng) {
   const rows = []
   // 길은 '대체로 잘 고르는 사람'(nr: 열에 여섯 번 이상 가장 좋은 칸)의 병사 수에 맞춰 숫자를 낸다.
   // 가장 잘 골랐을 때(n)는 그보다 넉넉해지고, 자꾸 틀리면 적 무리를 못 버틴다
   let n = START
   let nr = START
+  let nv = START // 보이는 숫자만 보고 고르는 사람 (− 문 뒤집기를 노리지 않는다)
   let d = FIRST
   let prevKind = 'gate'
   let prevGain = false
@@ -316,10 +336,13 @@ function build(level, spec, rng) {
     const crowdP = spec.crowd + (prevGain ? 0.1 : 0)
     if (i > 1 && i - lastMid > 3 && n >= 3 && rng() < crowdP) {
       lastMid = i
-      // 가장 잘 골라 온 병사 수(n)보다 2~3% 적게 남게. 한 번이라도 덜 좋은 칸을 고르면 대개 못 넘는다.
+      // 가장 잘 골라 온 병사 수(n)보다 적게 남게. 초반엔 여유를 크게(1단계 28~30%, 5단계 16~18%),
+      // 10단계부터는 2~3%만 적어 한 번이라도 덜 좋은 칸을 고르면 대개 못 넘는다.
       // 운 구간은 문 숫자가 들쭉날쭉해 가장 잘 골라도 n 이 흔들리므로 15~20% 적게
-      const f = luck ? between(rng, 0.8, 0.85) : between(rng, 0.97, 0.98)
-      const e = shots(n) + Math.max(1, Math.min(n - 1, Math.ceil(n * f)))
+      // 기준은 보이는 숫자만 보고 잘 고른 병사 수(nv). − 문을 쏴서 뒤집을 줄 알면 그만큼 더 넉넉하다
+      const f = luck ? between(rng, 0.8, 0.85) : midRoom(level, rng)
+      const ref = Math.max(3, Math.min(n, nv))
+      const e = shots(ref) + Math.max(1, Math.min(ref - 1, Math.ceil(ref * f)))
       // 운 구간은 숫자를 폭으로만 보여 주고, 처음 맞을 때 그 안에서 정한다
       row = luck ? { kind: 'crowd', lo: Math.max(1, Math.round(e * 0.92)), hi: Math.max(2, Math.round(e * 1.08)) } : { kind: 'crowd', e }
       prevGain = false
@@ -330,6 +353,8 @@ function build(level, spec, rng) {
       const second = cellMean(nr, row.cells[secondOf(nr, row.cells)])
       nr = Math.floor(second > 0 ? 0.65 * b.n + 0.35 * second : b.n)
       n = Math.floor(bestOf(n, row.cells).n)
+      const v = Math.floor(cellMean(nv, row.cells[visibleBest(nv, row.cells)]))
+      nv = v > 0 ? v : Math.floor(bestOf(nv, row.cells).n)
     }
     if (n <= 0 || nr <= 0 || n >= MAX_N) return null
     n = Math.min(n, MAX_N)
@@ -352,7 +377,9 @@ function build(level, spec, rng) {
   const alive = ends.filter((e) => e > 0).sort((a, b) => a - b)
   const cap = Math.max(1, Math.ceil(n * (1 - spec.slack)))
   const at = alive.length >= 24 ? alive[Math.min(alive.length - 1, Math.floor(alive.length * (1 - spec.pass)))] : cap
-  const need = Math.max(2, Math.min(cap, at + 1))
+  // 보이는 숫자만 보고 잘 고른 사람도 단계에 맞는 여유를 두고 넘게 (중간 보스와 같은 비율)
+  const capV = Math.max(2, Math.floor(Math.min(n, nv) * midRoomRange(level)[0]))
+  const need = Math.max(2, Math.min(cap, capV, at + 1))
   let hp = need - 1 + bossShots(need - 1)
   // 늘 왼쪽만, 늘 오른쪽만 골라도 깨지는 길은 버린다
   for (const side of [0, 1]) {
