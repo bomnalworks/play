@@ -683,7 +683,8 @@ function drawCrowd(row, now) {
   const y = screenY(row.d)
   if (y < -80 || y > H + 40) return
   const known = row.e !== undefined
-  const left = row.done ? row.left ?? 0 : known ? row.e - killed(game, row) : Math.round((row.lo + row.hi) / 2)
+  if (row.done) return // 부딪친 뒤엔 무리가 흩어진다
+  const left = known ? row.e - killed(game, row) : Math.round((row.lo + row.hi) / 2)
   const many = Math.min(45, Math.max(0, left))
   const fog = hidden(row.d)
   const hitFresh = row.uiHitAt && now - row.uiHitAt < 90
@@ -691,11 +692,11 @@ function drawCrowd(row, now) {
   for (let k = many - 1; k >= 0; k--) {
     const [x, ey] = enemySpot(k, y)
     const bob = Math.sin(now / 140 + k) * 1.5
-    if (EMOJI) emoji(ICON.enemy, x, ey + bob, 20, k === 0 && hitFresh ? 1.15 : 1)
+    if (EMOJI) emoji(ICON.enemy, x, ey + bob, 22, k === 0 && hitFresh ? 1.15 : 1)
     else person(x, ey + bob, LOOK.enemy, LOOK.enemy, 1)
   }
   // 다 쓰러뜨리고 더 맞혀 + 로 뒤집힌 무리: 우리 편이 되어 기다린다
-  if (left < 0 && !row.done) {
+  if (left < 0) {
     const join = Math.min(18, -left)
     for (let k = 0; k < join; k++) {
       const [x, ey] = enemySpot(k, y)
@@ -703,7 +704,6 @@ function drawCrowd(row, now) {
       else person(x, ey, LOOK.soldier, LOOK.soldierHead, 1)
     }
   }
-  if (row.done) return
   const top = y - Math.ceil(Math.max(1, many) / ENEMY_COLS) * 15 - 22
   const luckLabel = !known && row.lo !== undefined
   const str = fog ? '?' : luckLabel ? `${row.lo}~${row.hi}` : left > 0 ? String(left) : `+${-left}`
@@ -762,7 +762,7 @@ const SPOTS = (() => {
     const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6)
     const first = ring === 0 ? 0 : 3 * ring * (ring - 1) + 1
     const a = ring === 0 ? 0 : ((k - first) / (6 * ring)) * Math.PI * 2 + ring * 0.4
-    out.push([Math.cos(a) * ring * 10.5 + wobble(k) * 2, Math.sin(a) * ring * 7.5 + wobble(k + 3) * 1.5])
+    out.push([Math.cos(a) * ring * 12.5 + wobble(k) * 2, Math.sin(a) * ring * 8.5 + wobble(k + 3) * 1.5])
   }
   return out
 })()
@@ -788,12 +788,12 @@ function drawSquad(now) {
     if (p < 0) continue
     const sc = p >= 1 ? 1 : 1 + 0.5 * Math.sin(p * Math.PI) - 0.5 * (1 - p) // 툭 튀어나온다
     const bob = walking ? Math.abs(Math.sin(now / 110 + k * 1.3)) * -2.5 : 0
-    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 19, Math.max(0.1, sc))
+    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 23, Math.max(0.1, sc))
     else person(game.x + dx, SQUAD_Y + dy + bob, LOOK.soldier, LOOK.soldierHead, Math.max(0.1, sc))
   }
   drawBullets(now, many)
   // 병사 수
-  const top = SQUAD_Y - Math.sqrt(many) * 5.5 - 34
+  const top = SQUAD_Y - Math.sqrt(many) * 6.5 - 38
   const str = String(game.n)
   const q = (now - bump) / 300
   const size = q >= 0 && q < 1 ? 17 + 7 * Math.sin(q * Math.PI) : 17
