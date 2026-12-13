@@ -114,6 +114,7 @@ let shake = { t0: 0, dur: 0, amp: 0 } // 화면 흔들림
 let flash = { t0: 0, color: '' } // 화면 가장자리 번쩍임
 let born = [] // 부대 그림 k 번째 병사가 나타난 시각 (늘어날 때 하나씩 튀어나온다)
 let shownMany = 0 // 지금 그려진 병사 그림 수
+let clash = null // 마지막으로 부딪친 셈 { mine, theirs, kind } (진 화면에 보여 준다)
 let bump = 0 // 병사 수 글자가 커졌다 작아지는 시각
 let snap = false // 공유 그림을 그리는 중 (효과를 남기지 않는다)
 let luckSaid = false
@@ -193,7 +194,10 @@ function react(events, now) {
       const y = e.kind === 'guard' ? SQUAD_Y - 24 : SQUAD_Y - 14
       const x = e.kind === 'guard' ? cellCenterX(row, e.cell) : game.x
       bump = now
+      const mine = e.before ?? game.n + e.loss
       if (e.loss > 0) {
+        clash = { mine, theirs: e.loss, kind: e.kind }
+        clashText(mine, e.loss, x, y - 26, now, e.kind)
         Sound.play('hit')
         if (Sound.on) navigator.vibrate?.(25)
         hurt(now, Math.min(10, 4 + e.loss / 4))
@@ -216,6 +220,14 @@ function react(events, now) {
     } else if (e.kind === 'won') win(now)
     else if (e.kind === 'over') lose(now)
   }
+}
+
+// 부딪칠 때 셈: 💂22 > 🧟20 (내가 많으면 초록)
+function clashText(mine, theirs, x, y, now, kind) {
+  if (snap) return
+  const foe = kind === 'guard' ? ICON.barrel : kind === 'boss' ? ICON.castle : ICON.enemy
+  const win = mine > theirs
+  fx.push({ kind: 'float', t0: now, dur: 1300, x: Math.max(70, Math.min(W - 70, x)), y, text: `${ICON.soldier}${mine} ${win ? '>' : '≤'} ${foe}${theirs}`, color: win ? LOOK.good : LOOK.bad })
 }
 
 function shakeIt(now, amp, dur) {
@@ -256,6 +268,8 @@ function spark(x, y, now) {
 }
 
 function win(now) {
+  const bl = game.boss.left ?? 0
+  if (bl > 0) clashText(game.n + bl, bl, W / 2, screenY(game.boss.d) - 70, now, 'boss')
   const ranked = runs[mode].win(game.level)
   if (ranked) hall.offer(LEAGUE[mode], ranked, { repeat: true })
   const best = store.read(BEST_KEYS[mode], 0)
@@ -283,6 +297,7 @@ const WHY = {
 }
 function lose(now) {
   endAt = now
+  if (game.why === 'boss') clash = { mine: game.boss.mine ?? 0, theirs: game.boss.left ?? 0, kind: 'boss' }
   runs[mode].stop()
   logEvent('over')
   Sound.play('over')
@@ -332,6 +347,7 @@ function start(next) {
   sparks = []
   born = []
   shownMany = 0
+  clash = null
   luckSaid = false
   endAt = 0
   againUntil = 0
@@ -605,6 +621,7 @@ function drawBarrel(x, y, left, hitAt) {
   }
   const str = left === null ? '?' : left > 0 ? String(left) : `+${-left}`
   pill(str, x, y + 16, 14, left !== null && left <= 0 ? LOOK.good : LOOK.barrel, '#fff8ea')
+  if (left !== null && left >= game.n) odds(left, x, y + 36)
 }
 
 // 둥근 글자 상자
@@ -615,6 +632,13 @@ function pill(str, x, y, size, bg, fg) {
   ctx.fillStyle = bg
   ctx.fill()
   text(str, x, y + 1, size, fg)
+}
+
+// 지금 병사 수로 이길지: 상대 수 옆에 작은 표 (내가 더 많으면 초록 '이겨요')
+function odds(left, x, y) {
+  if (left <= 0 || !started || game.won || game.over || snap) return
+  const win = game.n > left
+  pill(win ? t('이겨요') : t('밀려요'), x, y, 11, win ? LOOK.good : LOOK.bad, '#ffffff')
 }
 
 /* ---------- 이모지 그림 ---------- */
@@ -711,6 +735,11 @@ function drawCrowd(row, now) {
   const fg = luckLabel ? LOOK.luck : '#ffffff'
   const big = hitFresh ? 17 : 15
   pill(str, W / 2, top, big, bg, fg)
+  if (known && !fog) {
+    ctx.font = `800 ${big}px ${FONT}`
+    const pw = Math.max(big * 2, ctx.measureText(str).width + big)
+    odds(left, W / 2 + pw / 2 + 26, top)
+  }
 }
 
 function drawBoss(now) {
@@ -744,6 +773,7 @@ function drawBoss(now) {
     ctx.fill()
   }
   if (b.done) return
+  if (b.lo === undefined || b.real !== undefined) odds(bossHp(b) - killed(game, b), W / 2, y + 18)
   pill(bossText(), W / 2, y - 6, hitFresh ? 17 : 15, b.lo !== undefined && b.real === undefined ? LOOK.luck : LOOK.bad, '#ffffff')
 }
 
@@ -1051,7 +1081,11 @@ function drawEnd(now) {
   const fade = clamp01((since - (game.won ? END_MS : 300)) / 250)
   if (fade <= 0) return
   const ready = since > END_MS
-  if (game.over) return cover(fade, t(WHY[game.why] ?? WHY.gate), [t('같은 길을 처음부터 다시 갑니다')], ready && t('눌러서 다시'), LOOK.soft)
+  if (game.over) {
+    const lines = [t('같은 길을 처음부터 다시 갑니다')]
+    if (clash && clash.kind === game.why) lines.unshift(t('부딪칠 때 병사 {mine} · 상대 {theirs}', clash))
+    return cover(fade, t(WHY[game.why] ?? WHY.gate), lines, ready && t('눌러서 다시'), LOOK.soft)
+  }
   cover(fade, t('{n}단계 통과', { n: game.level }), [endNote()], ready && t('눌러서 다음 단계 →'), LOOK.gold)
 }
 

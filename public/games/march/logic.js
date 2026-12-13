@@ -451,11 +451,12 @@ function lose(g, why, ev) {
 function hitGuard(g, o, k, ev) {
   const cell = o.cells[k]
   const loss = cell.guard - killed(g, o, cell)
+  const before = g.n
   cell.left = loss
   cell.passed = true
   g.n -= loss
   if (loss > 0) {
-    ev.push({ kind: 'guard', row: g.i, cell: k, loss })
+    ev.push({ kind: 'guard', row: g.i, cell: k, loss, before })
     if (g.n <= 0) lose(g, 'guard', ev)
   } else ev.push({ kind: 'break', row: g.i, cell: k, gain: -loss })
   g.peak = Math.max(g.peak, g.n)
@@ -489,16 +490,18 @@ function arrive(g, o, ev) {
   } else if (o.kind === 'crowd') {
     settle(g, o)
     const loss = o.e - killed(g, o)
+    const before = g.n
     o.left = loss
     o.done = true
     g.i += 1
     g.n = Math.min(MAX_N, g.n - loss)
-    ev.push({ kind: 'crowd', row: g.i - 1, loss: Math.max(0, loss), gain: Math.max(0, -loss) })
+    ev.push({ kind: 'crowd', row: g.i - 1, loss: Math.max(0, loss), gain: Math.max(0, -loss), before })
     if (g.n <= 0) return lose(g, 'crowd', ev)
   } else {
     settle(g, o)
     const left = bossHp(o) - killed(g, o)
     o.left = Math.max(0, left)
+    o.mine = g.n
     o.done = true
     g.n -= Math.max(0, left)
     if (g.n <= 0) return lose(g, 'boss', ev)
