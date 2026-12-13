@@ -123,7 +123,10 @@ function translate(lang, page, used) {
       return `"${site}${localUrl(lang, path)}${rest}"`
     })
     // 상대 주소(게임 JS·CSS·그림)는 한국어 페이지 자리를 그대로 쓴다
-    .replace(/\b(href|src)="(?![a-z]+:|\/|#)([^"]+)"/g, (m, attr, url) => `${attr}="${new URL(url, SITE + page).pathname}"`)
+    .replace(/\b(href|src)="(?![a-z]+:|\/|#)([^"]+)"/g, (m, attr, url) => {
+      const u = new URL(url, SITE + page)
+      return `${attr}="${u.pathname}${u.search}${u.hash}"` // ?v= 같은 캐시 깨기 꼬리는 남긴다
+    })
 
   const left = [...html.matchAll(/[^<>\n]*[가-힣][^<>\n]*/g)]
     .map((m) => m[0].trim())

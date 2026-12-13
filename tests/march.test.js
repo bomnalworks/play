@@ -145,3 +145,14 @@ test('병사가 0이 되면 진다', () => {
   assert.ok(g.n <= 0 || g.why === 'boss')
   assert.ok(START > 0)
 })
+
+test('판 번호(?v=)가 화면 구석 번호와 모든 불러오기에서 같다', async () => {
+  const { readFileSync } = await import('node:fs')
+  const ui = readFileSync(new URL('../public/games/march/ui.js', import.meta.url), 'utf8')
+  const html = readFileSync(new URL('../public/games/march/index.html', import.meta.url), 'utf8')
+  const v = ui.match(/export const VERSION = (\d+)/)[1]
+  const refs = [...ui.matchAll(/from '\.\/[\w-]+\.js\?v=(\d+)'/g), ...html.matchAll(/(?:href|src)="[\w-]+\.(?:js|css)\?v=(\d+)"/g)]
+  assert.equal(refs.length, 7)
+  for (const m of refs) assert.equal(m[1], v)
+  assert.ok(!/from '\.\/[\w-]+\.js'/.test(ui), '버전 없는 import 가 남았다')
+})
