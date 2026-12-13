@@ -420,7 +420,8 @@ function showMode() {
   shownClock = ''
 }
 
-const timeLeft = (now) => Math.max(0, timeLimit(game.level) * 1000 + bonusMs - timerMs(clock, now))
+// 누른 순간보다 앞선 프레임 시각이 오면 흐른 시간이 음수가 될 수 있어 0 아래로는 안 내린다
+const timeLeft = (now) => Math.max(0, timeLimit(game.level) * 1000 + bonusMs - Math.max(0, timerMs(clock, now)))
 function showClock(now) {
   if (!timed()) return
   const left = timeLeft(now) / 1000
@@ -507,6 +508,9 @@ const order = () =>
     .filter((i) => !game.screws[i].out)
     .sort((a, b) => game.screws[a].y - game.screws[b].y || game.screws[a].x - game.screws[b].x)
 
+// 엔터만 누르면 뺄 수 있는 나사 중 맨 위 것부터
+const firstFree = () => order().find((i) => !covered(game, i)) ?? -1
+
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || asking()) return
   const onControl = e.target instanceof Element && e.target.closest('button, a, input')
@@ -529,9 +533,9 @@ window.addEventListener('keydown', (e) => {
   if ((e.code === 'Enter' || e.code === 'Space') && !onControl) {
     e.preventDefault()
     if (proceed()) return
-    if (cursor === -1 || game.screws[cursor]?.out) cursor = order()[0] ?? -1
+    if (cursor === -1 || game.screws[cursor]?.out) cursor = firstFree()
     tapScrew(cursor)
-    if (game.screws[cursor]?.out) cursor = order()[0] ?? -1
+    if (game.screws[cursor]?.out) cursor = firstFree()
   }
 })
 
