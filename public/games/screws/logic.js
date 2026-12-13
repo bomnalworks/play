@@ -857,11 +857,12 @@ export function hasMove(g) {
  * 끝이 정해졌나: 지금부터 어떤 순서로 빼도 다 풀린다 (더 고를 것이 없다).
  * 화면은 이때부터 남은 나사를 알아서 뺀다. 고를 것이 남았으면 false 라 난이도는 그대로다
  */
+export const AUTO_LEFT = 6 // 남은 나사가 이만큼 이하일 때만 알아서 뺀다 (공구함 둘)
 export function decided(g, tries = 40) {
   if (g.won || g.over || g.stuck) return false
   let left = 0
   for (const sc of g.screws) if (!sc.out) left += 1
-  if (!left) return false
+  if (!left || left > AUTO_LEFT) return false
   const before = state(g)
   const history = g.history
   g.history = []
