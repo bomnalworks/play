@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>봄날 선반 정리 - 봄날 운세 오락실</title>
+<meta name="description" content="선반 위 물건을 옮겨 같은 물건 셋을 한 칸에 모으면 사라지는 정리 퍼즐. 앞줄을 비우면 뒷줄 물건이 앞으로 나옵니다. 단계마다 선반과 물건이 늘어납니다." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/games/shelf/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/shelf/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/shelf/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/shelf/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="봄날 운세 오락실" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="봄날 선반 정리 - 봄날 운세 오락실" />
+<meta property="og:description" content="같은 물건 셋을 한 칸에 모으면 사라져요. 선반을 모두 비우면 통과." />
+<meta property="og:url" content="https://play.bomnalworks.com/games/shelf/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="shelf.css" />
+<!-- 방문 통계(Google 애널리틱스). 단계나 조작은 보내지 않고, 시작·통과했다는 사실만 남긴다. -->
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="ui.js" />
+<link rel="modulepreload" href="logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>한국어</span></summary>
+      <ul>
+        <li><a href="/games/shelf/" hreflang="ko" lang="ko" aria-current="true">한국어</a></li>
+        <li><a href="/en/games/shelf/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="봄날웍스 메뉴">
+      <a href="https://bomnalworks.com/work">손</a>
+      <a href="https://bomnalworks.com/books">책</a>
+      <a href="https://bomnalworks.com/app">앱</a>
+      <a href="https://seo.bomnalworks.com/">도구</a>
+      <a href="/" class="on" aria-current="page">놀이</a>
+      <a href="https://bomnalworks.com/blog/">기록</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="밝게" data-light="어둡게" aria-label="화면 밝기 전환">어둡게</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="놀이 메뉴">
+    <a href="/" class="on" aria-current="page">추억의 게임</a>
+    <a href="/tojeong/">2027 토정비결</a>
+  </nav>
+  <h1>봄날 선반 정리</h1>
+  <p class="lead intro">물건을 <strong>하나 누르고 다른 선반을 누르면</strong> 그 선반 빈 칸으로 옮겨 갑니다. 한 칸에 <strong>같은 물건 셋</strong>이 모이면 사라지고 뒷줄 물건이 앞으로 나와요. 선반을 모두 비우면 통과.</p>
+
+  <div class="shelf play">
+    <div class="sh-bar">
+      <span class="sh-level" id="level">1단계</span>
+      <span class="sh-moves" id="moves">0번</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">다시</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">소리 켜짐</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="sh-wrap fit-board">
+        <canvas id="board" class="sh-canvas" width="360" height="468" tabindex="0"
+          aria-label="봄날 선반 정리 게임 화면. 물건을 하나 누르고 놓을 선반을 누릅니다. 끌어다 놓아도 됩니다. 자판으로는 방향키로 칸 고르기, 엔터로 집기·놓기, Z 되돌리기, H 힌트."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <!-- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻는다 (2단계 이상까지 갔던 사람만) -->
+        <div class="sh-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="sh-ask-title" id="ask-title">지난번 2단계까지 했어요</p>
+          <p class="sh-ask-best" id="ask-best"></p>
+          <div class="sh-ask-btns">
+            <button type="button" class="primary" id="ask-continue">이어서</button>
+            <button type="button" class="plain" id="ask-restart">1단계부터 다시</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="plain" id="undo">되돌리기 5</button>
+      <button type="button" class="plain" id="add">선반 더하기 1</button>
+      <button type="button" class="plain" id="hint">힌트 2</button>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <!-- 광고 자리. 페이지를 열면 바로 쿠팡 광고가 들어온다 (/js/ad.js) -->
+  <!-- 명예의 전당 (1~5등, 리그별). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">놀이 방법</h2>
+    <dl>
+      <dt>옮기기</dt><dd>물건을 <strong>하나 누르면 살짝 들리고</strong>, 다른 선반을 누르면 그 선반 앞줄 빈 칸으로 옮겨 갑니다. 빈 칸을 콕 집어 누르면 그 칸에 놓입니다. 끌어다 놓아도 됩니다. 들린 물건을 한 번 더 누르면 내려놓습니다.</dd>
+      <dt>치우기</dt><dd>선반 앞줄 세 칸이 <strong>같은 물건 셋</strong>이 되면 사라집니다. 앞줄이 다 비면 <strong>뒷줄 물건이 앞으로</strong> 나옵니다. 뒷줄은 흐리게 엿보이고, 그 뒤로 몇 줄 더 있는지는 선반 오른쪽 위에 적힙니다.</dd>
+      <dt>통과</dt><dd>모든 선반이 <strong>비면</strong> 다음 단계로. 선반 4개·물건 3가지에서 시작해 단계가 오를수록 선반과 물건이 늘어 18단계부터 12가지입니다. 같은 단계는 누구에게나 같은 판이고, 모두 풀리는 판만 냅니다.</dd>
+      <dt>가린 판</dt><dd>20단계부터 짝수 단계, 40단계부터는 모든 단계에서 <strong>뒷줄이 물음표로 가려집니다.</strong> 앞으로 나와야 무엇인지 보입니다.</dd>
+      <dt>도움</dt><dd>단계마다 <strong>되돌리기 5번 · 빈 선반 하나 더 · 힌트 2번</strong>. 30단계부터 되돌리기 3번 · 힌트 1번, 50단계부터 선반 더하기 없음, 60단계부터 되돌리기 1번, 70단계부터 힌트 없음. 단계가 오를수록 빈 칸이 줄고 판이 더 엉킵니다. 힌트는 지금 판에서 끝까지 풀리는 길의 다음 한 수를 알려 줍니다. 이미 막힌 판이면 되돌리라고 알려 주고 힌트는 줄지 않습니다.</dd>
+      <dt>전문가 모드</dt><dd>같은 판을 <strong>시간 안에</strong> 풉니다. 묶음(같은 물건 셋) 하나에 10초(1단계 30초)로 시작해 묶음 하나 몫이 단계마다 2%씩 줄고, 가린 판은 시간을 조금 더 줍니다. 묶음을 치울 때마다 몇 초 더 받습니다. '눌러서 시작'부터 재고, 다른 탭을 보는 동안은 멈춥니다. 시간이 다 되면 그 단계를 처음부터. 보통·전문가 단계는 따로 이어 가며, 전문가는 하던 판을 저장하지 않습니다.</dd>
+      <dt>요령</dt><dd>빈 칸은 아껴 두세요. 같은 물건이 둘 있는 선반을 먼저 채우고, 뒷줄에 무엇이 기다리는지 보고 어느 선반을 먼저 비울지 고릅니다. 막힌 것 같으면 되돌리기로 몇 수 물러나 보세요.</dd>
+      <dt>명예의 전당</dt><dd><strong>보통 리그와 전문가 리그</strong>가 따로입니다. 1단계부터 이어서 <strong>통과한 단계가 많을수록 위</strong>, 같으면 <strong>걸린 시간이 짧은 사람이 위</strong>입니다. 걸린 시간에는 실패하고 다시 한 시간도 들어가고, 다른 탭을 보던 시간은 빠집니다. 처음 순위에 들 때 이니셜을 한 번 남기면, 그 뒤로는 단계를 깰 때마다 같은 이니셜 기록이 저절로 바뀝니다. 링크로 건너뛴 단계는 세지 않으니, 순위에 오르려면 1단계부터 시작하세요.</dd>
+      <dt>자판</dt><dd>방향키 칸 고르기 · 엔터(스페이스) 집기·놓기 · Esc 내려놓기 · Z 되돌리기 · H 힌트 · M 소리</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">알려 드립니다</h2>
+    <ul>
+      <li>판은 단계 번호로 <strong>이 브라우저에서 만듭니다.</strong> 판을 받아 오지 않습니다.</li>
+      <li>지금 단계·하던 판·최고 기록·순위용 기록(단계와 걸린 시간)·모드 설정은 <strong>이 브라우저에만</strong> 남습니다(보통·전문가 따로). <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다. 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>
+      <li>단계를 통과하고 '기록 공유'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>
+      <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·통과했다는 사실만 집계하며 <strong>단계나 조작은 보내지 않습니다.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>봄날 운세 오락실 · 봄날웍스가 만듭니다</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook 봄날웍스</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        설치도 가입도 없이, 눌러서 바로 한 판.<br />
+        문의 · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">봄날웍스 홈</a> · <a href="https://seo.bomnalworks.com/">무료 SEO 진단</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>봄날의곰 (Bomnal Works)</span><span>사업자등록번호 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>

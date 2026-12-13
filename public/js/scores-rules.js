@@ -42,7 +42,7 @@ export const GAMES = {
     // 1단계는 사과 5개 - 아무리 빨라도 한 단계에 3초는 걸린다
     min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
-  // 화살·물감·나사: 1단계부터 이어 온 통과 단계 → 같으면 걸린 시간. 단계를 깰 때마다 같은 이니셜 기록을 고쳐 쓴다 (onePerName)
+  // 화살·물감·나사·선반: 1단계부터 이어 온 통과 단계 → 같으면 걸린 시간. 단계를 깰 때마다 같은 이니셜 기록을 고쳐 쓴다 (onePerName)
   arrows: {
     name: '봄날 화살 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
     label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
@@ -53,6 +53,10 @@ export const GAMES = {
   },
   screws: {
     name: '봄날 나사 풀기', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
+    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+  },
+  shelf: {
+    name: '봄날 선반 정리', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
     label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
