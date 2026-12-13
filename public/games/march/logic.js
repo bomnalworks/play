@@ -2,8 +2,11 @@
 //
 // 병사 부대가 길을 따라 앞으로 걸으며 총을 쏜다. 길에는 차례로
 //   · 숫자 문(+ − × ÷): 부대 한가운데가 지나간 칸의 셈이 병사 수에 걸린다
+//     − 문은 쏠 수 있다. 그 칸에 서서 쏘면 숫자가 줄고, 0을 넘으면 +로 뒤집혀 맞힌 만큼 커진다
 //   · 통: 문 칸 앞을 막고 선 통. 그 칸에 서 있으면 총알이 통 숫자를 깎고, 남은 만큼 병사가 쓰러진다
+//     (0을 넘겨 더 쏘면 +로 뒤집혀 그만큼 병사가 는다)
 //   · 적 무리: 길 전체를 막는다. 다가가는 동안 쏜 만큼 줄고, 남은 만큼 병사와 맞바꾼다
+//     (다 쓰러뜨리고도 더 쏘면 +로 뒤집혀 그만큼 병사가 는다)
 // 이 놓여 있고, 끝에 대장 성이 있다. 대장 성 체력보다 병사가 많이 남아 있으면 통과.
 // 병사가 0이 되면 그 자리에서 진다.
 //
@@ -53,6 +56,11 @@ export const rate = (n) => (n > 0 ? (1 + 1.1 * Math.sqrt(n)) / 100 : 0)
 export const shotsOver = (n, px) => Math.floor(rate(n) * px + 1e-9)
 export const shots = (n) => shotsOver(n, RANGE)
 export const bossShots = (n) => shotsOver(n, BOSS_RANGE)
+// − 칸이 맞는 총알 수 (그 칸에 줄곧 서 있으면). 통이 있으면 통을 지난 뒤 조금만 맞는다. − 가 아니면 안 맞는다
+export const gateShots = (n, cell) => (cell.op === '-' ? (cell.guard ? shotsOver(n, GUARD_AHEAD) : shots(n)) : 0)
+// 숫자를 쏘아 깎았을 때: 남은 수(n − (수 − 맞힌 수)). 0을 넘겨 맞히면 그만큼 는다
+export const hitLeft = (n, count, hit) => n - count + hit
+export const guardAfter = (n, guard) => hitLeft(n, guard, shots(n))
 
 /* ---------- 단계 규칙 ---------- */
 
@@ -92,7 +100,7 @@ export const speedOf = (level, mode = 'normal') => levelSpec(level).speed * (mod
 export function apply(op, v, n) {
   let m = n
   if (op === '+') m = n + v
-  else if (op === '-') m = n - v
+  else if (op === '-') m = n - v // v 가 음수면 (쏘아서 뒤집힌 − 문) 는다
   else if (op === '×') m = n * v
   else if (op === '÷') m = Math.floor(n / v)
   return Math.min(MAX_N, m)
@@ -101,27 +109,30 @@ export function apply(op, v, n) {
 // 칸 하나를 지난 뒤 병사 수의 '기댓값' (길을 만들 때 가장 좋은 칸을 고르는 데 쓴다). 통 숫자는 그 칸에 줄곧 서 있었다고 친다
 export function cellMean(n, cell) {
   let m = n
-  if (cell.guard) m -= Math.max(0, cell.guard - shots(n))
+  if (cell.guard) m = guardAfter(n, cell.guard)
   if (m <= 0) return m
   if (cell.op === '?') return cell.picks.reduce((s, p) => s + Math.max(0, apply(p.op, p.v, m)), 0) / cell.picks.length
-  if (cell.lo !== undefined) return Math.min(MAX_N, apply(cell.op, (cell.lo + cell.hi) / 2, m)) // 범위 칸은 + − 뿐이라 가운데 값이 기댓값
-  return apply(cell.op, cell.v, m)
+  const k = gateShots(m, cell)
+  if (cell.lo !== undefined) return Math.min(MAX_N, apply(cell.op, (cell.lo + cell.hi) / 2 - k, m)) // 범위 칸은 + − 뿐이라 가운데 값이 기댓값
+  return apply(cell.op, cell.v - k, m)
 }
 
-// 칸 하나를 실제로 지날 때 (운이 있으면 rand 로 정한다). { n, op, v } - op·v 는 실제로 걸린 셈
-export function cellRoll(n, cell, rand) {
+// − 칸 숫자에서 맞힌 만큼 뺀 셈. 0을 넘으면 + 로 뒤집힌다
+export const netOf = (op, v, hit) => (op !== '-' || !hit ? { op, v } : v - hit >= 0 ? { op: '-', v: v - hit } : { op: '+', v: hit - v })
+
+// 칸 하나를 실제로 지날 때 (운이 있으면 rand 로 정한다). hit: − 칸이 맞은 총알 수. { n, op, v } - op·v 는 실제로 걸린 셈
+export function cellRoll(n, cell, rand, hit = 0) {
   if (cell.op === '?') {
     const p = cell.picks[Math.min(cell.picks.length - 1, Math.floor(rand() * cell.picks.length))]
     return { n: apply(p.op, p.v, n), op: p.op, v: p.v }
   }
-  if (cell.lo !== undefined) {
-    const v = cell.lo + Math.min(cell.hi - cell.lo, Math.floor(rand() * (cell.hi - cell.lo + 1)))
-    return { n: apply(cell.op, v, n), op: cell.op, v }
-  }
-  return { n: apply(cell.op, cell.v, n), op: cell.op, v: cell.v }
+  let v = cell.v
+  if (cell.lo !== undefined) v = cell.lo + Math.min(cell.hi - cell.lo, Math.floor(rand() * (cell.hi - cell.lo + 1)))
+  const net = netOf(cell.op, v, hit)
+  return { n: apply(net.op, net.v, n), ...net }
 }
 
-export const crowdAfter = (n, e) => n - Math.max(0, e - shots(n))
+export const crowdAfter = (n, e) => hitLeft(n, e, shots(n))
 // 대장 성: 다가가는 동안 쏜 만큼 깎이고, 남은 체력보다 병사가 많아야 이긴다
 export const bossLeft = (n, hp) => n - Math.max(0, hp - bossShots(n))
 const rollRange = (lo, hi, rand) => lo + Math.min(hi - lo, Math.floor(rand() * (hi - lo + 1)))
@@ -136,10 +147,12 @@ function goodCell(n, rng) {
   return { op: '+', v: Math.max(2, Math.round(n * between(rng, 0.35, 0.95)) + 1 + Math.floor(rng() * 3)) }
 }
 
+// − 문은 그 칸에 서서 쏘면 shots(n) 만큼 깎이므로 숫자를 그만큼 크게 낸다. 가끔은 쏘면 + 로 뒤집히는 작은 − 문
 function badCell(n, rng, lethal) {
-  if (lethal) return { op: '-', v: n + 1 + Math.floor(rng() * Math.max(2, n * 0.5)) }
+  if (lethal) return { op: '-', v: shots(n) + n + 1 + Math.floor(rng() * Math.max(2, n * 0.5)) }
   if (n >= 6 && rng() < 0.4) return { op: '÷', v: n >= 14 && rng() < 0.4 ? 3 : 2 }
-  return { op: '-', v: Math.max(1, Math.round(n * between(rng, 0.25, 0.6))) }
+  if (rng() < 0.4 && shots(n) >= 2) return { op: '-', v: Math.max(1, Math.round(shots(n) * between(rng, 0.4, 0.85))) }
+  return { op: '-', v: shots(n) + Math.max(1, Math.round(n * between(rng, 0.25, 0.6))) }
 }
 
 // 함정 문: 겉보기엔 큰 쪽이 손해인 짝
@@ -147,15 +160,23 @@ function trapPair(n, rng) {
   const r = rng()
   if (n < 24 && r < 0.4) return [{ op: '×', v: 2 }, { op: '+', v: n + 2 + Math.floor(rng() * Math.max(2, n * 0.4)) }] // +가 낫다
   if (r < 0.75) return [{ op: '+', v: Math.max(3, Math.round(n * between(rng, 0.55, 0.85))) }, { op: '×', v: 2 }] // ×2 가 낫다
-  if (n >= 8) return [{ op: '-', v: Math.max(2, Math.ceil(n * between(rng, 0.55, 0.7))) }, { op: '÷', v: 2 }] // ÷2 가 낫다
+  if (n >= 8) return [{ op: '-', v: shots(n) + Math.max(2, Math.ceil(n * between(rng, 0.55, 0.7))) }, { op: '÷', v: 2 }] // ÷2 가 낫다
   return [{ op: '+', v: n + 1 }, { op: '×', v: 2 }]
+}
+
+// 뒤집기 함정: − 문이 손해로 보이지만, 그 칸에 서서 쏘면 + 로 뒤집혀 옆 + 문보다 더 는다
+function flipPair(n, rng) {
+  const k = shots(n)
+  const minus = { op: '-', v: Math.max(1, Math.round(k * between(rng, 0.2, 0.4))) }
+  const plus = { op: '+', v: Math.max(1, k - minus.v - 1 - Math.floor(rng() * Math.max(1, k * 0.2))) }
+  return [minus, plus]
 }
 
 // 둘 다 손해: 덜 잃는 쪽을 골라야 한다
 function lesserPair(n, rng) {
   const half = Math.ceil(n / 2)
   const v = Math.max(1, Math.round(half * between(rng, 0.7, 1.3)))
-  return [{ op: '-', v: v === n - Math.floor(n / 2) ? v + 1 : v }, { op: '÷', v: 2 }]
+  return [{ op: '-', v: shots(n) + (v === n - Math.floor(n / 2) ? v + 1 : v) }, { op: '÷', v: 2 }]
 }
 
 // 운 구간 칸: 숫자가 범위로만 보인다 (+·− 만). 가끔 '?' 문
@@ -198,11 +219,13 @@ function gateRow(n, spec, rng, luck) {
   const wTrap = ratio > 2.5 ? spec.trap * 0.4 : spec.trap
   const wLesser = ratio < 0.5 || n < 4 ? 0 : ratio > 2.5 ? 1.2 : ratio > 1.4 ? 0.5 : L < 3 ? 0.05 : 0.18
   const wGood = ratio < 0.6 ? 0.25 : ratio > 1.4 ? 0 : 0.05
-  const sum = wEasy + wTrap + wLesser + wGood
+  const wFlip = shots(n) >= 6 ? 0.12 : 0
+  const sum = wEasy + wTrap + wLesser + wGood + wFlip
   let r = rng() * sum
   let cells
   if ((r -= wEasy) < 0) cells = [goodCell(n, rng), badCell(n, rng, L >= 4 && rng() < 0.15)]
   else if ((r -= wTrap) < 0) cells = trapPair(n, rng)
+  else if ((r -= wFlip) < 0) cells = flipPair(n, rng)
   else if ((r -= wLesser) < 0) cells = lesserPair(n, rng)
   else cells = [goodCell(n, rng), goodCell(n, rng)]
   if (rng() < spec.three) cells.push(rng() < 0.5 ? goodCell(n, rng) : badCell(n, rng, rng() < 0.15))
@@ -234,8 +257,8 @@ function walkRows(rows, choose, rand) {
     if (row.kind === 'crowd') n = crowdAfter(n, row.lo !== undefined ? rollRange(row.lo, row.hi, rand) : row.e)
     else {
       const cell = row.cells[choose(row, n, i)]
-      if (cell.guard) n -= Math.max(0, cell.guard - shots(n))
-      if (n > 0) n = cellRoll(n, cell, rand).n
+      if (cell.guard) n = guardAfter(n, cell.guard)
+      if (n > 0) n = cellRoll(n, cell, rand, gateShots(n, cell)).n
     }
     if (n <= 0) return 0
   }
@@ -345,7 +368,7 @@ const clampX = (x) => Math.max(X_MIN, Math.min(X_MAX, x))
 /** 새 판. mode: 'normal' | 'expert', rand: 운 구간에 쓸 난수 (0~1) */
 export function createGame(level, mode = 'normal', rand = Math.random) {
   const board = generate(level)
-  const rows = clone(board.rows).map((r) => (r.kind === 'gate' ? { ...r, stage: r.cells.some((c) => c.guard) ? 0 : 1, cells: r.cells.map((c) => ({ ...c, walk: 0 })) } : { ...r, walk: 0 }))
+  const rows = clone(board.rows).map((r) => (r.kind === 'gate' ? { ...r, stage: r.cells.some((c) => c.guard) ? 0 : 1, cells: r.cells.map((c) => ({ ...c, walk: 0, gw: 0 })) } : { ...r, walk: 0 }))
   return {
     level: board.level,
     mode,
@@ -386,21 +409,25 @@ function settle(g, o) {
 }
 export const bossHp = (b) => (b.real ?? b.hp)
 
-/** 지금까지 쓰러뜨린 수 */
+/** 지금까지 맞힌 수 (통·적 무리는 수를 넘겨 맞힐 수 있다: 넘친 만큼 + 가 된다) */
 export function killed(g, o, cell) {
-  if (o.kind === 'gate') return cell?.guard ? Math.min(cell.guard, Math.floor(rate(g.n) * cell.walk + 1e-9)) : 0
-  if (o.kind === 'crowd') return o.e === undefined ? 0 : Math.min(o.e, Math.floor(rate(g.n) * o.walk + 1e-9))
+  if (o.kind === 'gate') return cell?.guard ? Math.floor(rate(g.n) * cell.walk + 1e-9) : 0
+  if (o.kind === 'crowd') return o.e === undefined ? 0 : Math.floor(rate(g.n) * o.walk + 1e-9)
   return Math.min(bossHp(o), Math.floor(rate(g.n) * o.walk + 1e-9))
 }
+/** − 칸이 지금까지 맞은 수 */
+export const gateHit = (g, cell) => (cell.op === '-' ? Math.floor(rate(g.n) * cell.gw + 1e-9) : 0)
 
 // [a, b] 구간 중 o 를 쏘는 구간에 든 길이를 쌓는다
 function shoot(g, o, a, b) {
   const overlap = (lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo))
   if (o.kind === 'gate') {
-    if (o.stage !== 0) return
-    const len = overlap(o.d - GUARD_AHEAD - RANGE, o.d - GUARD_AHEAD)
     const cell = o.cells[cellAt(o, g.x)]
-    if (len > 0 && cell.guard) cell.walk += len
+    if (cell.guard && !cell.passed) {
+      // 통이 먼저 맞는다. 통 줄을 지난 뒤 비껴 들어간 칸이면 남은 거리도 통이 맞는다
+      cell.walk += overlap(o.d - GUARD_AHEAD - RANGE, o.d - GUARD_AHEAD)
+      if (o.stage !== 0) cell.walk += overlap(o.d - GUARD_AHEAD, o.d)
+    } else if (cell.op === '-') cell.gw += overlap(cell.guard ? o.d - GUARD_AHEAD : o.d - RANGE, o.d)
   } else {
     const len = overlap(o.d - (o.kind === 'boss' ? BOSS_RANGE : RANGE), o.d)
     if (len > 0) {
@@ -424,13 +451,14 @@ function lose(g, why, ev) {
 function hitGuard(g, o, k, ev) {
   const cell = o.cells[k]
   const loss = cell.guard - killed(g, o, cell)
-  cell.left = Math.max(0, loss)
+  cell.left = loss
   cell.passed = true
+  g.n -= loss
   if (loss > 0) {
-    g.n -= loss
     ev.push({ kind: 'guard', row: g.i, cell: k, loss })
     if (g.n <= 0) lose(g, 'guard', ev)
-  } else ev.push({ kind: 'break', row: g.i, cell: k })
+  } else ev.push({ kind: 'break', row: g.i, cell: k, gain: -loss })
+  g.peak = Math.max(g.peak, g.n)
 }
 
 // o 의 표시 지점에 닿았을 때
@@ -450,7 +478,7 @@ function arrive(g, o, ev) {
       if (g.over) return
     }
     const before = g.n
-    const res = cellRoll(g.n, o.cells[k], g.rand)
+    const res = cellRoll(g.n, o.cells[k], g.rand, gateHit(g, o.cells[k]))
     g.n = res.n
     o.took = k
     o.got = { op: res.op, v: res.v }
@@ -464,8 +492,8 @@ function arrive(g, o, ev) {
     o.left = loss
     o.done = true
     g.i += 1
-    g.n -= Math.max(0, loss)
-    ev.push({ kind: 'crowd', row: g.i - 1, loss: Math.max(0, loss) })
+    g.n = Math.min(MAX_N, g.n - loss)
+    ev.push({ kind: 'crowd', row: g.i - 1, loss: Math.max(0, loss), gain: Math.max(0, -loss) })
     if (g.n <= 0) return lose(g, 'crowd', ev)
   } else {
     settle(g, o)
@@ -524,10 +552,10 @@ export function playChoices(level, choose, rand = Math.random) {
     }
     const cell = row.cells[choose(row, n, i)]
     if (cell.guard) {
-      n -= Math.max(0, cell.guard - shots(n))
+      n = guardAfter(n, cell.guard)
       if (n <= 0) return { won: false, n: 0, at: i, why: 'guard' }
     }
-    n = cellRoll(n, cell, rand).n
+    n = cellRoll(n, cell, rand, gateShots(n, cell)).n
     if (n <= 0) return { won: false, n: 0, at: i, why: 'gate' }
   }
   const b = board.boss

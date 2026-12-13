@@ -11,7 +11,7 @@ import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import {
   W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
-  levelSpec, generate, createGame, restart, step, current, killed, bossHp, cellAt, prepare, speedOf,
+  levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
 } from './logic.js'
 
 // 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
@@ -46,6 +46,8 @@ const TUNES = {
   down: [[262, 0.07, 0], [196, 0.09, 60]],
   hit: [[150, 0.06, 0]],
   smash: [[880, 0.04, 0], [1320, 0.06, 40]],
+  flip: [[523, 0.04, 0], [784, 0.04, 50], [1047, 0.07, 100]],
+  pop: [[1200, 0.02, 0]],
   luck: [[523, 0.05, 0], [659, 0.05, 60], [784, 0.07, 120]],
   go: GO,
   over: TIME_UP,
@@ -107,7 +109,13 @@ let target = W / 2 // 손가락·자판이 가리키는 부대 자리
 let drag = null // { id, px, x }
 const keys = new Set()
 let fx = [] // 떠오르는 글자·배너 { kind, t0, dur, … }
-let sparks = [] // 부서지는 조각
+let sparks = [] // 부서지는 조각 { x, y, vx, vy, t0, dur, color, size, g(중력) }
+let shake = { t0: 0, dur: 0, amp: 0 } // 화면 흔들림
+let flash = { t0: 0, color: '' } // 화면 가장자리 번쩍임
+let born = [] // 부대 그림 k 번째 병사가 나타난 시각 (늘어날 때 하나씩 튀어나온다)
+let shownMany = 0 // 지금 그려진 병사 그림 수
+let bump = 0 // 병사 수 글자가 커졌다 작아지는 시각
+let snap = false // 공유 그림을 그리는 중 (효과를 남기지 않는다)
 let luckSaid = false
 let dirty = true
 
@@ -152,42 +160,98 @@ function begin() {
 }
 
 const signOf = (op) => (op === '-' ? '−' : op)
-const label = (cell) => {
+// − 칸은 맞은 만큼 줄어든 숫자로 (0을 넘으면 + 로)
+const netStr = (x) => (x > 0 ? `−${x}` : `+${-x}`)
+const label = (cell, hit = 0) => {
   if (cell.op === '?') return '?'
+  if (cell.op === '-' && cell.lo !== undefined) return `${netStr(cell.lo - hit)}~${netStr(cell.hi - hit)}`
   if (cell.lo !== undefined) return `${signOf(cell.op)}${cell.lo}~${cell.hi}`
+  if (cell.op === '-') return netStr(cell.v - hit)
   return `${signOf(cell.op)}${cell.v}`
 }
+// − 칸이 + 로 뒤집혔나 (범위 칸은 가장 큰 수까지 넘어야)
+const flippedCell = (cell, hit) => cell.op === '-' && hit > (cell.lo !== undefined ? cell.hi : cell.v)
 const goodOp = (op) => op === '+' || op === '×'
 
-// 놀이에서 생긴 일(events)을 소리·글자로
+// 놀이에서 생긴 일(events)을 소리·글자·효과로
 function react(events, now) {
   for (const e of events) {
     if (e.kind === 'gate') {
       const up = e.after >= e.before
       Sound.play(up ? 'up' : 'down')
-      fx.push({ kind: 'float', t0: now, dur: 900, x: game.x, y: SQUAD_Y - 40, text: `${signOf(e.op)}${e.v}`, color: up ? LOOK.good : LOOK.bad, big: true })
+      bump = now
+      fx.push({ kind: 'float', t0: now, dur: 900, x: game.x, y: SQUAD_Y - 52, text: `${signOf(e.op)}${e.v}`, color: up ? LOOK.good : LOOK.bad, big: true })
+      fx.push({ kind: 'ring', t0: now, dur: 450, x: game.x, y: SQUAD_Y, color: up ? LOOK.good : LOOK.bad })
+      if (up) burst(game.x, SQUAD_Y - 6, LOOK.good, now, 16, '✨')
+      else {
+        hurt(now, 4)
+        burst(game.x, SQUAD_Y - 6, LOOK.bad, now, 10)
+      }
       say(t('{op} 문 · 병사 {n}', { op: `${signOf(e.op)}${e.v}`, n: Math.max(0, e.after) }))
     } else if (e.kind === 'guard' || e.kind === 'crowd') {
-      Sound.play('hit')
-      if (Sound.on) navigator.vibrate?.(20)
-      if (e.loss > 0) fx.push({ kind: 'float', t0: now, dur: 800, x: game.x + 26, y: SQUAD_Y - 18, text: `−${e.loss}`, color: LOOK.bad })
+      const row = game.rows[e.row]
+      const y = e.kind === 'guard' ? SQUAD_Y - 24 : SQUAD_Y - 14
+      const x = e.kind === 'guard' ? cellCenterX(row, e.cell) : game.x
+      bump = now
+      if (e.loss > 0) {
+        Sound.play('hit')
+        if (Sound.on) navigator.vibrate?.(25)
+        hurt(now, Math.min(10, 4 + e.loss / 4))
+        boom(x, y, now, 1)
+        fx.push({ kind: 'float', t0: now, dur: 800, x: game.x + 30, y: SQUAD_Y - 30, text: `−${e.loss}`, color: LOOK.bad, big: true })
+      } else if (e.gain > 0) {
+        Sound.play('flip')
+        burst(game.x, SQUAD_Y - 8, LOOK.good, now, 14, '✨')
+        fx.push({ kind: 'float', t0: now, dur: 900, x: game.x + 30, y: SQUAD_Y - 30, text: `+${e.gain}`, color: LOOK.good, big: true })
+      }
     } else if (e.kind === 'break') {
       Sound.play('smash')
       const row = game.rows[e.row]
-      burst(cellCenterX(row, e.cell), SQUAD_Y - 8, LOOK.barrel, now)
+      boom(cellCenterX(row, e.cell), SQUAD_Y - 24, now, 0.8)
+      shakeIt(now, 3, 160)
+      if (e.gain > 0) {
+        bump = now
+        fx.push({ kind: 'float', t0: now, dur: 900, x: game.x + 30, y: SQUAD_Y - 30, text: `+${e.gain}`, color: LOOK.good, big: true })
+      }
     } else if (e.kind === 'won') win(now)
     else if (e.kind === 'over') lose(now)
   }
 }
 
+function shakeIt(now, amp, dur) {
+  if (snap || calm()) return
+  if (now - shake.t0 < shake.dur && shake.amp > amp) return
+  shake = { t0: now, dur, amp }
+}
+// 병사가 다쳤을 때: 흔들림 + 가장자리 붉게
+function hurt(now, amp) {
+  shakeIt(now, amp, 240)
+  flash = { t0: now, color: LOOK.bad }
+}
+// 쾅: 큰 불꽃 그림 + 조각
+function boom(x, y, now, size) {
+  if (snap) return
+  fx.push({ kind: 'boom', t0: now, dur: 420, x, y, size })
+  burst(x, y, LOOK.bullet, now, 12)
+}
 const cellCenterX = (row, k) => ROAD_L + ((k + 0.5) / row.cells.length) * (ROAD_R - ROAD_L)
 
-function burst(x, y, color, now) {
-  if (calm()) return
-  for (let k = 0; k < 10; k++) {
+function burst(x, y, color, now, many = 10, glyph = '') {
+  if (calm() || snap) return
+  if (sparks.length > 220) sparks.splice(0, sparks.length - 220)
+  for (let k = 0; k < many; k++) {
     const a = Math.random() * Math.PI * 2
-    const v = 60 + Math.random() * 90
-    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, t0: now, dur: 500, color })
+    const v = 60 + Math.random() * 110
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, t0: now, dur: 450 + Math.random() * 250, color, size: 3 + Math.random() * 3, glyph: glyph && k % 3 === 0 ? glyph : '' })
+  }
+}
+// 총알이 맞은 자리에 작은 불티
+function spark(x, y, now) {
+  if (calm() || snap || sparks.length > 220) return
+  for (let k = 0; k < 3; k++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4
+    const v = 40 + Math.random() * 70
+    sparks.push({ x: x + (Math.random() - 0.5) * 14, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t0: now, dur: 260, color: LOOK.bullet, size: 2.5 })
   }
 }
 
@@ -198,7 +262,10 @@ function win(now) {
   if (!(best >= game.level)) store.write(BEST_KEYS[mode], game.level)
   endAt = now
   logEvent('clear')
-  burst(W / 2, screenY(game.boss.d) + 20, LOOK.castle, now)
+  const by = screenY(game.boss.d)
+  for (let k = 0; k < 4; k++) setTimeout(() => boom(W / 2 + (k - 1.5) * 44, by - 40 + (k % 2) * 26, performance.now(), 1.3), k * 90)
+  shakeIt(now, 9, 450)
+  burst(W / 2, by - 30, LOOK.castle, now, 20)
   fx.push({ kind: 'banner', t0: now + 150, dur: 1300, text: t('통과!') })
   setTimeout(() => {
     Sound.play('clear')
@@ -219,6 +286,7 @@ function lose(now) {
   runs[mode].stop()
   logEvent('over')
   Sound.play('over')
+  hurt(now, 8)
   if (Sound.on) navigator.vibrate?.([60, 40, 60])
   say(`${t(WHY[game.why] ?? WHY.gate)}. ${t('화면을 누르면 이 단계를 처음부터')}`)
 }
@@ -262,6 +330,8 @@ function start(next) {
   drag = null
   fx = []
   sparks = []
+  born = []
+  shownMany = 0
   luckSaid = false
   endAt = 0
   againUntil = 0
@@ -492,25 +562,28 @@ function drawGate(row) {
   row.cells.forEach((cell, k) => {
     const x = ROAD_L + k * cw
     const took = row.done && row.took === k
+    const hit = row.done ? 0 : gateHit(game, cell)
     const luckCell = cell.op === '?' || cell.lo !== undefined
-    const good = cell.op !== '?' && goodOp(cell.op)
+    const good = cell.op !== '?' && (goodOp(cell.op) || flippedCell(cell, hit))
     const bg = fog ? LOOK.fogBg : luckCell ? LOOK.luckBg : good ? LOOK.goodBg : LOOK.badBg
     const fg = fog ? LOOK.soft : luckCell ? LOOK.luck : good ? LOOK.good : LOOK.bad
     ctx.globalAlpha = row.done && !took ? 0.35 : 1
-    roundRect(x + 3, y - 22, cw - 6, 44, 10)
+    // 맞는 중인 − 칸은 살짝 떨린다
+    const jig = hit && !row.done && cell.uiHitAt && performance.now() - cell.uiHitAt < 90 ? 1.5 : 0
+    roundRect(x + 3 + jig, y - 22, cw - 6, 44, 10)
     ctx.fillStyle = bg
     ctx.fill()
     ctx.lineWidth = took ? 3 : 1.5
     ctx.strokeStyle = fg
     ctx.stroke()
-    const str = fog ? '···' : row.done && took && row.got && luckCell ? `${signOf(row.got.op)}${row.got.v}` : label(cell)
-    fitText(str, x + cw / 2, y + 1, n === 3 ? 22 : 26, cw - 16, fg)
+    const str = fog ? '···' : row.done && took && row.got ? `${signOf(row.got.op)}${row.got.v}` : label(cell, hit)
+    fitText(str, x + cw / 2 + jig, y + 1, n === 3 ? 22 : 26, cw - 16, fg)
     ctx.globalAlpha = 1
     // 통: 문 바로 앞, 그 칸 길 위
     if (cell.guard && !cell.passed) {
       const left = cell.guard - killed(game, row, cell)
       const by = screenY(row.d - GUARD_AHEAD) - 4
-      if (by < H + 30) drawBarrel(x + cw / 2, by, fog ? '?' : String(Math.max(0, left)))
+      if (by < H + 30) drawBarrel(x + cw / 2, by, fog ? null : left, cell.uiHitAt)
     }
   })
   // 기둥
@@ -518,17 +591,74 @@ function drawGate(row) {
   for (let k = 1; k < n; k++) ctx.fillRect(ROAD_L + k * cw - 2, y - 26, 4, 52)
 }
 
-function drawBarrel(x, y, str) {
-  roundRect(x - 22, y - 16, 44, 32, 8)
-  ctx.fillStyle = LOOK.barrel
-  ctx.fill()
-  ctx.fillStyle = LOOK.barrelTop
-  ctx.fillRect(x - 22, y - 7, 44, 3)
-  ctx.fillRect(x - 22, y + 5, 44, 3)
-  text(str, x, y + 1, 15, '#fff8ea')
+// 남은 수 left (음수면 + 로 뒤집힌 것), null 이면 안 보이는 수
+function drawBarrel(x, y, left, hitAt) {
+  const jig = hitAt && performance.now() - hitAt < 90 ? 1.5 : 0
+  if (EMOJI) emoji(ICON.barrel, x + jig, y - 2, 34)
+  else {
+    roundRect(x - 22, y - 16, 44, 32, 8)
+    ctx.fillStyle = LOOK.barrel
+    ctx.fill()
+    ctx.fillStyle = LOOK.barrelTop
+    ctx.fillRect(x - 22, y - 7, 44, 3)
+    ctx.fillRect(x - 22, y + 5, 44, 3)
+  }
+  const str = left === null ? '?' : left > 0 ? String(left) : `+${-left}`
+  pill(str, x, y + 16, 14, left !== null && left <= 0 ? LOOK.good : LOOK.barrel, '#fff8ea')
 }
 
-// 사람 모양 하나 (머리 + 몸)
+// 둥근 글자 상자
+function pill(str, x, y, size, bg, fg) {
+  ctx.font = `800 ${size}px ${FONT}`
+  const w = Math.max(size * 2, ctx.measureText(str).width + size)
+  roundRect(x - w / 2, y - size * 0.8, w, size * 1.6, size * 0.8)
+  ctx.fillStyle = bg
+  ctx.fill()
+  text(str, x, y + 1, size, fg)
+}
+
+/* ---------- 이모지 그림 ---------- */
+
+// 병사·적·대장은 이모지로 그린다. 기기마다 모양은 조금 다르다. 이모지를 못 그리는 기기면 도형으로
+const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Samsung Color Emoji", "Twemoji Mozilla", sans-serif'
+const ICON = { soldier: '💂', enemy: '🧟', barrel: '🛢️', boss: '👹', castle: '🏰', boom: '💥' }
+const sprites = new Map()
+function sprite(ch, size) {
+  const key = `${ch}|${size}|${dpr}`
+  let cv = sprites.get(key)
+  if (cv) return cv
+  const px = Math.ceil(size * 1.25 * Math.max(1, dpr))
+  cv = document.createElement('canvas')
+  cv.width = px
+  cv.height = px
+  const c = cv.getContext('2d')
+  c.font = `${Math.round(px / 1.25)}px ${EMOJI_FONT}`
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillText(ch, px / 2, px / 2 + px * 0.04)
+  sprites.set(key, cv)
+  return cv
+}
+function emoji(ch, x, y, size, scale = 1) {
+  const s = size * 1.25 * scale
+  ctx.drawImage(sprite(ch, size), x - s / 2, y - s / 2, s, s)
+}
+// 이모지가 색으로 그려지나 (안 되면 네모·빈칸이 나온다)
+const EMOJI = (() => {
+  try {
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 24
+    const c = cv.getContext('2d')
+    c.font = `20px ${EMOJI_FONT}`
+    c.textBaseline = 'middle'
+    c.fillText(ICON.enemy, 0, 12)
+    const d = c.getImageData(0, 0, 24, 24).data
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && (Math.abs(d[i] - d[i + 1]) > 30 || Math.abs(d[i + 1] - d[i + 2]) > 30)) return true
+  } catch {}
+  return false
+})()
+
+// 사람 모양 하나 (이모지를 못 그릴 때)
 function person(x, y, body, head, s = 1) {
   ctx.fillStyle = body
   roundRect(x - 4 * s, y - 2 * s, 8 * s, 10 * s, 3 * s)
@@ -538,54 +668,83 @@ function person(x, y, body, head, s = 1) {
   ctx.fillStyle = head
   ctx.fill()
 }
+const wobble = (k) => Math.sin(k * 12.9898) * 43758.5453 % 1 // k 마다 정해진 흔들림 (-1~1)
 
-function drawCrowd(row) {
-  const y = screenY(row.d)
-  if (y < -60 || y > H + 40) return
-  const known = row.e !== undefined
-  const left = known ? Math.max(0, row.e - killed(game, row)) : null
-  const shown = row.done ? row.left ?? 0 : known ? left : Math.round((row.lo + row.hi) / 2)
-  const many = Math.min(24, Math.max(0, shown))
-  const fog = hidden(row.d)
-  for (let k = 0; k < many; k++) {
-    const col = k % 8
-    const line = Math.floor(k / 8)
-    const x = ROAD_L + 22 + col * ((ROAD_R - ROAD_L - 44) / 7) + (line % 2) * 8
-    person(x, y - line * 14, LOOK.enemy, LOOK.enemy, 1)
-  }
-  if (row.done) return
-  const str = fog ? '?' : known ? String(left) : `${row.lo}~${row.hi}`
-  roundRect(W / 2 - 34, y - 52, 68, 24, 12)
-  ctx.fillStyle = row.lo !== undefined ? LOOK.luckBg : LOOK.badBg
-  ctx.fill()
-  text(str, W / 2, y - 40, 15, row.lo !== undefined ? LOOK.luck : LOOK.bad)
+// 적 무리 k 번째 자리
+const ENEMY_COLS = 9
+function enemySpot(k, y) {
+  const col = k % ENEMY_COLS
+  const line = Math.floor(k / ENEMY_COLS)
+  const x = ROAD_L + 18 + col * ((ROAD_R - ROAD_L - 36) / (ENEMY_COLS - 1)) + (line % 2 ? 9 : 0) + wobble(k) * 4
+  return [Math.min(ROAD_R - 12, x), y - line * 15 + wobble(k + 7) * 3]
 }
 
-function drawBoss() {
+function drawCrowd(row, now) {
+  const y = screenY(row.d)
+  if (y < -80 || y > H + 40) return
+  const known = row.e !== undefined
+  const left = row.done ? row.left ?? 0 : known ? row.e - killed(game, row) : Math.round((row.lo + row.hi) / 2)
+  const many = Math.min(45, Math.max(0, left))
+  const fog = hidden(row.d)
+  const hitFresh = row.uiHitAt && now - row.uiHitAt < 90
+  // 뒤쪽 줄부터
+  for (let k = many - 1; k >= 0; k--) {
+    const [x, ey] = enemySpot(k, y)
+    const bob = Math.sin(now / 140 + k) * 1.5
+    if (EMOJI) emoji(ICON.enemy, x, ey + bob, 20, k === 0 && hitFresh ? 1.15 : 1)
+    else person(x, ey + bob, LOOK.enemy, LOOK.enemy, 1)
+  }
+  // 다 쓰러뜨리고 더 맞혀 + 로 뒤집힌 무리: 우리 편이 되어 기다린다
+  if (left < 0 && !row.done) {
+    const join = Math.min(18, -left)
+    for (let k = 0; k < join; k++) {
+      const [x, ey] = enemySpot(k, y)
+      if (EMOJI) emoji(ICON.soldier, x, ey, 18)
+      else person(x, ey, LOOK.soldier, LOOK.soldierHead, 1)
+    }
+  }
+  if (row.done) return
+  const top = y - Math.ceil(Math.max(1, many) / ENEMY_COLS) * 15 - 22
+  const luckLabel = !known && row.lo !== undefined
+  const str = fog ? '?' : luckLabel ? `${row.lo}~${row.hi}` : left > 0 ? String(left) : `+${-left}`
+  const bg = luckLabel ? LOOK.luckBg : left <= 0 && !fog ? LOOK.good : LOOK.bad
+  const fg = luckLabel ? LOOK.luck : '#ffffff'
+  const big = hitFresh ? 17 : 15
+  pill(str, W / 2, top, big, bg, fg)
+}
+
+function drawBoss(now) {
   const b = game.boss
   const y = screenY(b.d)
-  if (y < -120 || y > H + 60) return
-  const x0 = W / 2 - 100
-  ctx.fillStyle = LOOK.castle
-  ctx.fillRect(x0, y - 70, 200, 70)
-  ctx.fillStyle = LOOK.castleDark
-  for (let k = 0; k < 6; k++) ctx.fillRect(x0 + k * 38, y - 84, 20, 16)
-  roundRect(W / 2 - 18, y - 34, 36, 34, 14)
-  ctx.fill()
-  // 깃발
-  ctx.fillStyle = LOOK.castleDark
-  ctx.fillRect(W / 2 - 1, y - 118, 3, 36)
-  ctx.fillStyle = LOOK.flag
-  ctx.beginPath()
-  ctx.moveTo(W / 2 + 2, y - 118)
-  ctx.lineTo(W / 2 + 26, y - 110)
-  ctx.lineTo(W / 2 + 2, y - 102)
-  ctx.fill()
+  if (y < -140 || y > H + 60) return
+  const hitFresh = b.uiHitAt && now - b.uiHitAt < 90
+  const jig = hitFresh ? (Math.random() - 0.5) * 3 : 0
+  if (EMOJI && !b.done) {
+    emoji(ICON.castle, W / 2 + jig, y - 52, 92)
+    emoji(ICON.boss, W / 2 + jig, y - 112, 34)
+    // 성 양옆 졸개
+    for (let k = 0; k < 6; k++) emoji(ICON.enemy, W / 2 + (k < 3 ? -1 : 1) * (70 + (k % 3) * 22), y - 12 - (k % 3) * 6, 18)
+  } else if (EMOJI) {
+    emoji(ICON.boom, W / 2, y - 50, 70)
+  } else {
+    const x0 = W / 2 - 100
+    ctx.fillStyle = LOOK.castle
+    ctx.fillRect(x0, y - 70, 200, 70)
+    ctx.fillStyle = LOOK.castleDark
+    for (let k = 0; k < 6; k++) ctx.fillRect(x0 + k * 38, y - 84, 20, 16)
+    roundRect(W / 2 - 18, y - 34, 36, 34, 14)
+    ctx.fill()
+    ctx.fillStyle = LOOK.castleDark
+    ctx.fillRect(W / 2 - 1, y - 118, 3, 36)
+    ctx.fillStyle = LOOK.flag
+    ctx.beginPath()
+    ctx.moveTo(W / 2 + 2, y - 118)
+    ctx.lineTo(W / 2 + 26, y - 110)
+    ctx.lineTo(W / 2 + 2, y - 102)
+    ctx.fill()
+  }
   if (b.done) return
-  roundRect(W / 2 - 46, y - 62, 92, 24, 12)
-  ctx.fillStyle = LOOK.shade
-  ctx.fill()
-  text(bossText(), W / 2, y - 50, 15, b.lo !== undefined && b.real === undefined ? LOOK.luck : LOOK.bad)
+  pill(bossText(), W / 2, y - 6, hitFresh ? 17 : 15, b.lo !== undefined && b.real === undefined ? LOOK.luck : LOOK.bad, '#ffffff')
 }
 
 // 대장 성 남은 체력 (운 구간이면 맞기 전까지 폭으로)
@@ -595,62 +754,165 @@ function bossText() {
   return String(Math.max(0, bossHp(b) - killed(game, b)))
 }
 
-function squadSpots(n) {
-  const many = Math.min(n, 36)
+// 부대 그림 자리: 가운데부터 육각 고리로 빽빽이 (최대 61명까지 그리고, 그보다 많으면 숫자로)
+const SQUAD_MAX = 61
+const SPOTS = (() => {
   const out = []
-  for (let k = 0; k < many; k++) {
-    const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6) // 육각 고리
+  for (let k = 0; k < SQUAD_MAX; k++) {
+    const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6)
     const first = ring === 0 ? 0 : 3 * ring * (ring - 1) + 1
-    const i = k - first
-    const a = ring === 0 ? 0 : (i / (6 * ring)) * Math.PI * 2
-    out.push([Math.cos(a) * ring * 11, Math.sin(a) * ring * 9])
+    const a = ring === 0 ? 0 : ((k - first) / (6 * ring)) * Math.PI * 2 + ring * 0.4
+    out.push([Math.cos(a) * ring * 10.5 + wobble(k) * 2, Math.sin(a) * ring * 7.5 + wobble(k + 3) * 1.5])
   }
   return out
-}
+})()
 
 function drawSquad(now) {
   if (game.n <= 0) return
-  const spots = squadSpots(game.n)
-  for (const [dx, dy] of spots) person(game.x + dx, SQUAD_Y + dy, LOOK.soldier, LOOK.soldierHead, 1)
-  // 총알 (그림만): 쏘는 중이면 앞으로 줄줄이
-  const aim = aimY()
-  if (aim !== null && !game.won && !game.over && started) {
-    ctx.fillStyle = LOOK.bullet
-    const shooters = spots.slice(0, Math.min(6, spots.length))
-    shooters.forEach(([dx, dy], k) => {
-      const len = SQUAD_Y + dy - 14 - aim
-      if (len <= 0) return
-      for (let p = ((now / 4 + k * 37) % 40); p < len; p += 40) ctx.fillRect(game.x + dx - 1, SQUAD_Y + dy - 14 - p, 2, 8)
-    })
+  const many = Math.min(game.n, SQUAD_MAX)
+  // 늘면 하나씩 튀어나오고, 줄면 쓰러진 자리에 조각이 튄다
+  if (!snap) {
+    if (many > shownMany) for (let k = shownMany; k < many; k++) born[k] = now + (k - shownMany) * 14
+    else if (many < shownMany) {
+      for (let k = many; k < shownMany && k < many + 14; k++) burst(game.x + SPOTS[k][0], SQUAD_Y + SPOTS[k][1], LOOK.bad, now, 2)
+    }
+    shownMany = many
   }
+  const walking = started && !game.won && !game.over
+  const order = []
+  for (let k = 0; k < many; k++) order.push(k)
+  order.sort((a, b) => SPOTS[a][1] - SPOTS[b][1]) // 위(먼 쪽)부터
+  for (const k of order) {
+    const [dx, dy] = SPOTS[k]
+    const p = snap ? 1 : (now - (born[k] ?? 0)) / 260
+    if (p < 0) continue
+    const sc = p >= 1 ? 1 : 1 + 0.5 * Math.sin(p * Math.PI) - 0.5 * (1 - p) // 툭 튀어나온다
+    const bob = walking ? Math.abs(Math.sin(now / 110 + k * 1.3)) * -2.5 : 0
+    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 19, Math.max(0.1, sc))
+    else person(game.x + dx, SQUAD_Y + dy + bob, LOOK.soldier, LOOK.soldierHead, Math.max(0.1, sc))
+  }
+  drawBullets(now, many)
   // 병사 수
-  const top = SQUAD_Y - Math.sqrt(Math.min(game.n, 36)) * 6 - 30
+  const top = SQUAD_Y - Math.sqrt(many) * 5.5 - 34
   const str = String(game.n)
-  ctx.font = `800 17px ${FONT}`
+  const q = (now - bump) / 300
+  const size = q >= 0 && q < 1 ? 17 + 7 * Math.sin(q * Math.PI) : 17
+  ctx.font = `800 ${size}px ${FONT}`
   const w = Math.max(40, ctx.measureText(str).width + 22)
-  roundRect(game.x - w / 2, top - 13, w, 26, 13)
+  roundRect(game.x - w / 2, top - size * 0.78, w, size * 1.56, size * 0.78)
   ctx.fillStyle = LOOK.soldier
   ctx.fill()
-  text(str, game.x, top, 17, '#ffffff')
+  text(str, game.x, top, size, '#ffffff')
 }
 
-// 지금 쏘고 있는 곳의 화면 높이 (안 쏘면 null)
-function aimY() {
+// 총알: 앞줄 병사들이 지금 쏘는 곳으로 줄줄이
+function drawBullets(now, many) {
+  const aim = aimTarget()
+  if (!aim || game.won || game.over || !started || snap) return
+  const shooters = Math.min(many, 4 + Math.floor(Math.sqrt(game.n) * 1.4), 14)
+  ctx.fillStyle = LOOK.bullet
+  for (let k = 0; k < shooters; k++) {
+    const [dx, dy] = SPOTS[k]
+    const sx = game.x + dx
+    const sy = SQUAD_Y + dy - 12
+    const tx = aim.spread ? aim.x + wobble(k * 5) * aim.spread : aim.x + dx * 0.3
+    const len = sy - aim.y
+    if (len <= 0) continue
+    const speed = 900 // 화면 거리/초
+    for (let j = 0; j < 3; j++) {
+      const p = ((now * speed) / 1000 / len + k * 0.137 + j / 3) % 1
+      const x = sx + (tx - sx) * p
+      const y = sy - len * p
+      ctx.globalAlpha = 0.35
+      ctx.fillRect(x - 1, y + 4, 2, 7)
+      ctx.globalAlpha = 1
+      ctx.beginPath()
+      ctx.arc(x, y, 2.2, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // 총구 불빛
+    if ((now / 60 + k) % 3 < 1) {
+      ctx.globalAlpha = 0.8
+      ctx.beginPath()
+      ctx.arc(sx, sy, 3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.globalAlpha = 1
+    }
+  }
+}
+
+// 지금 쏘고 있는 곳 { x, y, spread } (안 쏘면 null)
+function aimTarget() {
   const o = current(game)
   if (o.kind === 'gate') {
-    if (o.stage !== 0) return null
-    const cell = o.cells[cellAt(o, game.x)]
-    const from = o.d - GUARD_AHEAD
-    if (!cell.guard || cell.passed || game.d < from - RANGE) return null
-    return screenY(from) - 20
+    const k = cellAt(o, game.x)
+    const cell = o.cells[k]
+    const cx = cellCenterX(o, k)
+    if (cell.guard && !cell.passed) {
+      if (game.d < o.d - GUARD_AHEAD - RANGE) return null
+      return { x: cx, y: screenY(o.d - GUARD_AHEAD) - 8 }
+    }
+    if (cell.op !== '-' || game.d < (cell.guard ? o.d - GUARD_AHEAD : o.d - RANGE)) return null
+    return { x: cx, y: screenY(o.d) - 20 }
   }
   const range = o.kind === 'boss' ? BOSS_RANGE : RANGE
   if (game.d < o.d - range) return null
-  return screenY(o.d) - (o.kind === 'boss' ? 30 : 6)
+  return o.kind === 'boss' ? { x: W / 2, y: screenY(o.d) - 50, spread: 30 } : { x: W / 2, y: screenY(o.d) - 4, spread: 120 }
+}
+
+// 총알이 맞을 때마다 맞은 자리에 불티, − 문·통·적 무리가 + 로 뒤집히면 알린다
+function watchHits(now) {
+  if (game.won || game.over) return
+  const o = current(game)
+  const aim = aimTarget()
+  let count = 0
+  let holder = o
+  let flipAt = Infinity
+  if (o.kind === 'gate') {
+    const cell = o.cells[cellAt(o, game.x)]
+    holder = cell
+    if (cell.guard && !cell.passed) {
+      count = killed(game, o, cell)
+      flipAt = cell.guard
+    } else {
+      count = gateHit(game, cell)
+      flipAt = cell.op === '-' ? (cell.lo !== undefined ? cell.hi : cell.v) : Infinity
+      if (cell.guard) holder = { get uiK() { return cell.uiG }, set uiK(v) { cell.uiG = v } } // 통을 지난 뒤 − 칸 셈은 따로
+    }
+  } else {
+    count = killed(game, o)
+    flipAt = o.kind === 'crowd' && o.e !== undefined ? o.e : Infinity
+  }
+  const before = holder.uiK ?? 0
+  if (count > before && aim) {
+    for (let k = 0; k < Math.min(2, count - before); k++) {
+      if (o.kind === 'crowd') {
+        const many = Math.max(1, Math.min(45, (o.e ?? 0) - count))
+        const [x, y] = enemySpot(Math.floor(Math.random() * Math.min(many, ENEMY_COLS)), screenY(o.d))
+        spark(x, y, now)
+      } else spark(aim.x + (aim.spread ? (Math.random() - 0.5) * aim.spread : 0), aim.y, now)
+    }
+    if (o.kind === 'gate') (o.cells[cellAt(o, game.x)]).uiHitAt = now
+    else o.uiHitAt = now
+    if (before <= flipAt && count > flipAt) {
+      Sound.play('flip')
+      fx.push({ kind: 'float', t0: now, dur: 900, x: aim.x, y: aim.y - 18, text: t('+로 뒤집혔어요'), color: LOOK.good })
+      burst(aim.x, aim.y, LOOK.good, now, 12, '✨')
+    }
+  }
+  holder.uiK = count
 }
 
 function drawHud() {
-  // 위: 걸어온 길 막대 + 대장 성 체력
+  // 위: 걸어온 길 막대 + 대장 성 체력 (뒤로 지나가는 것과 안 겹쳐 보이게 띠를 깐다)
+  const band = ctx.createLinearGradient(0, 0, 0, 58)
+  band.addColorStop(0, LOOK.road)
+  band.addColorStop(0.7, LOOK.road)
+  band.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = band
+  ctx.globalAlpha = 0.85
+  ctx.fillRect(0, 0, W, 58)
+  ctx.globalAlpha = 1
   const p = clamp01(game.d / game.length)
   roundRect(12, 10, W - 24, 6, 3)
   ctx.fillStyle = LOOK.line
@@ -685,7 +947,32 @@ function drawFx(now, kind) {
     const p = (now - f.t0) / f.dur
     if (kind === 'float') {
       ctx.globalAlpha = 1 - clamp01((p - 0.5) / 0.5)
-      text(f.text, f.x, f.y - ease(p) * 34, f.big ? 24 : 17, f.color)
+      const pop = p < 0.15 ? 0.7 + 2 * p : 1
+      ctx.lineWidth = 4
+      ctx.strokeStyle = LOOK.road
+      ctx.lineJoin = 'round'
+      ctx.font = `800 ${Math.round((f.big ? 26 : 17) * pop)}px ${FONT}`
+      ctx.textAlign = 'center'
+      ctx.strokeText(f.text, f.x, f.y - ease(p) * 34)
+      text(f.text, f.x, f.y - ease(p) * 34, Math.round((f.big ? 26 : 17) * pop), f.color)
+      ctx.globalAlpha = 1
+    } else if (kind === 'ring') {
+      ctx.globalAlpha = 1 - p
+      ctx.lineWidth = 4 * (1 - p) + 1
+      ctx.strokeStyle = f.color
+      ctx.beginPath()
+      ctx.ellipse(f.x, f.y, 20 + 60 * ease(p), 14 + 40 * ease(p), 0, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    } else if (kind === 'boom') {
+      ctx.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4
+      if (EMOJI) emoji(ICON.boom, f.x, f.y, 44 * f.size, 0.6 + 0.6 * ease(p * 1.6))
+      else {
+        ctx.fillStyle = LOOK.bullet
+        ctx.beginPath()
+        ctx.arc(f.x, f.y, 26 * f.size * ease(p * 1.6), 0, Math.PI * 2)
+        ctx.fill()
+      }
       ctx.globalAlpha = 1
     } else {
       ctx.globalAlpha = p < 0.85 ? 1 : 1 - (p - 0.85) / 0.15
@@ -699,13 +986,19 @@ function drawFx(now, kind) {
       ctx.globalAlpha = 1
     }
   }
-  if (kind === 'banner') return
+  if (kind !== 'sparks') return
   for (const s of sparks) {
     const q = (now - s.t0) / 1000
     if (q < 0) continue
     ctx.globalAlpha = 1 - clamp01((now - s.t0) / s.dur)
-    ctx.fillStyle = s.color
-    ctx.fillRect(s.x + s.vx * q, s.y + s.vy * q + 200 * q * q, 5, 5)
+    const x = s.x + s.vx * q
+    const y = s.y + s.vy * q + 260 * q * q
+    if (s.glyph && EMOJI) emoji(s.glyph, x, y, 14)
+    else {
+      ctx.fillStyle = s.color
+      const z = s.size ?? 5
+      ctx.fillRect(x - z / 2, y - z / 2, z, z)
+    }
     ctx.globalAlpha = 1
   }
 }
@@ -764,6 +1057,7 @@ function shot() {
   cv.width = W * 2
   cv.height = H * 2
   const keep = [ctx, LOOK, game, fx, sparks]
+  snap = true
   try {
     ctx = cv.getContext('2d')
     ctx.setTransform(2, 0, 0, 2, 0, 0)
@@ -775,6 +1069,7 @@ function shot() {
     drawField(performance.now())
   } finally {
     ;[ctx, LOOK, game, fx, sparks] = keep
+    snap = false
   }
   return cv
 }
@@ -782,23 +1077,43 @@ function shot() {
 function drawField(now) {
   drawRoad()
   // 먼 것부터 (위쪽부터) 그린다
-  drawBoss()
+  drawBoss(now)
   for (let k = game.rows.length - 1; k >= 0; k--) {
     const row = game.rows[k]
     if (row.d - game.d > H + 60) continue
     if (row.d < game.d - 80) break
     if (row.kind === 'gate') drawGate(row)
-    else drawCrowd(row)
+    else drawCrowd(row, now)
   }
   drawSquad(now)
+  drawFx(now, 'sparks')
   drawHud()
 }
 
 function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, W, H)
+  const sq = (now - shake.t0) / shake.dur
+  if (sq >= 0 && sq < 1) {
+    const a = shake.amp * (1 - sq)
+    ctx.setTransform(dpr, 0, 0, dpr, (Math.random() - 0.5) * 2 * a * dpr, (Math.random() - 0.5) * 2 * a * dpr)
+  }
   drawField(now)
+  drawFx(now, 'ring')
+  drawFx(now, 'boom')
   drawFx(now, 'float')
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  // 다쳤을 때 가장자리가 붉게 번쩍
+  const fq = (now - flash.t0) / 300
+  if (flash.color && fq >= 0 && fq < 1 && !calm()) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75)
+    g.addColorStop(0, 'rgba(0,0,0,0)')
+    g.addColorStop(1, flash.color)
+    ctx.globalAlpha = 0.45 * (1 - fq)
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, W, H)
+    ctx.globalAlpha = 1
+  }
   if (!started) drawStart()
   else if (game.won || game.over) drawEnd(now)
   else if (game.level === 1 && game.d < game.rows[0].d - 200) {
@@ -830,6 +1145,7 @@ function tick(now) {
     acc -= STEP
     react(step(game, STEP, target), now)
   }
+  watchHits(now)
   if (!luckSaid && game.d >= luckFrom() && !game.won && !game.over) {
     luckSaid = true
     Sound.play('luck')
@@ -847,7 +1163,7 @@ function frame(now) {
   if (fx.length) fx = fx.filter((f) => now - f.t0 < f.dur)
   if (sparks.length) sparks = sparks.filter((s) => now - s.t0 < s.dur)
   const ending = (game.won || game.over) && now - endAt < END_MS + 300
-  if (dirty || playing() || fx.length || sparks.length || ending) {
+  if (dirty || playing() || fx.length || sparks.length || ending || now - shake.t0 < shake.dur || now - flash.t0 < 300) {
     draw(now)
     dirty = false
   }

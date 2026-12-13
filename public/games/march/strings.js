@@ -26,6 +26,7 @@ export const en = {
   '1분 30초가 지나면 운 구간이에요': 'After 1:30 comes the luck zone',
   '여기부터 운 구간': 'Luck zone starts here',
   '운 구간': 'Luck zone',
+  '+로 뒤집혔어요': 'Flipped to +',
   '운 구간!': 'Luck zone!',
   '숫자가 폭으로만 보여요. 운도 실력': 'Numbers show only as ranges. Luck counts too',
   '같은 길을 처음부터 다시 갑니다': 'Same road, from the start',

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   W, START, LUCK_SEC, levelSpec, generate, createGame, step, playChoices, bestCell, secondOf, cellCenter, mulberry32,
-  speedOf, apply, cellMean,
+  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots,
 } from '../public/games/march/logic.js'
 
 const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1).concat([45, 99, 250, 1000, 9999])
@@ -28,6 +28,33 @@ test('셈: 더하기 빼기 곱하기 나누기(나머지 버림)', () => {
   assert.equal(apply('-', 5, 4), -1)
   assert.equal(apply('×', 3, 4), 12)
   assert.equal(apply('÷', 2, 7), 3)
+})
+
+test('쏘아서 0을 넘기면 + 로 뒤집힌다 (− 문·통·적 무리)', () => {
+  assert.deepEqual(netOf('-', 5, 3), { op: '-', v: 2 })
+  assert.deepEqual(netOf('-', 5, 5), { op: '-', v: 0 })
+  assert.deepEqual(netOf('-', 5, 8), { op: '+', v: 3 })
+  assert.deepEqual(netOf('+', 5, 8), { op: '+', v: 5 }) // + 문은 쏴도 그대로
+  const n = 30
+  assert.equal(crowdAfter(n, shots(n) - 4), n + 4)
+  assert.equal(crowdAfter(n, shots(n) + 4), n - 4)
+  assert.equal(guardAfter(n, shots(n) - 2), n + 2)
+  assert.equal(cellMean(n, { op: '-', v: 1 }), n - 1 + shots(n))
+  assert.equal(gateShots(n, { op: '×', v: 2 }), 0)
+  // 실제로 걸어도 − 문이 + 로 뒤집혀 병사가 는다
+  let flips = 0
+  for (const L of [1, 3, 12, 20]) {
+    const g = createGame(L, 'normal', mulberry32(L))
+    let target = W / 2
+    for (let k = 0; k < 20000 && !g.won && !g.over; k++) {
+      const next = g.rows.slice(g.i).find((r) => r.kind === 'gate')
+      if (next) target = cellCenter(next, bestCell(next, g.n))
+      for (const e of step(g, 1 / 60, target)) {
+        if (e.kind === 'gate' && next.cells[e.cell].op === '-' && e.op === '+') flips++
+      }
+    }
+  }
+  assert.ok(flips > 0, '가장 좋은 길에 뒤집히는 − 문이 하나도 없다')
 })
 
 test('같은 단계는 같은 길', () => {

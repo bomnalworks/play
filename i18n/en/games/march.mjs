@@ -51,6 +51,10 @@ export default [
     '<dt>Number gates</dt><dd>Each gate is split into two or three lanes, and <strong>the math on the lane you pass</strong> applies to your squad. Green gates (+ ×) add soldiers and red gates (− ÷) take them away. Division drops the remainder. At 0 soldiers, the run ends.</dd>',
   ],
   [
+    '<dt>뒤집기</dt><dd><strong>− 문은 쏠 수 있습니다.</strong> 그 칸에 일찍 서서 쏘면 숫자가 줄고, 0을 넘기면 <strong>+로 뒤집혀</strong> 맞힌 만큼 커져요. 통과 적 무리도 다 깎고 더 맞히면 그만큼 병사가 늘어납니다.</dd>',
+    '<dt>Flipping</dt><dd><strong>You can shoot − gates.</strong> Stand in that lane early and the number shrinks; push it past 0 and it <strong>flips to +</strong>, growing with every hit. Barrels and enemy crowds work the same way: shoot past zero and the extra joins your squad.</dd>',
+  ],
+  [
     '<dt>함정 문</dt><dd>겉보기에 큰 숫자가 늘 이득은 아닙니다. 병사 10명일 때 <strong>×2보다 +15가 낫고</strong>, 30명일 때는 반대예요. 둘 다 줄이는 문에서는 <strong>덜 잃는 쪽</strong>을 고르세요.</dd>',
     '<dt>Trap gates</dt><dd>The bigger-looking number isn’t always better. With 10 soldiers, <strong>+15 beats ×2</strong>; with 30, it’s the other way round. When both lanes cost you, pick <strong>the one that loses less</strong>.</dd>',
   ],
