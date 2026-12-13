@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   PER_BOX, TRAY, MAX_COLORS, levelSpec, generate, createGame, restart, unscrew, undo, addSlot, covered, freeScrews,
-  hasMove, snapshot, freshSnapshot, restore, timeLimit, expire, edgeDist, R,
+  hasMove, snapshot, freshSnapshot, restore, timeLimit, expire, edgeDist, R, luckOf, thinkPlay,
 } from '../public/games/screws/logic.js'
 
 const LEVELS = Array.from({ length: 60 }, (_, i) => i + 1).concat([75, 99, 250, 1000, 9999])
@@ -29,6 +29,25 @@ test('판: 공구함 수만큼 나사, 색마다 3의 배수, 풀이 순서대�
     }
     assert.ok(g.won, `${level}단계 다 뺐는데 통과가 아니다`)
   }
+})
+
+// 막 눌러서는 거의 못 깨고, 생각하며 두면 깰 수 있다
+test('난이도: 아무렇게나 누르면 대개 막히고, 생각하며 두면 깨진다', () => {
+  let x = 2024
+  const rnd = () => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0) / 4294967296)
+  let sum = 0
+  let n = 0
+  for (let level = 4; level <= 60; level++) {
+    const board = generate(level)
+    const luck = luckOf(board, 30, rnd)
+    sum += luck.random
+    n += 1
+    assert.ok(luck.random <= 0.6, `${level}단계: 아무렇게나 눌러 ${Math.round(luck.random * 100)}% 깨진다`)
+    let wins = 0
+    for (let k = 0; k < 20; k++) if (thinkPlay(board, rnd, TRAY + 1)) wins += 1
+    assert.ok(wins > 0, `${level}단계: 생각하며 둬도 못 깬다`)
+  }
+  assert.ok(sum / n <= 0.1, `아무렇게나 눌러 깨지는 비율 평균 ${Math.round((sum / n) * 100)}%`)
 })
 
 test('같은 단계는 같은 판', () => {

@@ -5,7 +5,8 @@
 // 공구함은 세 개가 차면 닫히고 다음 공구함이 온다. 받침에 있던 같은 색 나사는 새 공구함으로 저절로 옮겨 간다.
 // 판에 나사가 하나도 안 남으면 판이 떨어진다. 나사를 다 빼면 통과. 받침이 꽉 차고 뺄 나사가 없으면 막힌다.
 //
-// 같은 단계는 누구에게나 같은 판이다 (단계 번호로 만든다). 판을 낼 때 끝까지 풀리는 순서가 있는지 확인한다.
+// 같은 단계는 누구에게나 같은 판이다 (단계 번호로 만든다). 판을 낼 때 끝까지 풀리는 순서가 있는지,
+// 아무렇게나 눌러서는 거의 못 깨는지 시험해 본다.
 
 export const PER_BOX = 3 // 공구함 하나에 들어가는 나사
 export const BOXES = 2 // 위에 열려 있는 공구함 수
@@ -42,7 +43,6 @@ const groupsOf = (L) => Math.min(4 + Math.floor((L - 1) * 0.6), 14)
 /**
  * 단계마다 바뀌는 것. 화면이 앞 단계와 견줘 '이 단계부터' 알림을 만든다.
  * groups: 공구함 수 (나사 = groups × 3), colors: 나사 색 수, plates: 판 수,
- * spread: 풀리는 순서에서 색이 얼마나 흩어져 있나, room: 그 순서대로 할 때 받침에 쌓여도 되는 수 (작을수록 쉬운 판),
  * undos·extra: 단계마다 주는 되돌리기·받침 더하기
  */
 export function levelSpec(level) {
@@ -50,13 +50,28 @@ export function levelSpec(level) {
   return {
     level: L,
     groups: groupsOf(L),
-    colors: Math.min(3 + Math.floor(L / 3), MAX_COLORS),
+    // 색은 빨리 늘린다: 공구함 두 개 색만 바로 들어가니, 색이 많을수록 아무 나사나 누르면 받침이 찬다
+    colors: Math.min(3 + Math.floor(L * 0.6), MAX_COLORS),
     plates: Math.min(Math.max(3 + Math.floor(L * 0.5), Math.ceil((groupsOf(L) * PER_BOX) / 2.6)), 18),
-    spread: Math.min(1 + Math.floor(L / 3), 8),
-    room: L < 4 ? 1 : L < 12 ? 2 : L < 25 ? 3 : 4,
     undos: L < 30 ? 3 : L < 60 ? 2 : 1,
     extra: L < 50 ? 1 : 0,
   }
+}
+
+/**
+ * 아무 생각 없이 눌러서 깨지는 비율의 상한 (판을 고를 때 쓴다).
+ * random: 뺄 수 있는 나사 아무거나, match: 공구함 색과 맞는 나사가 있으면 그것부터 아무거나.
+ * 1단계는 익히는 판이라 따지지 않는다.
+ */
+export function luckCap(level) {
+  const L = levelSpec(level).level
+  // think: 생각하며 두는 흉내가 적어도 이만큼은 깨야 한다 (너무 어려운 판을 거른다)
+  if (L < 2) return { random: 1, match: 1, think: 0 }
+  if (L < 3) return { random: 0.5, match: 0.8, think: 0.8 }
+  if (L < 5) return { random: 0.3, match: 0.6, think: 0.7 }
+  if (L < 10) return { random: 0.12, match: 0.4, think: 0.6 }
+  if (L < 20) return { random: 0.05, match: 0.25, think: 0.5 }
+  return { random: 0.05, match: 0.2, think: 0.35 }
 }
 
 /* ---------- 판 모양 ---------- */
@@ -137,6 +152,10 @@ function spots(p, rnd) {
 
 /** 나사 i 를 위 판(살아 있는 것)이 덮고 있나 */
 export function covered(g, i) {
+  if (g.cover) {
+    for (const k of g.cover[i]) if (!g.plates[k].gone) return true
+    return false
+  }
   const sc = g.screws[i]
   for (let k = sc.plate + 1; k < g.plates.length; k++) {
     if (g.plates[k].gone) continue
@@ -215,75 +234,27 @@ function shuffle(list, rnd) {
   return list
 }
 
-// 위에서부터 아무 순서로 다 빼 본다 - 맨 위 판의 나사는 늘 뺄 수 있으니 이 순서는 언제나 끝까지 간다
-function removalOrder(shape, rnd) {
-  const g = { plates: shape.plates.map((p) => ({ ...p, gone: false })), screws: shape.screws.map((s) => ({ ...s, out: false })) }
-  const left = g.plates.map(() => 0)
-  for (const sc of g.screws) left[sc.plate] += 1
-  const order = []
-  while (order.length < g.screws.length) {
-    const free = freeScrews(g)
-    if (!free.length) return null // 일어나지 않지만 혹시
-    const i = free[Math.floor(rnd() * free.length)]
-    g.screws[i].out = true
-    order.push(i)
-    if (--left[g.screws[i].plate] === 0) g.plates[g.screws[i].plate].gone = true
-  }
-  return order
-}
-
-/**
- * 색 순서(뺄 차례대로의 색)를 공구함·받침 규칙대로 따라가 본다.
- * 받침에 가장 많이 쌓인 수를 돌려준다 (받침 칸을 넘기면 Infinity)
- */
-export function trayPeak(colors, queue, tray = TRAY) {
-  const boxes = []
-  let qi = 0
-  const open = () => {
-    while (boxes.length < BOXES && qi < queue.length) boxes.push({ color: queue[qi++], n: 0 })
-  }
-  open()
-  const held = []
-  let peak = 0
-  const settle = (b) => {
-    // 찬 공구함은 닫고 다음 공구함을 열어 받침에서 같은 색을 끌어온다 (끌어와서 또 차면 되풀이)
-    while (boxes[b] && boxes[b].n === PER_BOX) {
-      boxes[b] = qi < queue.length ? { color: queue[qi++], n: 0 } : null
-      if (!boxes[b]) break
-      for (let h = held.length - 1; h >= 0 && boxes[b].n < PER_BOX; h--) {
-        if (held[h] === boxes[b].color) {
-          held.splice(h, 1)
-          boxes[b].n += 1
-        }
-      }
-    }
-  }
-  for (const c of colors) {
-    const b = boxes.findIndex((x) => x && x.color === c && x.n < PER_BOX)
-    if (b >= 0) {
-      boxes[b].n += 1
-      settle(b)
-    } else {
-      held.push(c)
-      peak = Math.max(peak, held.length)
-      if (held.length > tray) return Infinity
-    }
-  }
-  return peak
-}
-
 /**
  * 단계 판을 만든다: { plates, screws: [{ x, y, plate, color }], queue: 공구함 색 차례, order: 끝까지 풀리는 순서 하나 }
- * 같은 단계는 늘 같은 판이다. 가린 나사가 넉넉한 판을 고르고, 위 순서대로 하면 받침이 spec.room 칸 넘게 차지 않는다.
+ * 같은 단계는 늘 같은 판이다. 색을 아무렇게나 흩은 판을 여럿 만들어 보고, 생각하며 두면 깨지되
+ * 아무렇게나 누르면 거의 못 깨는 판(luckCap)을 고른다.
  */
 const made = new Map()
+const ATTEMPTS = 160
+const TRIALS = 40 // 판 하나를 아무렇게나 눌러 보는 횟수
+const THINK = 12 // 생각하며 두는 흉내를 내 보는 횟수
+const NODES = 600 // 되짚어 풀 때 살펴보는 수의 한도 (넘으면 그 판은 버린다)
 export function generate(level) {
   const spec = levelSpec(level)
   if (made.has(spec.level)) return made.get(spec.level)
+  const cap = luckCap(spec.level)
   let best = null
-  for (let attempt = 0; attempt < 400 && !best; attempt++) {
+  let bestScore = Infinity
+  for (let attempt = 0; attempt < ATTEMPTS + 400; attempt++) {
     // 끝내 못 만들면 (일어나지 않아야 하지만) 공구함을 하나씩 줄여 본다
-    if (attempt >= 300) spec.groups = Math.max(4, spec.groups - 1)
+    if (attempt >= ATTEMPTS + 300) spec.groups = Math.max(4, spec.groups - 1)
+    // 정해 둔 만큼 해 봤으면 그때까지 가장 어려운 판으로
+    if (attempt >= ATTEMPTS && best) break
     const rnd = mulberry32(seedOf(spec.level, attempt))
     const shape = layout(spec, rnd)
     if (!shape) continue
@@ -291,12 +262,36 @@ export function generate(level) {
     const g0 = { plates: shape.plates.map((p) => ({ ...p, gone: false })), screws: shape.screws.map((s) => ({ ...s, out: false })) }
     const hidden = shape.screws.length - freeScrews(g0).length
     const want = Math.min(0.45, 0.15 + spec.level * 0.02) * shape.screws.length
-    if (hidden < want && attempt < 250) continue
-    const order = removalOrder(shape, rnd)
-    if (!order) continue
-    const board = paint(spec, shape, order, rnd)
-    if (!board) continue
-    best = board
+    if (hidden < want && attempt < ATTEMPTS) continue
+    const board = paint(spec, shape, rnd)
+    const trial = mulberry32(seedOf(spec.level, attempt) ^ 0x9e37)
+    // 아무렇게나 몇 번 눌러 봐서 자꾸 깨지는 판은 바로 버린다 (더 따져 볼 것 없다)
+    if (cap.random < 1 && attempt < ATTEMPTS) {
+      let lucky = 0
+      for (let k = 0; k < 8; k++) if (blindPlay(board, 'random', trial)) lucky += 1
+      if (lucky > cap.random * 8 + 1) continue
+    }
+    // 받침 더하기를 쓸 수 있는 단계는 그 칸까지 쳐서 본다 (사람은 되돌리기도 있다)
+    const trayLen = TRAY + (spec.extra > 0 ? 1 : 0)
+    let wins = 0
+    for (let k = 0; k < THINK; k++) if (thinkPlay(board, trial, trayLen)) wins += 1
+    if (!wins) continue
+    // 테스트가 따라 해 볼 풀이 하나 (받침 다섯 칸으로). 흉내로 안 나오면 되짚어 찾는다
+    for (let k = 0; k < 4 && !board.order; k++) board.order = thinkPlay(board, trial)
+    board.order ??= solve(board, NODES * 4)
+    if (!board.order) continue
+    if (cap.random >= 1) {
+      best = board
+      break
+    }
+    const luck = luckOf(board, TRIALS, trial, cap)
+    const score =
+      Math.max(0, luck.random - cap.random) * 4 + Math.max(0, luck.match - cap.match) + Math.max(0, cap.think - wins / THINK) * 2
+    if (score < bestScore) {
+      best = board
+      bestScore = score
+    }
+    if (score === 0) break
   }
   if (!best) throw new Error(`screws: level ${spec.level} board failed`)
   made.set(spec.level, best)
@@ -304,9 +299,114 @@ export function generate(level) {
   return best
 }
 
-// 색 칠하기: 공구함 색 차례를 정하고, 풀리는 순서를 따라 공구함마다 세 개씩 나누되 spread 만큼 흩는다
-function paint(spec, shape, order, rnd) {
-  const groups = spec.groups
+/** 판을 아무렇게나 n번 눌러 봐서 깨진 비율 { random, match } (되돌리기·받침 더하기 없이) */
+export function luckOf(board, n, rnd, cap = null) {
+  const out = { random: 0, match: 0 }
+  for (const mode of ['random', 'match']) {
+    let wins = 0
+    let k = 0
+    for (; k < n; k++) {
+      if (blindPlay(board, mode, rnd)) wins += 1
+      // 상한을 이미 훌쩍 넘었으면 더 볼 것 없다 (판 고를 때만)
+      if (cap && k >= 9 && wins / (k + 1) > cap[mode] * 2 + 0.1) break
+    }
+    out[mode] = wins / Math.min(n, k + 1)
+  }
+  return out
+}
+
+function blindPlay(board, mode, rnd) {
+  const g = fromBoard(board, 0)
+  for (let guard = 0; guard < g.screws.length + 1 && !g.won && !g.stuck; guard++) {
+    let free = freeScrews(g).filter((i) => destination(g, i))
+    if (!free.length) return false
+    if (mode === 'match') {
+      const hit = free.filter((i) => 'box' in destination(g, i))
+      if (hit.length) free = hit
+    }
+    unscrew(g, free[Math.floor(rnd() * free.length)])
+  }
+  return g.won
+}
+
+/**
+ * 끝까지 풀리는 순서를 되짚어 가며 찾는다. 못 찾으면 null.
+ * 공구함에 바로 들어가는 나사부터 해 본다. 한 번 본 모양(뺀 나사·받침)은 다시 안 본다.
+ */
+export function solve(board, limit = NODES) {
+  const g = fromBoard(board, 0)
+  const seen = new Set()
+  const path = []
+  let nodes = 0
+  const dfs = () => {
+    if (g.won) return true
+    if (++nodes > limit) return null
+    let k = ''
+    for (const sc of g.screws) k += sc.out ? '1' : '0'
+    k += '|' + g.tray.filter((c) => c !== null).sort().join('')
+    if (seen.has(k)) return false
+    seen.add(k)
+    const free = freeScrews(g).filter((i) => destination(g, i))
+    const hit = free.filter((i) => 'box' in destination(g, i))
+    for (const i of hit.concat(free.filter((i) => !hit.includes(i)))) {
+      const before = state(g)
+      unscrew(g, i)
+      path.push(i)
+      const r = dfs()
+      if (r) return true
+      path.pop()
+      apply(g, before)
+      g.won = false
+      g.stuck = false
+      if (r === null) return null
+    }
+    return false
+  }
+  return dfs() ? path.slice() : null
+}
+
+/**
+ * 생각하며 두는 사람 흉내: 공구함에 바로 들어가는 나사부터, 없으면 공구함 차례가 가까운 색,
+ * 그다음 판을 비워 가린 나사를 여는 나사. 깨면 뺀 순서를, 못 깨면 null 을 돌려준다.
+ */
+export function thinkPlay(board, rnd, trayLen = TRAY) {
+  const g = fromBoard(board, 0)
+  while (g.tray.length < trayLen) g.tray.push(null)
+  const path = []
+  while (!g.won && !g.stuck) {
+    const free = freeScrews(g).filter((i) => destination(g, i))
+    if (!free.length) break
+    let pick = -1
+    let top = -Infinity
+    for (const i of free) {
+      const sc = g.screws[i]
+      let v
+      if ('box' in destination(g, i)) v = 1000
+      else {
+        const at = g.queue.indexOf(sc.color, g.qi)
+        v = -(at < 0 ? 99 : at - g.qi) * 10
+        if (g.screws.every((o, j) => j === i || o.out || o.plate !== sc.plate)) {
+          let hid = 0
+          for (let j = 0; j < g.screws.length; j++) if (!g.screws[j].out && g.screws[j].plate < sc.plate && covered(g, j)) hid += 1
+          v += Math.min(hid, 4) * 4
+        }
+      }
+      v += rnd() * 3
+      if (v > top) {
+        top = v
+        pick = i
+      }
+    }
+    unscrew(g, pick)
+    path.push(pick)
+  }
+  return g.won ? path : null
+}
+
+// 색 칠하기: 공구함 색 차례를 정하고, 나사마다 색을 아무렇게나 나눈다 (풀리는지는 solve 가 본다).
+// 색이 순서 없이 흩어져 있어야 아무 나사나 누르면 받침이 찬다
+function paint(spec, shape, rnd) {
+  const groups = shape.screws.length / PER_BOX
   const queue = []
   for (let j = 0; j < groups; j++) {
     let c
@@ -316,24 +416,13 @@ function paint(spec, shape, order, rnd) {
   }
   // 처음 몇 상자는 색이 다 나오게 (앞 단계에서 한 색만 나오지 않게)
   for (let j = 0; j < Math.min(groups, spec.colors); j++) if (!queue.includes(j)) queue[groups - 1 - j] = j
-  for (let tries = 0; tries < 60; tries++) {
-    const spread = tries < 50 ? spec.spread : 0 // 끝내 안 되면 흩지 않는다 (그 순서는 받침을 안 쓴다)
-    const seq = queue.flatMap((c) => [c, c, c])
-    for (let i = 0; i < seq.length; i++) {
-      const j = Math.min(seq.length - 1, i + Math.floor(rnd() * (spread + 1)))
-      ;[seq[i], seq[j]] = [seq[j], seq[i]]
-    }
-    if (trayPeak(seq, queue) > spec.room) continue
-    const colors = new Array(order.length)
-    order.forEach((screw, i) => (colors[screw] = seq[i]))
-    return {
-      plates: shape.plates,
-      screws: shape.screws.map((s, i) => ({ ...s, color: colors[i] })),
-      queue,
-      order,
-    }
+  const seq = shuffle(queue.flatMap((c) => [c, c, c]), rnd)
+  return {
+    plates: shape.plates,
+    screws: shape.screws.map((s, i) => ({ ...s, color: seq[i] })),
+    queue,
+    order: null,
   }
-  return null
 }
 
 /* ---------- 놀이 ---------- */
@@ -341,10 +430,34 @@ function paint(spec, shape, order, rnd) {
 /** 새 판 (단계 번호로) */
 export function createGame(level) {
   const spec = levelSpec(level)
-  const board = generate(spec.level)
+  const g = fromBoard(generate(spec.level), spec.undos)
+  g.level = spec.level
+  g.colors = spec.colors
+  g.extra = spec.extra
+  return g
+}
+
+// 나사마다 위에서 덮을 수 있는 판 번호 (판은 움직이지 않으니 한 번만 센다)
+const covers = new WeakMap()
+function coverOf(board) {
+  if (!covers.has(board)) {
+    covers.set(
+      board,
+      board.screws.map((sc) => {
+        const out = []
+        for (let k = sc.plate + 1; k < board.plates.length; k++) if (edgeDist(board.plates[k], sc.x, sc.y) < COVER) out.push(k)
+        return out
+      })
+    )
+  }
+  return covers.get(board)
+}
+
+function fromBoard(board, undos) {
   const g = {
-    level: spec.level,
-    colors: spec.colors,
+    cover: coverOf(board),
+    level: 0,
+    colors: 0,
     plates: board.plates.map((p) => ({ ...p, gone: false })),
     screws: board.screws.map((s) => ({ ...s, out: false })),
     queue: board.queue.slice(),
@@ -353,9 +466,9 @@ export function createGame(level) {
     boxes: [],
     tray: new Array(TRAY).fill(null),
     moves: 0,
-    undos: spec.undos,
-    maxUndos: spec.undos,
-    extra: spec.extra,
+    undos,
+    maxUndos: undos,
+    extra: 0,
     added: 0,
     history: [],
     won: false,
@@ -511,14 +624,14 @@ export function expire(g) {
 
 /** 보통 모드에서 하던 판을 남긴다 (이 브라우저) */
 export function snapshot(g) {
-  return { v: 1, level: g.level, ...state(g), undos: g.undos, extra: g.extra, added: g.added }
+  return { v: 2, level: g.level, ...state(g), undos: g.undos, extra: g.extra, added: g.added }
 }
 /** 이 단계를 처음부터 */
-export const freshSnapshot = (level) => ({ v: 1, level })
+export const freshSnapshot = (level) => ({ v: 2, level })
 
 /** 남긴 판을 되살린다. 맞지 않으면(판 만드는 법이 바뀐 경우 등) null */
 export function restore(saved) {
-  if (!saved || saved.v !== 1 || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL) return null
+  if (!saved || saved.v !== 2 || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL) return null
   const g = createGame(saved.level)
   if (!Array.isArray(saved.out)) return g
   try {
