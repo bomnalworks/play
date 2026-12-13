@@ -12,7 +12,7 @@ import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   PER_BOX, BOXES, R, FW, FH, MAX_LEVEL, levelSpec, createGame, restart, unscrew, undo, addSlot, covered,
-  snapshot, freshSnapshot, restore, prepare, timeLimit, BOX_BONUS, expire,
+  placed, swingRoom, warm, snapshot, freshSnapshot, restore, prepare, timeLimit, BOX_BONUS, expire,
 } from './logic.js'
 
 // 보통·전문가(시간 제한) 모드는 단계를 따로 이어 간다. 판은 같다
@@ -29,6 +29,9 @@ const FLY_MS = 230 // 빠진 나사가 공구함·받침으로 날아가는 시�
 const SWAP_MS = 320 // 다 찬 공구함이 나가고 새 공구함이 들어오는 시간
 const FALL_MS = 650 // 나사가 다 빠진 판이 떨어지는 시간
 const SHAKE_MS = 320
+const GRAV = 2400 // 판이 떨어지는 빠르기 (px/s²)
+const SWING_MS = 1700 // 걸리지 않고 매달린 판이 흔들리다 멈추는 시간
+const BOUNCE_MS = 420 // 걸린 판이 튕겼다 멈추는 시간
 
 // 화면 배치 (논리 좌표 - 캔버스 360×560. 실제 크기는 CSS 가 정한다)
 const W = 360
@@ -140,6 +143,7 @@ let flights = [] // 날아가는 나사 { color, x0, y0, x1, y1, t0, dur, spin, 
 let swaps = new Map() // 공구함 칸 → { old: { color }, t0 } 다 찬 공구함이 나가고 새 공구함이 들어온다
 let holds = new Map() // 받침 칸 → { color, until } 공구함으로 옮겨 가기 전까지 받침에 그대로 보인다
 let falling = [] // 떨어지는 판 { plate, t0, spin }
+let motions = new Map() // 도는·내려앉는 판: 판 번호 → { kind, from, to, t0, ... } (화면에 그릴 자리만 바꾼다)
 let shakes = [] // { kind: 'screw'|'tray', i, t0 }
 let fx = [] // 지나가는 글자
 let cursor = -1 // 자판으로 고른 나사
@@ -248,7 +252,9 @@ function play(events, from, now) {
   let swapAt = 0
   const n = game.tray.length
   for (const e of events) {
-    if (e.kind === 'plate') {
+    if (e.kind === 'swing' || e.kind === 'drop') {
+      if (!quick) startMotion(e, now + SPIN_MS)
+    } else if (e.kind === 'plate') {
       if (!quick) falling.push({ plate: e.plate, t0: now + SPIN_MS, spin: (Math.random() - 0.5) * 1.6 })
       setTimeout(() => Sound.play('plate'), quick ? 0 : SPIN_MS + 80)
     } else if (e.kind === 'box') {
@@ -278,6 +284,81 @@ function play(events, from, now) {
   if (quick) finishAnim()
 }
 
+// 판이 지금 그려지는 자리 { turn, dy }
+function poseOf(k, now) {
+  const p = game.plates[k]
+  const m = motions.get(k)
+  if (!m || now >= m.t0 + m.dur) return { turn: p.turn, dy: p.dy }
+  const t = Math.max(0, now - m.t0) / 1000
+  if (m.kind === 'drop') return { turn: p.turn, dy: m.from + dropOff(m, t) }
+  return { turn: m.from + swingOff(m, t), dy: p.dy }
+}
+
+function startMotion(e, t0) {
+  const now = performance.now()
+  // 아직 움직이는 판이면 지금 보이는 자리에서 이어 간다
+  const cur = motions.has(e.plate) ? poseOf(e.plate, now) : null
+  const from = cur ? (e.kind === 'drop' ? cur.dy : cur.turn) : e.from
+  const span = e.to - from
+  if (Math.abs(span) < 1e-4) return
+  if (e.kind === 'drop') {
+    const fall = Math.sqrt((2 * Math.abs(span)) / GRAV) // 초
+    motions.set(e.plate, { kind: 'drop', from, to: e.to, t0, fall, dur: fall * 1000 + BOUNCE_MS })
+    setTimeout(() => Sound.play('tray'), fall * 1000 + (t0 - now))
+    return
+  }
+  const p = game.plates[e.plate]
+  const arm = Math.max(30, Math.hypot(p.x - p.pvx, p.y - p.pvy))
+  const w = Math.sqrt(GRAV / arm) // 흔들이 각속도 (rad/s)
+  if (e.free) {
+    // 걸리지 않고 매달린다: 쉬는 각을 지나쳐 반대쪽으로 갔다가 줄어들며 멈춘다.
+    // 지나치는 쪽에 나사가 있으면 그 앞에서 튕겨 돌아온다
+    const dir = Math.sign(span)
+    const room = swingRoom(game, e.plate, e.to, dir, Math.abs(span))
+    motions.set(e.plate, { kind: 'swing', free: true, from, to: e.to, t0, w, dir, room, dur: SWING_MS })
+    return
+  }
+  // 나사에 걸린다: 쉬는 각으로 가다가 걸리는 데서 톡 튕긴다
+  const hit = Math.sqrt((2 * Math.abs(span)) / w ** 2) // 각가속도 w² 로 가는 시간 (초)
+  motions.set(e.plate, { kind: 'swing', free: false, from, to: e.to, t0, hit: Math.min(hit, 0.6), dur: Math.min(hit, 0.6) * 1000 + BOUNCE_MS })
+  setTimeout(() => Sound.play('tray'), Math.min(hit, 0.6) * 1000 + (t0 - now))
+}
+
+// 걸리지 않은 흔들이: 처음 자리(from)에서 쉬는 각(to)으로, 지나쳤다 돌아오며 줄어든다
+function swingOff(m, t) {
+  const span = m.to - m.from
+  if (!m.free) {
+    if (t < m.hit) return span * (t / m.hit) ** 2
+    const b = t - m.hit
+    return span - span * 0.1 * Math.exp(-b * 9) * Math.abs(Math.sin(b * 22))
+  }
+  const decay = Math.exp(-t * 2.2)
+  let off = -span * decay * Math.cos(m.w * t) // 쉬는 각에서 떨어진 만큼 (+면 지나친 쪽이 dir)
+  // 지나친 쪽에 걸림이 있으면 그 앞에서 튕긴다
+  const over = off * m.dir
+  if (over > m.room) off = m.dir * Math.max(0, m.room - (over - m.room) * 0.5)
+  return span + off
+}
+
+// 내려앉는 판: 점점 빨리 떨어지다 걸리는 데서 살짝 튀어 오른다
+function dropOff(m, t) {
+  const span = m.to - m.from
+  if (t < m.fall) return (GRAV * t * t) / 2 * Math.sign(span)
+  const b = t - m.fall
+  const lift = Math.min(8, Math.abs(span) * 0.12)
+  return span - lift * Math.exp(-b * 8) * Math.abs(Math.sin(b * 18))
+}
+
+// 판을 지금 자리(축 둘레로 돌고 내려온 만큼)로 옮겨 그린다
+function placeCtx(p, pose) {
+  if (pose.dy) ctx.translate(0, pose.dy)
+  if (pose.turn) {
+    ctx.translate(p.pvx, p.pvy)
+    ctx.rotate(pose.turn)
+    ctx.translate(-p.pvx, -p.pvy)
+  }
+}
+
 function doUndo() {
   if (!playing()) return
   finishAnim()
@@ -286,6 +367,7 @@ function doUndo() {
     return
   }
   falling = []
+  motions = new Map()
   Sound.play('undo')
   say(t('한 수 되돌렸어요. 되돌리기 {n}번 남음', { n: game.undos }))
   showBar()
@@ -318,6 +400,9 @@ function win(at) {
     celebrate(confetti, { duration: perfect ? 2200 : 1500 })
   }, Math.max(0, at - performance.now()) + 180)
   say(t('{n}단계 통과! {moves}번 만에 다 뺐어요. 화면을 누르면 다음 단계', { n: game.level, moves: game.moves }))
+  // 축하가 끝날 즈음 다음 단계 판을 미리 만들어 둔다 (넘어갈 때 기다리지 않게)
+  const next = game.level + 1
+  setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warm(next)), 2600)
 }
 
 function lose(now) {
@@ -373,6 +458,7 @@ function start(next) {
   bonused = new Set()
   finishAnim()
   falling = []
+  motions = new Map()
   shakes = []
   fx = []
   cursor = -1
@@ -693,7 +779,10 @@ function drawField(now) {
   ctx.translate(FX, FY)
   game.plates.forEach((p, k) => {
     if (p.gone) return
+    ctx.save()
+    placeCtx(p, poseOf(k, now))
     drawPlate(p, k)
+    ctx.restore()
     game.screws.forEach((s, i) => {
       if (s.plate !== k || s.out) return
       drawScrew(s.color, s.x + shakeOffset('screw', i, now), s.y)
@@ -711,10 +800,13 @@ function drawField(now) {
     const p = (now - f.t0) / FALL_MS
     if (p < 0 || p >= 1) continue
     const plate = game.plates[f.plate]
+    // 매달렸거나 내려앉았던 자리에서 떨어진다
+    const at = placed(plate, plate.turn, plate.pvx, plate.pvy, plate.dy)
     ctx.save()
-    ctx.translate(plate.x, plate.y + p * p * 260)
+    ctx.translate(at.x, at.y + p * p * 260)
     ctx.rotate(f.spin * p)
-    ctx.translate(-plate.x, -plate.y)
+    ctx.translate(-at.x, -at.y)
+    placeCtx(plate, plate)
     drawPlate(plate, f.plate, 1 - p)
     ctx.restore()
   }
@@ -939,7 +1031,7 @@ function boardShot() {
   const y0 = FY - 4
   cv.width = (FW + 8) * 2
   cv.height = (FH + 8) * 2
-  const keep = [ctx, LOOK, game, cursor, falling, shakes]
+  const keep = [ctx, LOOK, game, cursor, falling, shakes, motions]
   try {
     ctx = cv.getContext('2d')
     ctx.setTransform(2, 0, 0, 2, -x0 * 2, -y0 * 2)
@@ -948,11 +1040,12 @@ function boardShot() {
     cursor = -1
     falling = []
     shakes = []
+    motions = new Map()
     ctx.fillStyle = '#fffdf8'
     ctx.fillRect(x0, y0, FW + 8, FH + 8)
     drawField(performance.now())
   } finally {
-    ;[ctx, LOOK, game, cursor, falling, shakes] = keep
+    ;[ctx, LOOK, game, cursor, falling, shakes, motions] = keep
   }
   return cv
 }
@@ -1000,9 +1093,10 @@ function frame(now) {
   for (const [s, h] of holds) if (now >= h.until) holds.delete(s)
   if (falling.length) falling = falling.filter((f) => now < f.t0 + FALL_MS)
   if (shakes.length) shakes = shakes.filter((s) => now - s.t0 < SHAKE_MS)
+  for (const [k, m] of motions) if (now >= m.t0 + m.dur) motions.delete(k)
   if (fx.length) fx = fx.filter((f) => now - f.t0 < f.dur)
   const ending = (game.won || game.over) && now - endAt < END_MS + 300
-  const moving = flights.length > 0 || swaps.size > 0 || holds.size > 0 || falling.length > 0 || shakes.length > 0 || fx.length > 0 || ending
+  const moving = flights.length > 0 || swaps.size > 0 || holds.size > 0 || falling.length > 0 || motions.size > 0 || shakes.length > 0 || fx.length > 0 || ending
   if (dirty || moving || wasMoving) {
     draw(now)
     dirty = false

@@ -59,8 +59,8 @@ export default [
     '<dt>Unscrewing</dt><dd><strong>Tap a screw and it spins out</strong>, then drops into <strong>the box of the same color</strong> at the top. When a box holds 3 screws it closes and a box of the next color arrives. The upcoming colors show at the top right.</dd>',
   ],
   [
-    '<dt>가린 나사</dt><dd>판은 겹겹이 쌓여 있고, <strong>위 판에 가린 나사는 뺄 수 없습니다.</strong> 판에 박힌 나사를 다 빼면 그 판이 떨어지고 아래 나사가 드러납니다.</dd>',
-    '<dt>Covered screws</dt><dd>Plates are stacked in layers, and <strong>a screw under another plate can’t come out.</strong> Once every screw in a plate is out, the plate falls and the screws underneath are freed.</dd>',
+    '<dt>가린 나사</dt><dd>판은 겹겹이 쌓여 있고, <strong>위 판에 가린 나사는 뺄 수 없습니다.</strong> 판에 나사가 <strong>하나만 남으면 그 나사를 축으로 매달려 돌고</strong>, 다 빼면 떨어지며 아래 나사가 드러납니다. 도는 길이나 떨어지는 길에 다른 판 나사가 있으면 <strong>거기에 걸려 멈춥니다.</strong> 걸린 판은 그 나사를 빼야 다시 움직여요.</dd>',
+    '<dt>Covered screws</dt><dd>Plates are stacked in layers, and <strong>a screw under another plate can’t come out.</strong> When <strong>only one screw is left, the plate swings on it</strong>, and once every screw is out the plate falls and frees the screws underneath. If another plate’s screw is in the way, <strong>the plate catches on it and stops.</strong> It moves again once that screw is out.</dd>',
   ],
   [
     '<dt>받침</dt><dd>맞는 색 공구함이 없으면 나사는 <strong>받침(5칸)</strong>에 잠시 놓입니다. 그 색 공구함이 오면 받침에서 알아서 옮겨 가요. <strong>받침이 꽉 차면</strong> 공구함 색과 맞는 나사만 뺄 수 있고, 그것도 없으면 막힙니다.</dd>',

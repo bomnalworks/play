@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   PER_BOX, TRAY, MAX_COLORS, levelSpec, generate, createGame, restart, unscrew, undo, addSlot, covered, freeScrews,
   hasMove, snapshot, freshSnapshot, restore, timeLimit, expire, edgeDist, R, luckOf, thinkPlay,
+  placed, swingRoom,
 } from '../public/games/screws/logic.js'
 
 const LEVELS = Array.from({ length: 60 }, (_, i) => i + 1).concat([75, 99, 250, 1000, 9999])
@@ -126,4 +127,70 @@ test('전문가 모드: 시간은 단계가 오를수록 나사 하나 몫이 �
   assert.ok(expire(g))
   assert.equal(expire(g), false)
   assert.deepEqual(unscrew(g, freeScrews(g)[0]), { ok: false, why: 'done' })
+})
+
+// 중력: 나사 하나로 붙은 판은 그 나사를 축으로 매달리고, 다 뺀 판은 아래 나사에 걸리거나 떨어져 나간다
+test('중력: 판이 돌아 매달리거나 나사에 걸리고, 되돌리면 제자리로', () => {
+  let swings = 0
+  let caught = 0
+  for (const level of [5, 12, 20, 33, 50]) {
+    const g = createGame(level)
+    for (const i of generate(level).order) {
+      const before = g.plates.map((p) => [p.gone, p.turn, p.dy])
+      const res = unscrew(g, i)
+      assert.ok(res.ok, `${level}단계 풀이대로 못 뺌`)
+      for (const e of res.events) {
+        if (e.kind === 'swing') {
+          swings += 1
+          const p = g.plates[e.plate]
+          // 축은 남은 나사 자리
+          const left = g.screws.filter((s) => s.plate === e.plate && !s.out)
+          assert.equal(left.length, 1)
+          assert.equal(p.pvx, left[0].x)
+          assert.equal(p.pvy, left[0].y)
+          // 걸린 판은 더 못 돈다
+          if (!e.free) assert.ok(swingRoom(g, e.plate, p.turn, Math.sign(e.to - e.from), 0.2) < 0.02)
+        }
+        if (e.kind === 'drop') {
+          caught += 1
+          assert.ok(e.to > e.from)
+          assert.ok(!g.plates[e.plate].gone)
+          assert.equal(g.screws.filter((s) => s.plate === e.plate && !s.out).length, 0)
+        }
+      }
+      // 판이 움직였으면 그 아래 나사가 드러나거나 가려질 수 있다 - 가림은 지금 자리로 본다
+      for (let j = 0; j < g.screws.length; j++) {
+        const sc = g.screws[j]
+        if (sc.out) continue
+        let cov = false
+        for (let k = sc.plate + 1; k < g.plates.length; k++) {
+          const p = g.plates[k]
+          if (p.gone) continue
+          if (edgeDist(placed(p, p.turn, p.pvx, p.pvy, p.dy), sc.x, sc.y) < R * 0.55) cov = true
+        }
+        assert.equal(covered(g, j), cov, `${level}단계 나사 ${j} 가림`)
+      }
+      // 되돌리면 판 자리도 돌아온다
+      if (g.undos > 0 && res.events.some((e) => e.kind !== 'box' && e.kind !== 'tray')) {
+        const after = g.plates.map((p) => [p.gone, p.turn, p.dy])
+        assert.ok(undo(g))
+        assert.deepEqual(g.plates.map((p) => [p.gone, p.turn, p.dy]), before)
+        assert.ok(unscrew(g, i).ok)
+        assert.deepEqual(g.plates.map((p) => [p.gone, p.turn, p.dy]), after)
+      }
+    }
+    assert.ok(g.won, `${level}단계 안 풀림`)
+    assert.ok(g.plates.every((p) => p.gone), '다 풀면 판도 다 떨어진다')
+  }
+  assert.ok(swings > 0, '매달리는 판이 있다')
+  assert.ok(caught > 0, '다 빼고도 걸리는 판이 있다')
+})
+
+test('중력: 저장했다 되살리면 판 자리도 같다', () => {
+  const g = createGame(20)
+  for (const i of generate(20).order.slice(0, 12)) unscrew(g, i)
+  const back = restore(JSON.parse(JSON.stringify(snapshot(g))))
+  assert.ok(back)
+  assert.deepEqual(back.plates.map((p) => [p.gone, p.turn, p.dy, p.pvx, p.pvy]), g.plates.map((p) => [p.gone, p.turn, p.dy, p.pvx, p.pvy]))
+  for (let j = 0; j < g.screws.length; j++) assert.equal(covered(back, j), covered(g, j))
 })

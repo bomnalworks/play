@@ -3,7 +3,9 @@
 // 판: 겹쳐 놓은 판(막대·원판·네모판) 위에 색 나사가 박혀 있다. 위에 다른 판이 덮고 있는 나사는 못 뺀다.
 // 나사를 빼면 같은 색 공구함(위에 둘)으로, 맞는 공구함이 없으면 받침(빈칸 다섯)으로 간다.
 // 공구함은 세 개가 차면 닫히고 다음 공구함이 온다. 받침에 있던 같은 색 나사는 새 공구함으로 저절로 옮겨 간다.
-// 판에 나사가 하나도 안 남으면 판이 떨어진다. 나사를 다 빼면 통과. 받침이 꽉 차고 뺄 나사가 없으면 막힌다.
+// 판은 중력을 받는다: 나사가 하나 남은 판은 그 나사를 축으로 아래로 돌아 매달리고, 다 빼면 아래로 떨어진다.
+// 도는 길·떨어지는 길에 위 판의 나사(판을 꿰뚫은 축)나 상자 벽이 있으면 거기 걸려 멈춘다. 걸린 것이 치워지면 마저 움직인다.
+// 판이 돌거나 내려앉으면 가리는 나사도 바뀐다. 나사를 다 빼면 통과. 받침이 꽉 차고 뺄 나사가 없으면 막힌다.
 //
 // 같은 단계는 누구에게나 같은 판이다 (단계 번호로 만든다). 판을 낼 때 끝까지 풀리는 순서가 있는지,
 // 아무렇게나 눌러서는 거의 못 깨는지 시험해 본다.
@@ -152,16 +154,259 @@ function spots(p, rnd) {
 
 /** 나사 i 를 위 판(살아 있는 것)이 덮고 있나 */
 export function covered(g, i) {
+  // 판이 그대로인 동안은 한 번 본 답을 다시 쓴다 (나사를 빼거나 되돌리면 지운다)
+  if (g.cov) {
+    const v = g.cov[i]
+    if (v !== undefined) return v
+  } else if (g.screws) g.cov = []
+  return (g.cov[i] = coveredNow(g, i))
+}
+
+function coveredNow(g, i) {
+  const sc = g.screws[i]
   if (g.cover) {
-    for (const k of g.cover[i]) if (!g.plates[k].gone) return true
+    // 제자리 판은 미리 센 목록으로, 돌거나 내려앉은 판은 지금 자리로 본다
+    for (const k of g.cover[i]) if (!g.plates[k].gone && !g.plates[k].moved) return true
+    for (const k of g.moved) {
+      if (k <= sc.plate || g.plates[k].gone) continue
+      const q = shapeOf(g, k)
+      const [l, r, t, b] = q.ext
+      if (sc.x < l - COVER || sc.x > r + COVER || sc.y < t - COVER || sc.y > b + COVER) continue
+      if (edgeDist(q, sc.x, sc.y) < COVER) return true
+    }
     return false
   }
-  const sc = g.screws[i]
   for (let k = sc.plate + 1; k < g.plates.length; k++) {
     if (g.plates[k].gone) continue
     if (edgeDist(g.plates[k], sc.x, sc.y) < COVER) return true
   }
   return false
+}
+
+/* ---------- 중력 ---------- */
+// 판의 자리: 처음 자리에서 축(pvx, pvy)을 중심으로 turn 만큼 돌고, dy 만큼 내려온 것
+
+const SHAFT = 4 // 나사 축 굵기 (반지름) - 판 가장자리가 이만큼 다가오면 걸린다
+const STEP_A = Math.PI / 60 // 도는 길을 살피는 간격 (3도)
+const STEP_Y = 3 // 떨어지는 길을 살피는 간격
+
+/** 판 p 를 축 둘레로 turn 돌리고 dy 내린 모양 */
+export function placed(p, turn, pvx, pvy, dy) {
+  if (!turn && !dy) return p
+  let x = p.x
+  let y = p.y
+  if (turn) {
+    const c = Math.cos(turn)
+    const s = Math.sin(turn)
+    x = pvx + (p.x - pvx) * c - (p.y - pvy) * s
+    y = pvy + (p.x - pvx) * s + (p.y - pvy) * c
+  }
+  return { ...p, x, y: y + dy, a: p.a + turn }
+}
+
+/** 판 k 의 지금 모양 */
+export function shapeOf(g, k) {
+  const p = g.plates[k]
+  if (!p.moved) return p
+  if (!g.geo[k]) {
+    const q = placed(p, p.turn, p.pvx, p.pvy, p.dy)
+    g.geo[k] = { ...q, ext: extent(q) }
+  }
+  return g.geo[k]
+}
+
+// 판이 차지하는 네모 [왼, 오, 위, 아래]
+function extent(q) {
+  if (q.kind === 'disc') return [q.x - q.r, q.x + q.r, q.y - q.r, q.y + q.r]
+  const c = Math.cos(q.a)
+  const s = Math.sin(q.a)
+  const hx = q.kind === 'bar' ? q.hl : q.hw
+  const hy = q.kind === 'bar' ? q.ht : q.hh
+  const ex = Math.abs(hx * c) + Math.abs(hy * s)
+  const ey = Math.abs(hx * s) + Math.abs(hy * c)
+  return [q.x - ex, q.x + ex, q.y - ey, q.y + ey]
+}
+
+// 판 k 를 막을 수 있는 축: 위 판에 박혀 있는 나사. 처음부터 판 안에 든 것은 판을 꿰뚫고 있으니 빼 둔다
+function pegsFor(g, k, q, cx, cy, reach) {
+  const out = []
+  for (let i = 0; i < g.screws.length; i++) {
+    const sc = g.screws[i]
+    if (sc.out || sc.plate <= k) continue
+    if (reach != null && Math.hypot(sc.x - cx, sc.y - cy) > reach + SHAFT) continue
+    if (edgeDist(q, sc.x, sc.y) >= SHAFT) out.push({ x: sc.x, y: sc.y, i })
+  }
+  return out
+}
+
+// 판 가운데에서 가장 먼 가장자리까지
+const sizeOf = (p) => (p.kind === 'disc' ? p.r : p.kind === 'bar' ? p.hl : Math.hypot(p.hw, p.hh))
+
+// 판을 마지막으로 막은 것: 나사 번호, 벽이면 WALL (걸린 판은 이 나사가 빠질 때만 다시 본다)
+const WALL = -2
+let blockedBy = -1
+
+function hits(q, pegs) {
+  const [l, r, t, b] = extent(q)
+  for (const sc of pegs) {
+    if (sc.x < l - SHAFT || sc.x > r + SHAFT || sc.y < t - SHAFT || sc.y > b + SHAFT) continue
+    if (edgeDist(q, sc.x, sc.y) < SHAFT) {
+      blockedBy = sc.i
+      return true
+    }
+  }
+  return false
+}
+
+// 상자 벽 밖으로 나가나 (도는 판만 - 바닥은 열려 있지 않다)
+function outside(q) {
+  const [l, r, t, b] = extent(q)
+  return l < -2 || r > FW + 2 || t < -2 || b > FH + 2
+}
+
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+
+// 매달려 쉬는 각: 판 가운데가 축 바로 밑에 올 때까지 돌아야 하는 만큼 (지금 각에서 셈)
+function hangDelta(p, turn) {
+  const q = placed(p, turn, p.pvx, p.pvy, 0)
+  const dx = q.x - p.pvx
+  const dy = q.y - p.pvy
+  if (Math.hypot(dx, dy) < 3) return 0 // 축이 거의 가운데면 돌지 않는다
+  return wrap(Math.PI / 2 - Math.atan2(dy, dx))
+}
+
+/**
+ * 판 k 가 지금 각(turn)에서 dir(+1 시계 / -1) 쪽으로 걸리지 않고 돌 수 있는 각 (max 까지).
+ * 화면이 흔들림을 그릴 때도 쓴다 (반동이 축을 뚫고 지나가지 않게)
+ */
+export function swingRoom(g, k, turn, dir, max) {
+  const p = g.plates[k]
+  if (p.pvx == null) return 0
+  const q0 = placed(p, turn, p.pvx, p.pvy, 0)
+  // 축 둘레로 도니 축에서 판 끝까지 닿는 거리 안의 나사만 본다
+  const pegs = pegsFor(g, k, q0, p.pvx, p.pvy, Math.hypot(p.x - p.pvx, p.y - p.pvy) + sizeOf(p))
+  const walled = !outside(q0)
+  let done = 0
+  while (done < max) {
+    const next = Math.min(max, done + STEP_A)
+    const q = placed(p, turn + dir * next, p.pvx, p.pvy, 0)
+    if (hits(q, pegs) || (walled && outside(q) && (blockedBy = WALL))) {
+      // 걸리는 자리를 조금 더 좁혀 본다
+      let lo = done
+      let hi = next
+      for (let n = 0; n < 4; n++) {
+        const mid = (lo + hi) / 2
+        const qm = placed(p, turn + dir * mid, p.pvx, p.pvy, 0)
+        if (hits(qm, pegs) || (walled && outside(qm) && (blockedBy = WALL))) hi = mid
+        else lo = mid
+      }
+      return lo
+    }
+    done = next
+  }
+  return max
+}
+
+// 다 뺀 판 k 가 지금 자리에서 걸리지 않고 내려갈 수 있는 거리. 끝까지 빠지면 Infinity
+function fallRoom(g, k) {
+  const q0 = shapeOf(g, k)
+  const [l, r, t] = extent(q0)
+  const pegs = pegsFor(g, k, q0).filter((sc) => sc.x > l - SHAFT && sc.x < r + SHAFT && sc.y > t - SHAFT)
+  if (!pegs.length) return Infinity
+  const p = g.plates[k]
+  const at = (d) => placed(p, p.turn, p.pvx, p.pvy, p.dy + d)
+  let done = 0
+  while (t + done < FH + 4) {
+    const next = done + STEP_Y
+    if (hits(at(next), pegs)) {
+      let lo = done
+      let hi = next
+      for (let n = 0; n < 4; n++) {
+        const mid = (lo + hi) / 2
+        if (hits(at(mid), pegs)) hi = mid
+        else lo = mid
+      }
+      return lo
+    }
+    done = next
+  }
+  return Infinity
+}
+
+function setPlace(g, k, turn, dy) {
+  const p = g.plates[k]
+  p.turn = turn
+  p.dy = dy
+  p.moved = turn !== 0 || dy !== 0
+  g.geo[k] = null
+  dirty(g, k)
+  if (p.moved) g.moved.add(k)
+  else g.moved.delete(k)
+}
+
+/**
+ * 중력대로 판을 옮긴다. changed: 방금 나사가 빠진 판 (-1 이면 모든 판을 처음부터 본다).
+ * 걸려 있던 판은 위 판 나사가 빠지면 다시 본다. events 에 움직임을 담는다:
+ *   { kind: 'swing', plate, from, to, free } 축 둘레로 돈다 (free: 걸리지 않고 매달렸다)
+ *   { kind: 'drop', plate, from, to } 다 빠진 판이 내려와 걸린다 · { kind: 'plate', plate } 떨어져 나간다
+ */
+// 판 k 가 옮겨지거나 떨어지면 그 아래 판 나사만 다시 본다
+function dirty(g, k) {
+  if (!g.cov) return
+  for (let i = 0; i < g.screws.length; i++) if (g.screws[i].plate < k) g.cov[i] = undefined
+}
+
+function gravity(g, changed, events) {
+  const count = new Array(g.plates.length).fill(0)
+  const lastOf = new Array(g.plates.length).fill(-1)
+  for (let i = 0; i < g.screws.length; i++) {
+    const sc = g.screws[i]
+    if (sc.out) continue
+    count[sc.plate] += 1
+    lastOf[sc.plate] = i
+  }
+  for (let k = 0; k < g.plates.length; k++) {
+    const p = g.plates[k]
+    if (p.gone) continue
+    const own = count[k]
+    const last = lastOf[k]
+    if (own >= 2) continue
+    // 걸려 있던 판은 막던 나사가 빠졌을 때만 다시 본다
+    if (!(changed < 0 || k === changed || (p.block >= 0 && g.screws[p.block].out))) continue
+    if (own === 1) {
+      if (p.pvx == null) {
+        p.pvx = g.screws[last].x
+        p.pvy = g.screws[last].y
+      }
+      const want = hangDelta(p, p.turn)
+      if (!want) {
+        p.block = -1
+        continue
+      }
+      const dir = Math.sign(want)
+      blockedBy = -1
+      const room = swingRoom(g, k, p.turn, dir, Math.abs(want))
+      p.block = room < Math.abs(want) - 1e-9 ? blockedBy : -1
+      if (room < 1e-4) continue
+      const from = p.turn
+      setPlace(g, k, p.turn + dir * room, p.dy)
+      events?.push({ kind: 'swing', plate: k, from, to: p.turn, free: p.block === -1 })
+    } else {
+      const d = fallRoom(g, k)
+      if (d === Infinity) {
+        p.gone = true
+        p.block = -1
+        dirty(g, k)
+        events?.push({ kind: 'plate', plate: k })
+        continue
+      }
+      p.block = blockedBy
+      if (d < 0.5) continue
+      const from = p.dy
+      setPlace(g, k, p.turn, p.dy + d)
+      events?.push({ kind: 'drop', plate: k, from, to: p.dy })
+    }
+  }
 }
 
 /** 지금 뺄 수 있는 나사 (안 뺐고, 가리지 않은 것) */
@@ -274,7 +519,10 @@ export function generate(level) {
     // 받침 더하기를 쓸 수 있는 단계는 그 칸까지 쳐서 본다 (사람은 되돌리기도 있다)
     const trayLen = TRAY + (spec.extra > 0 ? 1 : 0)
     let wins = 0
-    for (let k = 0; k < THINK; k++) if (thinkPlay(board, trial, trayLen)) wins += 1
+    for (let k = 0; k < THINK; k++) {
+      if (thinkPlay(board, trial, trayLen)) wins += 1
+      else if (!wins && k >= 3) break // 네 번 내리 못 깨면 버린다
+    }
     if (!wins) continue
     // 테스트가 따라 해 볼 풀이 하나 (받침 다섯 칸으로). 흉내로 안 나오면 되짚어 찾는다
     for (let k = 0; k < 4 && !board.order; k++) board.order = thinkPlay(board, trial)
@@ -298,6 +546,9 @@ export function generate(level) {
   if (made.size > 8) made.delete(made.keys().next().value)
   return best
 }
+
+/** 다음에 쓸 판을 미리 만들어 둔다 (화면이 쉴 때 부른다) */
+export const warm = (level) => void generate(level)
 
 /** 판을 아무렇게나 n번 눌러 봐서 깨진 비율 { random, match } (되돌리기·받침 더하기 없이) */
 export function luckOf(board, n, rnd, cap = null) {
@@ -458,8 +709,10 @@ function fromBoard(board, undos) {
     cover: coverOf(board),
     level: 0,
     colors: 0,
-    plates: board.plates.map((p) => ({ ...p, gone: false })),
+    plates: board.plates.map((p) => ({ ...p, gone: false, turn: 0, dy: 0, pvx: null, pvy: null, moved: false, block: -1 })),
     screws: board.screws.map((s) => ({ ...s, out: false })),
+    moved: new Set(), // 돌거나 내려앉은 판
+    geo: [], // 그 판들의 지금 모양
     queue: board.queue.slice(),
     qi: 0,
     gen: 0, // 공구함마다 붙는 번호 (화면이 움직임을 맞출 때 쓴다)
@@ -476,8 +729,20 @@ function fromBoard(board, undos) {
     over: false, // 전문가 모드에서 시간이 다 됐다
   }
   for (let b = 0; b < BOXES; b++) g.boxes.push(nextBox(g))
+  // 처음부터 나사 하나로 붙은 판은 매달린 채로 시작한다 (판마다 한 번만 셈한다)
+  if (!hangs.has(board)) {
+    gravity(g, -1, null)
+    hangs.set(board, g.plates.map((p) => [p.gone, p.turn, p.dy, p.pvx, p.pvy, p.block]))
+  } else {
+    hangs.get(board).forEach(([gone, turn, dy, pvx, pvy, block], k) => {
+      const p = g.plates[k]
+      Object.assign(p, { gone, pvx, pvy, block })
+      setPlace(g, k, turn, dy)
+    })
+  }
   return g
 }
+const hangs = new WeakMap()
 
 export const restart = (g) => createGame(g.level)
 
@@ -490,7 +755,7 @@ function nextBox(g) {
 function state(g) {
   return {
     out: g.screws.map((s) => s.out),
-    gone: g.plates.map((p) => p.gone),
+    pl: g.plates.map((p) => [p.gone ? 1 : 0, p.turn, p.dy, p.pvx, p.pvy, p.block]),
     qi: g.qi,
     gen: g.gen,
     boxes: g.boxes.map((b) => (b ? { ...b } : null)),
@@ -499,8 +764,16 @@ function state(g) {
   }
 }
 function apply(g, s) {
+  g.cov = null
   s.out.forEach((v, i) => (g.screws[i].out = v))
-  s.gone.forEach((v, k) => (g.plates[k].gone = v))
+  s.pl.forEach(([gone, turn, dy, pvx, pvy, block], k) => {
+    const p = g.plates[k]
+    p.gone = !!gone
+    p.pvx = pvx
+    p.pvy = pvy
+    p.block = block
+    setPlace(g, k, turn, dy)
+  })
   g.qi = s.qi
   g.gen = s.gen
   g.boxes = s.boxes.map((b) => (b ? { ...b } : null))
@@ -520,7 +793,7 @@ export function destination(g, i) {
 }
 
 /**
- * 나사 i 를 뺀다.
+ * 나사 i 를 뺀다. (판이 돌고 떨어지는 움직임은 gravity 의 events 도 같이 온다)
  * 못 빼면 { ok: false, why: 'covered'|'full'|'done' }.
  * 빼면 { ok: true, events } - 화면이 움직임을 차례로 그린다:
  *   { kind: 'box', box, gen, at, color } 공구함 칸으로 · { kind: 'tray', slot, color } 받침으로 · { kind: 'plate', plate } 판이 떨어진다
@@ -539,11 +812,8 @@ export function unscrew(g, i) {
   sc.out = true
   g.moves += 1
   const events = []
-  // 판이 비면 떨어진다 (나사가 빠지는 순간)
-  if (g.screws.every((s) => s.plate !== sc.plate || s.out)) {
-    g.plates[sc.plate].gone = true
-    events.push({ kind: 'plate', plate: sc.plate })
-  }
+  // 중력: 나사가 빠진 판, 그리고 이 나사에 걸려 있던 아래 판이 움직인다
+  gravity(g, sc.plate, events)
   if ('box' in to) {
     const b = g.boxes[to.box]
     events.push({ kind: 'box', box: to.box, gen: b.gen, at: b.n, color: sc.color })
@@ -624,18 +894,19 @@ export function expire(g) {
 
 /** 보통 모드에서 하던 판을 남긴다 (이 브라우저) */
 export function snapshot(g) {
-  return { v: 2, level: g.level, ...state(g), undos: g.undos, extra: g.extra, added: g.added }
+  return { v: 3, level: g.level, ...state(g), undos: g.undos, extra: g.extra, added: g.added }
 }
 /** 이 단계를 처음부터 */
-export const freshSnapshot = (level) => ({ v: 2, level })
+export const freshSnapshot = (level) => ({ v: 3, level })
 
 /** 남긴 판을 되살린다. 맞지 않으면(판 만드는 법이 바뀐 경우 등) null */
 export function restore(saved) {
-  if (!saved || saved.v !== 2 || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL) return null
+  if (!saved || saved.v !== 3 || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL) return null
   const g = createGame(saved.level)
   if (!Array.isArray(saved.out)) return g
   try {
-    if (saved.out.length !== g.screws.length || saved.gone.length !== g.plates.length) return null
+    if (saved.out.length !== g.screws.length || !Array.isArray(saved.pl) || saved.pl.length !== g.plates.length) return null
+    if (!saved.pl.every((x) => Array.isArray(x) && x.length === 6 && Number.isFinite(x[1]) && Number.isFinite(x[2]))) return null
     if (!Array.isArray(saved.tray) || saved.tray.length < TRAY || saved.tray.length > TRAY + 3) return null
     apply(g, saved)
     g.undos = Math.max(0, Math.min(g.maxUndos, saved.undos | 0))
