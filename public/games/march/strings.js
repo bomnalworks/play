@@ -27,7 +27,7 @@ export const en = {
   '여기부터 운 구간': 'Luck zone starts here',
   '운 구간': 'Luck zone',
   '+로 뒤집혔어요': 'Flipped to +',
-  '이겨요': 'Win',
+  '{n}명 잃고 이겨요': 'Win, lose {n}',
   '밀려요': 'Lose',
   '부딪칠 때 병사 {mine} · 상대 {theirs}': 'At contact: you {mine} · them {theirs}',
   '운 구간!': 'Luck zone!',

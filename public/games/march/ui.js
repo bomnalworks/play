@@ -8,15 +8,15 @@ import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
-import * as dicts from './strings.js?v=9'
+import * as dicts from './strings.js?v=10'
 import {
   W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
   levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
-} from './logic.js?v=9'
+} from './logic.js?v=10'
 
 // 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 9
+export const VERSION = 10
 
 const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert-v1' }
 const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }
@@ -639,10 +639,16 @@ function pill(str, x, y, size, bg, fg) {
 
 // 지금 병사 수로 이길지: 바로 다음에 만날 상대 수 옆에만 작은 표 (내가 더 많으면 초록 '이겨요').
 // 사이에 문이 남아 있으면 그 문에서 병사 수가 바뀌므로 먼 상대에는 띄우지 않는다
-function odds(left, x, y) {
+function odds(left, x, y, fromLeft = false) {
   if (left <= 0 || !started || game.won || game.over || snap) return
   const win = game.n > left
-  pill(win ? t('이겨요') : t('밀려요'), x, y, 11, win ? LOOK.good : LOOK.bad, '#ffffff')
+  // 이겨도 남은 상대 수만큼은 병사가 준다: 미리 '2명 잃고 이겨요' 로 보여 준다
+  const str = win ? t('{n}명 잃고 이겨요', { n: left }) : t('밀려요')
+  ctx.font = `800 11px ${FONT}`
+  const w = Math.max(22, ctx.measureText(str).width + 11)
+  let cx = fromLeft ? x + w / 2 : x
+  cx = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, cx))
+  pill(str, cx, y, 11, win ? LOOK.good : LOOK.bad, '#ffffff')
 }
 
 /* ---------- 이모지 그림 ---------- */
@@ -742,7 +748,7 @@ function drawCrowd(row, now) {
   if (known && !fog && current(game) === row) {
     ctx.font = `800 ${big}px ${FONT}`
     const pw = Math.max(big * 2, ctx.measureText(str).width + big)
-    odds(left, W / 2 + pw / 2 + 26, top)
+    odds(left, W / 2 + pw / 2 + 6, top, true)
   }
 }
 

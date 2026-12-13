@@ -211,6 +211,28 @@ const bestOf = (n, cells) => {
   return { k, n: best }
 }
 
+// 칸에 보이는 글자 (통은 빼고). 양쪽에 똑같이 '×2' 가 보이면 고를 게 없다
+export const cellLabel = (c) => (c.picks ? '?' : c.lo !== undefined ? `${c.op}${c.lo}~${c.hi}` : `${c.op}${c.v}`)
+
+// 같은 글자로 보이는 칸이 있으면 뒤쪽 칸을 다른 셈으로 바꾼다
+function unique(cells, n, rng) {
+  const seen = new Set()
+  for (let i = 0; i < cells.length; i++) {
+    let c = cells[i]
+    if (seen.has(cellLabel(c))) {
+      const keep = c.guard ? { guard: c.guard } : {}
+      if (c.picks) c = { ...goodCell(n, rng), ...keep }
+      else if (c.op === '×') c = { op: '+', v: Math.max(2, Math.round(n * between(rng, 0.7, 1.1)) + 1), ...keep }
+      else if (c.op === '÷') c = { op: '-', v: shots(n) + Math.max(1, Math.round(n * between(rng, 0.35, 0.6))), ...keep }
+      if (c.op === '×' || c.op === '÷') c = { ...c, v: c.v + 1 }
+      // 아직 겹치면 숫자를 하나씩 올린다
+      while (seen.has(cellLabel(c))) c = c.lo !== undefined ? { ...c, lo: c.lo + 1, hi: c.hi + 1, v: c.v + 1 } : { ...c, v: c.v + 1 }
+      cells[i] = c
+    }
+    seen.add(cellLabel(c))
+  }
+}
+
 function gateRow(n, spec, rng, luck) {
   const L = spec.level
   const ratio = n / spec.target
@@ -246,6 +268,7 @@ function gateRow(n, spec, rng, luck) {
     const i = means.indexOf(top)
     if (cells[i].op === '+' && cells[i].lo === undefined) cells[i] = { ...cells[i], v: cells[i].v + 1 }
   }
+  unique(cells, n, rng)
   return { kind: 'gate', cells }
 }
 

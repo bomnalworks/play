@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   W, START, LUCK_SEC, levelSpec, generate, createGame, step, playChoices, bestCell, secondOf, cellCenter, mulberry32,
-  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots,
+  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots, cellLabel,
 } from '../public/games/march/logic.js'
 
 const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1).concat([45, 99, 250, 1000, 9999])
@@ -155,4 +155,14 @@ test('판 번호(?v=)가 화면 구석 번호와 모든 불러오기에서 같�
   assert.equal(refs.length, 7)
   for (const m of refs) assert.equal(m[1], v)
   assert.ok(!/from '\.\/[\w-]+\.js'/.test(ui), '버전 없는 import 가 남았다')
+})
+
+test('한 줄의 문 칸들은 서로 다른 글자로 보인다 (양쪽 다 ×2 같은 줄이 없다)', () => {
+  for (let L = 1; L <= 300; L++) {
+    for (const row of generate(L).rows) {
+      if (row.kind !== 'gate') continue
+      const labels = row.cells.map(cellLabel)
+      assert.equal(new Set(labels).size, labels.length, `${L}단계: ${labels.join(' | ')}`)
+    }
+  }
 })
