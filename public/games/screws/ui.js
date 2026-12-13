@@ -12,7 +12,7 @@ import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import {
   PER_BOX, BOXES, R, FW, FH, MAX_LEVEL, levelSpec, createGame, restart, unscrew, undo, addSlot, covered,
-  placed, swingRoom, warm, decided, autoPick, snapshot, freshSnapshot, restore, prepare, timeLimit, BOX_BONUS, expire,
+  placed, swingRoom, warm, decided, autoPick, snapshot, freshSnapshot, restore, timeLimit, BOX_BONUS, expire,
 } from './logic.js'
 
 // 보통·전문가(시간 제한) 모드는 단계를 따로 이어 간다. 판은 같다
@@ -407,9 +407,10 @@ function win(at) {
     celebrate(confetti, { duration: perfect ? 2200 : 1500 })
   }, Math.max(0, at - performance.now()) + 180)
   say(t('{n}단계 통과! {moves}번 만에 다 뺐어요. 화면을 누르면 다음 단계', { n: game.level, moves: game.moves }))
-  // 축하가 끝날 즈음 다음 단계 판을 미리 만들어 둔다 (넘어갈 때 기다리지 않게)
+  // 통과 화면을 보는 동안 다음 단계 판을 미리 만들어 둔다 (넘어갈 때 기다리지 않게).
+  // 판을 푸는 동안에는 만들지 않는다 (휴대폰에서 손이 멈칫하지 않게)
   const next = game.level + 1
-  setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warm(next)), 2600)
+  setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => warm(next)), 1000)
 }
 
 function lose(now) {
@@ -478,8 +479,6 @@ function start(next) {
   showMode()
   announce()
   dirty = true
-  const level = game.level + 1
-  ;(window.requestIdleCallback ?? setTimeout)(() => prepare(level))
 }
 
 // 다 푼 판은 다음 단계로 저장한다. 전문가 모드는 하던 판을 저장하지 않고 단계만 남긴다
