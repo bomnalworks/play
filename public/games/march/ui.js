@@ -599,7 +599,7 @@ function drawGate(row) {
     if (cell.guard && !cell.passed) {
       const left = cell.guard - killed(game, row, cell)
       const by = screenY(row.d - GUARD_AHEAD) - 4
-      if (by < H + 30) drawBarrel(x + cw / 2, by, fog ? null : left, cell.uiHitAt)
+      if (by < H + 30) drawBarrel(x + cw / 2, by, fog ? null : left, cell.uiHitAt, current(game) === row)
     }
   })
   // 기둥
@@ -608,7 +608,7 @@ function drawGate(row) {
 }
 
 // 남은 수 left (음수면 + 로 뒤집힌 것), null 이면 안 보이는 수
-function drawBarrel(x, y, left, hitAt) {
+function drawBarrel(x, y, left, hitAt, next = false) {
   const jig = hitAt && performance.now() - hitAt < 90 ? 1.5 : 0
   if (EMOJI) emoji(ICON.barrel, x + jig, y - 2, 34)
   else {
@@ -621,7 +621,7 @@ function drawBarrel(x, y, left, hitAt) {
   }
   const str = left === null ? '?' : left > 0 ? String(left) : `+${-left}`
   pill(str, x, y + 16, 14, left !== null && left <= 0 ? LOOK.good : LOOK.barrel, '#fff8ea')
-  if (left !== null && left >= game.n) odds(left, x, y + 36)
+  if (next && left !== null && left >= game.n) odds(left, x, y + 36)
 }
 
 // 둥근 글자 상자
@@ -634,7 +634,8 @@ function pill(str, x, y, size, bg, fg) {
   text(str, x, y + 1, size, fg)
 }
 
-// 지금 병사 수로 이길지: 상대 수 옆에 작은 표 (내가 더 많으면 초록 '이겨요')
+// 지금 병사 수로 이길지: 바로 다음에 만날 상대 수 옆에만 작은 표 (내가 더 많으면 초록 '이겨요').
+// 사이에 문이 남아 있으면 그 문에서 병사 수가 바뀌므로 먼 상대에는 띄우지 않는다
 function odds(left, x, y) {
   if (left <= 0 || !started || game.won || game.over || snap) return
   const win = game.n > left
@@ -735,7 +736,7 @@ function drawCrowd(row, now) {
   const fg = luckLabel ? LOOK.luck : '#ffffff'
   const big = hitFresh ? 17 : 15
   pill(str, W / 2, top, big, bg, fg)
-  if (known && !fog) {
+  if (known && !fog && current(game) === row) {
     ctx.font = `800 ${big}px ${FONT}`
     const pw = Math.max(big * 2, ctx.measureText(str).width + big)
     odds(left, W / 2 + pw / 2 + 26, top)
@@ -773,7 +774,7 @@ function drawBoss(now) {
     ctx.fill()
   }
   if (b.done) return
-  if (b.lo === undefined || b.real !== undefined) odds(bossHp(b) - killed(game, b), W / 2, y + 18)
+  if (current(game) === b && (b.lo === undefined || b.real !== undefined)) odds(bossHp(b) - killed(game, b), W / 2, y + 18)
   pill(bossText(), W / 2, y - 6, hitFresh ? 17 : 15, b.lo !== undefined && b.real === undefined ? LOOK.luck : LOOK.bad, '#ffffff')
 }
 
