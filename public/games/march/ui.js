@@ -197,7 +197,7 @@ function react(events, now) {
       const mine = e.before ?? game.n + e.loss
       if (e.loss > 0) {
         clash = { mine, theirs: e.loss, kind: e.kind }
-        clashText(mine, e.loss, x, y - 26, now, e.kind)
+        clashText(mine, e.loss, x, SQUAD_Y - 100, now, e.kind)
         Sound.play('hit')
         if (Sound.on) navigator.vibrate?.(25)
         hurt(now, Math.min(10, 4 + e.loss / 4))
