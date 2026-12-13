@@ -762,7 +762,7 @@ const SPOTS = (() => {
     const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6)
     const first = ring === 0 ? 0 : 3 * ring * (ring - 1) + 1
     const a = ring === 0 ? 0 : ((k - first) / (6 * ring)) * Math.PI * 2 + ring * 0.4
-    out.push([Math.cos(a) * ring * 12.5 + wobble(k) * 2, Math.sin(a) * ring * 8.5 + wobble(k + 3) * 1.5])
+    out.push([Math.cos(a) * ring * 14 + wobble(k) * 2, Math.sin(a) * ring * 11.5 + wobble(k + 3) * 1.5])
   }
   return out
 })()
@@ -788,12 +788,12 @@ function drawSquad(now) {
     if (p < 0) continue
     const sc = p >= 1 ? 1 : 1 + 0.5 * Math.sin(p * Math.PI) - 0.5 * (1 - p) // 툭 튀어나온다
     const bob = walking ? Math.abs(Math.sin(now / 110 + k * 1.3)) * -2.5 : 0
-    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 23, Math.max(0.1, sc))
+    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 22, Math.max(0.1, sc))
     else person(game.x + dx, SQUAD_Y + dy + bob, LOOK.soldier, LOOK.soldierHead, Math.max(0.1, sc))
   }
   drawBullets(now, many)
   // 병사 수
-  const top = SQUAD_Y - Math.sqrt(many) * 6.5 - 38
+  const top = SQUAD_Y - Math.sqrt(many) * 7 - 40
   const str = String(game.n)
   const q = (now - bump) / 300
   const size = q >= 0 && q < 1 ? 17 + 7 * Math.sin(q * Math.PI) : 17
