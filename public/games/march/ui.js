@@ -762,7 +762,7 @@ const SPOTS = (() => {
     const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6)
     const first = ring === 0 ? 0 : 3 * ring * (ring - 1) + 1
     const a = ring === 0 ? 0 : ((k - first) / (6 * ring)) * Math.PI * 2 + ring * 0.4
-    out.push([Math.cos(a) * ring * 14 + wobble(k) * 2, Math.sin(a) * ring * 11.5 + wobble(k + 3) * 1.5])
+    out.push([Math.cos(a) * ring * 17 + wobble(k) * 1.5, Math.sin(a) * ring * 14 + wobble(k + 3) * 1.2])
   }
   return out
 })()
@@ -782,18 +782,22 @@ function drawSquad(now) {
   const order = []
   for (let k = 0; k < many; k++) order.push(k)
   order.sort((a, b) => SPOTS[a][1] - SPOTS[b][1]) // 위(먼 쪽)부터
+  // 길 가장자리에서는 화면 밖으로 나가지 않게 옆으로만 좁힌다
+  const roomL = Math.min(1, (game.x - 10) / 70)
+  const roomR = Math.min(1, (W - 10 - game.x) / 70)
   for (const k of order) {
-    const [dx, dy] = SPOTS[k]
+    const dy = SPOTS[k][1]
+    const dx = SPOTS[k][0] * (SPOTS[k][0] < 0 ? roomL : roomR)
     const p = snap ? 1 : (now - (born[k] ?? 0)) / 260
     if (p < 0) continue
     const sc = p >= 1 ? 1 : 1 + 0.5 * Math.sin(p * Math.PI) - 0.5 * (1 - p) // 툭 튀어나온다
     const bob = walking ? Math.abs(Math.sin(now / 110 + k * 1.3)) * -2.5 : 0
-    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 22, Math.max(0.1, sc))
+    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 20, Math.max(0.1, sc))
     else person(game.x + dx, SQUAD_Y + dy + bob, LOOK.soldier, LOOK.soldierHead, Math.max(0.1, sc))
   }
   drawBullets(now, many)
   // 병사 수
-  const top = SQUAD_Y - Math.sqrt(many) * 7 - 40
+  const top = SQUAD_Y - Math.sqrt(many) * 8 - 40
   const str = String(game.n)
   const q = (now - bump) / 300
   const size = q >= 0 && q < 1 ? 17 + 7 * Math.sin(q * Math.PI) : 17
