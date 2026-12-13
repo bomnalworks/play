@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/march/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Number March - Bomnal Arcade</title>
+<meta name="description" content="A free number march game: your soldier squad marches forward firing, and you steer it through plus, minus, times and divide gates. Survive enemy crowds and barrels, then bring down the castle at the end. Runs past 1:30 enter a luck zone." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/march/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/march/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/march/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/march/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Number March - Bomnal Arcade" />
+<meta property="og:description" content="Drag left or right to pick number gates, then bring down the castle with your squad." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/march/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/march/march.css" />
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="/games/march/ui.js" />
+<link rel="modulepreload" href="/games/march/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+<link rel="modulepreload" href="/games/march/strings.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/march/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/march/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="Bomnal Works Menu">
+      <a href="https://bomnalworks.com/work">Work</a>
+      <a href="https://bomnalworks.com/books">Books</a>
+      <a href="https://bomnalworks.com/app">Apps</a>
+      <a href="https://seo.bomnalworks.com/">SEO Tool</a>
+      <a href="/en/" class="on" aria-current="page">Play</a>
+      <a href="https://bomnalworks.com/blog/">Blog</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="Light" data-light="Dark" aria-label="Toggle theme">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="Play Menu">
+    <a href="/en/" class="on" aria-current="page">Games</a>
+  </nav>
+  <h1>Bomnal Number March</h1>
+  <p class="lead intro">Your soldiers march forward and fire on their own. <strong>Drag left or right</strong> to pass through plus, minus, times or divide gates and grow your squad, then bring down <strong>the castle</strong> at the end to clear the level.</p>
+
+  <div class="march play">
+    <div class="mc-bar">
+      <span class="mc-level" id="level">Level 1</span>
+      <span class="mc-count" id="count">Soldiers 4</span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">Retry</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+      </div>
+      <span class="clock" id="clock" hidden></span>
+    </div>
+    <div class="fit">
+      <div class="mc-wrap fit-board">
+        <canvas id="board" class="mc-canvas" width="360" height="560" tabindex="0"
+          aria-label="Bomnal Number March game screen. Drag left or right to choose a gate. On a keyboard, use the left and right arrow keys."></canvas>
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+        <div class="mc-ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="mc-ask-title" id="ask-title">Last time you reached level 2</p>
+          <p class="mc-ask-best" id="ask-best"></p>
+          <div class="mc-ask-btns">
+            <button type="button" class="primary" id="ask-continue">Continue</button>
+            <button type="button" class="plain" id="ask-restart">Start over from level 1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Moving</dt><dd>Your squad walks forward and fires by itself. <strong>Press and drag left or right</strong> to move it sideways. Wherever you put your finger, the squad moves only as far as you drag.</dd>
+      <dt>Number gates</dt><dd>Each gate is split into two or three lanes, and <strong>the math on the lane you pass</strong> applies to your squad. Green gates (+ ×) add soldiers and red gates (− ÷) take them away. Division drops the remainder. At 0 soldiers, the run ends.</dd>
+      <dt>Trap gates</dt><dd>The bigger-looking number isn’t always better. With 10 soldiers, <strong>+15 beats ×2</strong>; with 30, it’s the other way round. When both lanes cost you, pick <strong>the one that loses less</strong>.</dd>
+      <dt>Barrels</dt><dd>From level 3, a <strong>numbered barrel</strong> may guard a good lane. Stand in that lane early and your fire wears the number down; whatever is left comes off your squad. Slipping in at the last moment still hits the barrel.</dd>
+      <dt>Enemy crowds</dt><dd>Enemies fall as you fire on the way in, and <strong>the ones left take that many soldiers.</strong> The bigger your squad, the faster it fires.</dd>
+      <dt>The castle</dt><dd>The castle’s HP at the end of the road <strong>shows at the top from the start.</strong> Your fire wears it down as you approach, and you clear the level if you have more soldiers than the HP left. Higher levels bring longer roads (20 seconds up to 1:55) and tighter numbers.</dd>
+      <dt>Luck zone</dt><dd>On long runs, everything past <strong>1:30</strong> is a luck zone. Gate numbers show <strong>only as ranges (+5~19)</strong>, and you’ll meet <strong>? gates</strong> that could be anything, enemy crowds of uneven size, and a castle whose HP shows only as a range. Even the best choices can lose without some luck.</dd>
+      <dt>Expert mode</dt><dd>March the same roads <strong>1.35 times faster</strong>, and gate numbers, barrels and crowd sizes show <strong>only up close</strong>. Your time is measured. Normal and expert progress are kept separately.</dd>
+      <dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link don’t count.</dd>
+      <dt>Keyboard</dt><dd>← → (A D) move · Enter (Space) march or next · M sound</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Roads are <strong>generated in this browser</strong> from the level number. A level is the same road for everyone; only the numbers in the luck zone change from run to run.</li>
+      <li>Your level, best record, ranking record (levels and time taken) and mode are saved <strong>only in this browser</strong> (normal and expert separately). Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>
+      <li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that you started or cleared a level is counted; <strong>your level and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook Bomnal Works</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        No install, no sign-up. Tap and play.<br />
+        Contact · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="/games/march/ui.js"></script>
+</body>
+</html>

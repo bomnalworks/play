@@ -1,0 +1,120 @@
+// 봄날 숫자 행진 규칙 검사 - 화면 없이 logic.js 만 돌려 본다
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  W, START, LUCK_SEC, levelSpec, generate, createGame, step, playChoices, bestCell, secondOf, cellCenter, mulberry32,
+  speedOf, apply, cellMean,
+} from '../public/games/march/logic.js'
+
+const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1).concat([45, 99, 250, 1000, 9999])
+const luckLevel = (L) => generate(L).rows.some((r) => r.luck) || generate(L).boss.lo !== undefined
+
+// 화면처럼 걸어 본다: 다음 문 줄이 보이면 고른 칸 가운데로 간다
+function walk(level, mode, choose, rand) {
+  const g = createGame(level, mode, rand)
+  let target = W / 2
+  for (let k = 0; k < 20000 && !g.won && !g.over; k++) {
+    const next = g.rows.slice(g.i).find((r) => r.kind === 'gate')
+    // 통을 이미 지났으면 (부순 것이든 맞은 것이든) 통 없이 셈한다
+    const seen = next && { ...next, cells: next.cells.map(({ guard, ...c }) => (guard && !c.passed ? { guard, ...c } : c)) }
+    if (next) target = cellCenter(next, choose(seen, g.n))
+    step(g, 1 / 60, target)
+  }
+  return g
+}
+
+test('셈: 더하기 빼기 곱하기 나누기(나머지 버림)', () => {
+  assert.equal(apply('+', 5, 4), 9)
+  assert.equal(apply('-', 5, 4), -1)
+  assert.equal(apply('×', 3, 4), 12)
+  assert.equal(apply('÷', 2, 7), 3)
+})
+
+test('같은 단계는 같은 길', () => {
+  for (const L of [1, 9, 40]) assert.deepEqual(generate(L), generate(L))
+})
+
+test('운 구간이 없는 단계는 늘 가장 좋은 칸을 고르면 깬다 (셈과 실제 걷기 모두, 보통·전문가)', () => {
+  for (const L of LEVELS) {
+    if (luckLevel(L)) continue
+    const r = playChoices(L, (row, n) => bestCell(row, n), mulberry32(L))
+    assert.ok(r.won, `${L}단계 가장 좋은 길로 못 깼다 (${r.why})`)
+    for (const mode of ['normal', 'expert']) {
+      const g = walk(L, mode, (row, n) => bestCell(row, n), mulberry32(L))
+      assert.ok(g.won, `${L}단계 ${mode} 걷기로 못 깼다 (${g.why})`)
+    }
+  }
+})
+
+test('아무렇게나 고르면 거의 진다, 늘 한쪽만 골라도 진다', () => {
+  for (const L of LEVELS) {
+    const rand = mulberry32(L * 7 + 1)
+    let random = 0
+    let side = 0
+    const T = 300
+    for (let k = 0; k < T; k++) {
+      if (playChoices(L, (row) => Math.floor(rand() * row.cells.length), rand).won) random++
+      if (playChoices(L, (row) => (k % 2 ? row.cells.length - 1 : 0), rand).won) side++
+    }
+    const limit = L <= 2 ? 0.25 : L <= 5 ? 0.05 : 0.01
+    assert.ok(random / T <= limit, `${L}단계 아무렇게나 골라도 ${((random / T) * 100).toFixed(1)}% 깬다`)
+    assert.ok(side / T <= 0.1, `${L}단계 한쪽만 골라도 ${((side / T) * 100).toFixed(1)}% 깬다`)
+  }
+})
+
+test('열에 한 번 헷갈리는 사람은 단계가 오를수록 덜 깬다', () => {
+  const rate = (L) => {
+    const rand = mulberry32(L * 13 + 5)
+    let w = 0
+    for (let k = 0; k < 600; k++) if (playChoices(L, (row, n) => (rand() < 0.9 ? bestCell(row, n) : secondOf(n, row.cells)), rand).won) w++
+    return w / 600
+  }
+  const early = (rate(1) + rate(2) + rate(3)) / 3
+  const late = (rate(20) + rate(30) + rate(40)) / 3
+  assert.ok(early > 0.4, `초반 깨는 비율이 너무 낮다 ${early}`)
+  assert.ok(late < early - 0.15, `후반(${late})이 초반(${early})보다 충분히 어렵지 않다`)
+  assert.ok(late > 0.05, `후반이 사실상 못 깬다 ${late}`)
+})
+
+test('1분 30초가 넘는 긴 판은 뒤쪽이 운 구간이고, 가장 잘 골라도 운이 없으면 진다', () => {
+  for (const L of [16, 20, 30, 60, 9999]) {
+    const b = generate(L)
+    const spec = levelSpec(L)
+    assert.ok(b.length / spec.speed > LUCK_SEC, `${L}단계가 1분 30초보다 짧다`)
+    assert.ok(b.rows.some((r) => r.luck), `${L}단계에 운 구간이 없다`)
+    for (const r of b.rows) assert.equal(r.luck, r.d >= LUCK_SEC * spec.speed)
+    assert.ok(b.boss.lo < b.boss.hi, `${L}단계 대장 성 체력 폭이 없다`)
+    const rand = mulberry32(L * 3 + 2)
+    let w = 0
+    for (let k = 0; k < 400; k++) if (playChoices(L, (row, n) => bestCell(row, n), rand).won) w++
+    assert.ok(w > 0.15 * 400 && w < 0.95 * 400, `${L}단계 가장 잘 골랐을 때 깨는 비율 ${w / 4}% (운이 너무 크거나 작다)`)
+  }
+})
+
+test('짧은 판엔 운 구간이 없고, 판 길이는 단계마다 길어진다', () => {
+  for (const L of [1, 2, 3, 5, 8]) assert.ok(!luckLevel(L), `${L}단계에 운 구간이 있다`)
+  for (let L = 2; L <= 16; L++) assert.ok(generate(L).length / speedOf(L) >= generate(L - 1).length / speedOf(L - 1) - 3)
+})
+
+test('운 구간 숫자는 판마다 달라도 같은 난수면 같다', () => {
+  const a = walk(20, 'normal', (row, n) => bestCell(row, n), mulberry32(5))
+  const b = walk(20, 'normal', (row, n) => bestCell(row, n), mulberry32(5))
+  assert.equal(a.n, b.n)
+  assert.equal(a.won, b.won)
+})
+
+test('병사가 0이 되면 진다', () => {
+  const g = createGame(3)
+  for (let k = 0; k < 20000 && !g.over && !g.won; k++) {
+    const next = g.rows.slice(g.i).find((r) => r.kind === 'gate')
+    // 일부러 가장 나쁜 칸으로
+    if (next) {
+      const means = next.cells.map((c) => cellMean(g.n, c))
+      const worst = means.indexOf(Math.min(...means))
+      step(g, 1 / 60, cellCenter(next, worst))
+    } else step(g, 1 / 60, W / 2)
+  }
+  assert.ok(g.over && !g.won)
+  assert.ok(g.n <= 0 || g.why === 'boss')
+  assert.ok(START > 0)
+})

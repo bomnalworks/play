@@ -55,6 +55,10 @@ export const GAMES = {
     name: '봄날 나사 풀기', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
     label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
+  march: {
+    name: '봄날 숫자 행진', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
+    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+  },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 999990 },
   // 블록 퍼즐: 조각 하나만 놓아도 1점. 줄 점수에 콤보가 곱해져 커질 수 있어 위는 넉넉히

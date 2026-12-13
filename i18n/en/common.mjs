@@ -40,6 +40,7 @@ export default [
 
   // 게임 이름 (홈 목록·제목 등에 남은 것)
   ['봄날 나사 풀기', 'Bomnal Screw Puzzle'],
+  ['봄날 숫자 행진', 'Bomnal Number March'],
   ['봄날 주차장', 'Bomnal Parking'],
   ['봄날 물감 퍼즐', 'Bomnal Paint Puzzle'],
   ['봄날 화살 퍼즐', 'Bomnal Arrow Puzzle'],
