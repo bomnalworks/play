@@ -10,6 +10,7 @@ import { createHall } from '../../js/scores.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import {
@@ -288,6 +289,12 @@ function doPlace(slot, r, c) {
   if (beatBest && !res.perfect) setTimeout(() => Sound.play('best'), 260)
   // 폰 진동은 소리를 켜 둔 사람에게만 (조용히 하고 싶은 사람은 소리 버튼 하나로 둘 다 끈다)
   if (res.lines && Sound.on) navigator.vibrate?.(res.lines >= 2 || res.combo >= 2 ? [25, 40, 35] : 20)
+  shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.2, 1 + Math.max(0, game.combo - 1) * 0.045))
+  if (res.combo >= 2) {
+    popBadge(canvas.parentElement, `🔥 ${t('콤보 ×{n}', { n: res.combo, short: true })}`, { tone: res.combo >= 4 ? 'coral' : 'gold' })
+  } else if (res.lines >= 2) {
+    popBadge(canvas.parentElement, `💥 ${t('{n}줄 지움', { n: res.lines })}`, { tone: 'gold' })
+  }
 
   const said = [t('{n}점', { n: res.gained })]
   if (res.lines) said.push(t('{n}줄 지움', { n: res.lines }))

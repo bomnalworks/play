@@ -10,6 +10,7 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
@@ -258,6 +259,8 @@ const timeLeft = () => (isExpert() ? Math.max(0, view.limit - timerMs(view.timer
 
 /* ---------- 뒤집기 ---------- */
 
+let matchStreak = 0
+
 function pickCard(i) {
   const game = view.game
   if (!game || view.paused || view.peeking || view.waiting || view.over) return
@@ -267,13 +270,23 @@ function pickCard(i) {
 
   if (!view.started) {
     view.started = true
+    matchStreak = 0
     if (!isExpert()) logEvent('start') // 전문가 모드는 '눌러서 시작' 때 센다
   }
   startTimer(view.timer, Date.now()) // 이미 가고 있으면 그대로
 
-  if (res === 'match') Sound.play('match')
-  else if (res === 'miss') {
+  if (res === 'match') {
+    matchStreak += 1
+    Sound.play('match')
+    if (matchStreak >= 2) {
+      popBadge(wrapBox, t('🔥 {n}연속 짝!', { n: matchStreak }), { tone: matchStreak >= 4 ? 'coral' : 'gold' })
+      shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.18, 1 + matchStreak * 0.04))
+    }
+  } else if (res === 'miss') {
+    matchStreak = 0
+    shell.setTempo(shell.isEasy() ? 0.84 : 1)
     Sound.play('miss')
+    shakeEl(boardBox)
     view.hideTimer = setTimeout(() => {
       if (hideMiss(game)) render()
     }, HIDE_AFTER_MS)

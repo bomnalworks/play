@@ -7,6 +7,7 @@ import { celebrate, calm } from '../../js/celebrate.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge } from '../../js/fx.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js?v=13'
@@ -1201,7 +1202,12 @@ function tick(now) {
   if (!luckSaid && game.d >= luckFrom() && !game.won && !game.over) {
     luckSaid = true
     Sound.play('luck')
+    shell.setTempo((shell.isEasy() ? 0.84 : 1) * 1.15)
+    popBadge(canvas.parentElement, `🎲 ${t('운 구간!')}`, { tone: 'coral' })
     fx.push({ kind: 'banner', t0: now, dur: 1500, text: t('운 구간!'), sub: t('숫자가 폭으로만 보여요. 운도 실력') })
+  } else if (game.boss && game.boss.d > 0) {
+    const prog = Math.min(1, Math.max(0, game.d / game.boss.d))
+    shell.setTempo((shell.isEasy() ? 0.84 : 1) * (1 + prog * 0.14))
   }
   showBar()
   showClock()

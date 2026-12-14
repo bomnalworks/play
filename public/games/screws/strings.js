@@ -9,6 +9,7 @@ export const en = {
   // 판 위 글자 (캔버스)
   '+{s}초': '+{s}s',
   '완벽해요!': 'Perfect!',
+  '🧰 공구함 완성!': '🧰 Toolbox filled!',
   '통과!': 'Cleared!',
   '{n}단계': 'Level {n}',
   '{n}단계 통과': 'Level {n} cleared',

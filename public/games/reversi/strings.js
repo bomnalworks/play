@@ -36,6 +36,7 @@ export const en = {
 
   // 공유 카드
   '승리': 'Won',
+  '💥 +{n} 뒤집기!': '💥 +{n} flipped!',
   '무승부': 'Drew',
   '패배': 'Lost',
   '{level} {result} {mine} : {theirs}': '{result} vs {level} · {mine} : {theirs}',

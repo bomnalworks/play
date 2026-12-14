@@ -9,6 +9,7 @@ import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -379,6 +380,10 @@ function shoot(i) {
       fx.push({ kind: 'text', t0: now, dur: 700, x: bx + (hc + 0.5) * cell, y: by + (hr + 0.5) * cell, text: t('+{s}초', { s: shown }), color: LOOK.gold })
     }
     Sound.play(run >= 2 ? `fly${Math.min(run, MAX_RUN_TUNE)}` : 'fly')
+    shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.2, 1 + Math.max(0, run - 2) * 0.025))
+    if (run === 4 || (run > 4 && run % 5 === 0)) {
+      popBadge(canvas.parentElement, t('🔥 {n}연속!', { n: run }), { tone: run >= 10 ? 'coral' : 'gold' })
+    }
     if (pick === i) pick = -1
     if (game.won) win(now)
     else say(t('화살 하나 뺐어요. {n}개 남음', { n: game.left }))
@@ -387,6 +392,8 @@ function shoot(i) {
     const reach = res.steps - 1 + 0.18
     animate(i, { kind: 'bump', t0: now, dur: Math.max(300, (reach / BUMP_SPEED) * 2000 + 140), reach, by: res.by })
     run = 0
+    shell.setTempo(shell.isEasy() ? 0.84 : 1)
+    shakeEl(canvas)
     Sound.play('bump')
     if (Sound.on) navigator.vibrate?.(40)
     const [hr, hc] = headOf(a)

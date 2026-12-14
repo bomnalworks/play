@@ -9,6 +9,7 @@ import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
@@ -175,11 +176,18 @@ function newGame() {
 function humanMove(i) {
   const game = view.game
   if (!game || game.over || view.thinking || game.turn !== pref.side) return
+  const before = score(game.board)
   if (!play(game, i)) return
   stopClock()
   if (!view.started) {
     view.started = true
     track(`${prefix()}_start`)
+  }
+  const after = score(game.board)
+  const flipped = (pref.side === BLACK ? after.black - before.black : after.white - before.white) - 1
+  if (flipped >= 3) {
+    popBadge(boardBox.parentElement, t('💥 +{n} 뒤집기!', { n: flipped }), { tone: flipped >= 5 ? 'coral' : 'gold' })
+    shakeEl(boardBox)
   }
   Sound.play('place')
   render(true)

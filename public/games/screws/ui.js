@@ -7,6 +7,7 @@ import { celebrate, calm } from '../../js/celebrate.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -241,6 +242,7 @@ function tapScrew(i) {
       say(t('받침이 꽉 찼어요'))
     } else return
     Sound.play('bad')
+    shakeEl(canvas)
     if (Sound.on) navigator.vibrate?.(30)
     dirty = true
     return
@@ -281,7 +283,10 @@ function play(events, from, now) {
     } else if (e.kind === 'done') {
       swapAt = Math.max(landAt, swapAt) + 60
       swaps.set(e.box, { old: { color: e.color, gen: e.gen }, t0: swapAt })
-      setTimeout(() => Sound.play('box'), quick ? 0 : swapAt - now)
+      setTimeout(() => {
+        Sound.play('box')
+        popBadge(canvas.parentElement, t('🧰 공구함 완성!'), { tone: 'gold' })
+      }, quick ? 0 : swapAt - now)
       // 전문가 모드: 공구함 하나를 채울 때마다 시간을 더 준다
       if (timed() && !bonused.has(e.gen)) {
         bonused.add(e.gen)

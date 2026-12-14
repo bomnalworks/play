@@ -8,6 +8,7 @@ import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -263,7 +264,12 @@ function tapTube(i) {
   const settle = calm() ? 0 : POUR_MS * 0.75
   if (res.done) {
     corks.set(i, now + settle)
-    setTimeout(() => Sound.play('done'), settle)
+    setTimeout(() => {
+      Sound.play('done')
+      popBadge(canvas.parentElement, t('✨ 한 관 완성!'), { tone: 'gold' })
+    }, settle)
+    const doneCount = game.tubes.filter((_, idx) => tubeDone(game, idx)).length
+    shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.16, 1 + doneCount * 0.02))
     const r = rects[i]
     // 전문가 모드: 색마다 처음 다 채울 때 시간을 더 준다
     let text = '✓'
@@ -295,6 +301,7 @@ function lift(i, now) {
 
 function shake(i, now) {
   shakes.set(i, now)
+  shakeEl(canvas)
   Sound.play('bad')
   if (Sound.on) navigator.vibrate?.(30)
   say(tubeDone(game, i) ? t('다 채운 관이에요') : game.tubes[i].length ? t('여기에는 부을 수 없어요') : t('빈 관이에요'))

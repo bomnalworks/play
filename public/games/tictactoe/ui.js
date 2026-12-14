@@ -9,6 +9,7 @@ import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
@@ -182,7 +183,11 @@ function humanMove(i) {
   }
   Sound.play('o')
   render()
-  if (game.over) finish()
+  if (game.over) {
+    if (game.winner === HUMAN) popBadge(boardBox.parentElement, `🎉 ${t('승리')}`, { tone: 'gold' })
+    else if (game.winner === CPU) shakeEl(boardBox)
+    finish()
+  }
   else cpuTurn()
 }
 
@@ -196,7 +201,10 @@ function cpuTurn() {
     view.thinking = false
     Sound.play('x')
     render()
-    if (game.over) finish()
+    if (game.over) {
+      if (game.winner === CPU) shakeEl(boardBox)
+      finish()
+    }
     else {
       note('')
       startClock()

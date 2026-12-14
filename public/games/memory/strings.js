@@ -21,6 +21,7 @@ export const en = {
   '{n}번': ({ n }) => tries(n),
   '{s}초 남기고': '{s}s left',
   '최고 기록': 'new best',
+  '🔥 {n}연속 짝!': '🔥 {n}x streak!',
   '시간·횟수 모두 최고 기록': 'best time and fewest tries',
   '최소 횟수 기록': 'fewest tries yet',
   '곧 {n}단계': 'stage {n} is next',

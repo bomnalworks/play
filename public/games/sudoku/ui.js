@@ -10,6 +10,7 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
+import { popBadge, flashCells, shakeEl } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
@@ -276,6 +277,26 @@ function select(i) {
   render()
 }
 
+function celebrateUnits(board, i) {
+  const r = Math.floor(i / 9)
+  const c = i % 9
+  const br = Math.floor(r / 3) * 3
+  const bc = Math.floor(c / 3) * 3
+  const cells = boardBox.children
+  const complete = (idxs) => idxs.every((k) => board.values[k] > 0) && new Set(idxs.map((k) => board.values[k])).size === 9
+  const row = Array.from({ length: 9 }, (_, k) => r * 9 + k)
+  const col = Array.from({ length: 9 }, (_, k) => k * 9 + c)
+  const box = Array.from({ length: 9 }, (_, k) => (br + Math.floor(k / 3)) * 9 + (bc + (k % 3)))
+  const hits = []
+  if (complete(row)) hits.push(...row)
+  if (complete(col)) hits.push(...col)
+  if (complete(box)) hits.push(...box)
+  if (hits.length) {
+    flashCells([...new Set(hits)].map((k) => cells[k]))
+    popBadge(wrapBox, t('✨ 줄·상자 완성!'), { tone: 'gold' })
+  }
+}
+
 function useDigit(d) {
   const board = view.board
   const i = view.selected
@@ -285,7 +306,12 @@ function useDigit(d) {
   if (!ok) return // 못 넣는 수였다면 시계도 건드리지 않는다
   Sound.play(view.markMode ? 'mark' : 'place')
   startTimer(view.timer, Date.now())
-  if (!view.markMode) finishCheck()
+  if (!view.markMode) {
+    finishCheck()
+    render()
+    if (!view.over) celebrateUnits(board, i)
+    return
+  }
   render()
 }
 
@@ -338,6 +364,7 @@ function finishCheck() {
       if (view.board === board && !view.holdNext) view.nextPuzzle = setTimeout(() => newPuzzle(level()), NEXT_AFTER_MS)
     })
   } else {
+    shakeEl(boardBox)
     note(t('다 채웠지만 틀린 칸이 있어요. 빨간 칸을 다시 보세요.'))
   }
 }

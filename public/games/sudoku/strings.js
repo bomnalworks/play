@@ -40,6 +40,7 @@ export const en = {
   '{r}행 {c}열 {v}': 'Row {r}, column {c}, {v}',
   '빈칸': 'empty',
   '완성': 'Solved',
+  '✨ 줄·상자 완성!': '✨ Line / Box Complete!',
   '빈칸 {n}': '{n} left',
   '이어서 하기': 'Resume',
   '잠깐 멈춤': 'Pause',

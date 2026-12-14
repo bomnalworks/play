@@ -9,6 +9,7 @@ export const en = {
   // 판 위 글자 (캔버스)
   '+{s}초': '+{s}s',
   '완벽해요!': 'Perfect!',
+  '✨ 한 관 완성!': '✨ Tube complete!',
   '통과!': 'Cleared!',
   '가린 판': 'Hidden board',
   '{n}단계': 'Level {n}',

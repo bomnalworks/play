@@ -11,6 +11,7 @@ import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
 import { createShell, createLocalBoard } from '../../js/shell.js'
+import { popBadge, shakeEl } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
@@ -353,8 +354,12 @@ function tapLane(i) {
   // 앞으로 올 칸이 없으면 남은 차는 어떻게 보내도 제 칸에 들어간다 - 나머지는 빠르게 자동 주차
   const rest = finish(game)
   for (const m of rest) done = animate(m.lane, m.color, m.events, now, AUTO_SPEED)
+  const leaves = [res, ...rest].reduce((n, m) => n + m.events.filter((e) => e.type === 'leave').length, 0)
+  if (leaves > 0 && !game.won) {
+    popBadge(canvas.parentElement, leaves > 1 ? `🚗 ×${leaves} ${t('출차 완료!')}` : `🚗 ${t('출차 완료!')}`, { tone: 'sage' })
+  }
   if (timed()) {
-    const plus = [res, ...rest].reduce((n, m) => n + m.events.filter((e) => e.type === 'leave').length, 0) * bonusSeconds(game.level) * 1000
+    const plus = leaves * bonusSeconds(game.level) * 1000
     bonusMs += plus
     bonusSteps.push(plus)
   }
@@ -372,6 +377,7 @@ function tapLane(i) {
 
 function shake(i, now) {
   shakes.set(i, now)
+  shakeEl(canvas)
   Sound.play('bad')
   if (Sound.on) navigator.vibrate?.(30)
   say(game.pos[i] >= game.board.lanes[i].length ? t('빈 줄이에요') : t('갈 곳이 없어요'))

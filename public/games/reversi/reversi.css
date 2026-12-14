@@ -41,10 +41,12 @@
 }
 .rv-cell.can { cursor: pointer; }
 .rv-cell.can::after {
-  content: ''; position: absolute; inset: 40%; border-radius: 50%;
-  background: rgba(0, 0, 0, 0.28);
+  content: ''; position: absolute; inset: 38%; border-radius: 50%;
+  background: rgba(255, 244, 210, 0.36);
+  animation: rv-hint-pulse 1.6s ease-in-out infinite;
 }
-.rv-cell.can:hover::after { inset: 14%; background: rgba(0, 0, 0, 0.18); }
+.rv-cell.can:hover::after { inset: 14%; background: rgba(255, 244, 210, 0.28); animation: none; }
+@keyframes rv-hint-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.55; } 50% { transform: scale(1.18); opacity: 1; } }
 .rv-cell:focus-visible { outline: 3px solid #e0b35a; outline-offset: -3px; }
 
 .rv-disc { position: absolute; inset: 9%; border-radius: 50%; }
