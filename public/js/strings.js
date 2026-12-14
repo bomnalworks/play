@@ -113,6 +113,8 @@ export const en = {
   '어린이부터 시니어까지 편하게 즐기는 맞춤 보기': 'Kid- and senior-friendly display & pace controls',
   '가+ 큰글씨': 'A+ Large text',
   '🐢 여유모드': '🐢 Easy pace',
+  '배경음악 켜짐': 'BGM on',
+  '배경음악 꺼짐': 'BGM off',
   '속도와 제한 시간을 약 30% 여유 있게 낮춥니다': 'Slows speed and extends timers by about 30%',
   '🐢 여유모드 켜짐 · 속도와 제한 시간이 약 30% 여유로워지며, 명예의 전당 대신 내 기기에만 기록됩니다.':
     '🐢 Easy pace is on · Speed and timers are ~30% gentler; scores are saved locally only.',

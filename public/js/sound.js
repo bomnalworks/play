@@ -22,20 +22,41 @@ export function createSound(storeKey, tunes) {
   let audio = null
   let on = store.read(storeKey, true) !== false
 
-  function tone(freq, dur, type = 'square', vol = 0.06) {
+  function tone(freq, dur, type = 'triangle', vol = 0.08) {
     if (!on) return
     try {
       audio ??= new (window.AudioContext ?? window.webkitAudioContext)()
       if (audio.state === 'suspended') audio.resume()
+      const now = audio.currentTime
       const osc = audio.createOscillator()
+      const overtone = audio.createOscillator()
+      const filter = audio.createBiquadFilter()
       const gain = audio.createGain()
+      const overGain = audio.createGain()
+
       osc.type = type
-      osc.frequency.value = freq
-      gain.gain.setValueAtTime(vol, audio.currentTime)
-      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur)
-      osc.connect(gain).connect(audio.destination)
-      osc.start()
-      osc.stop(audio.currentTime + dur)
+      osc.frequency.setValueAtTime(freq, now)
+      overtone.type = 'sine'
+      overtone.frequency.setValueAtTime(freq * 2, now)
+
+      filter.type = 'lowpass'
+      filter.frequency.setValueAtTime(3200, now)
+
+      // 부드러운 어택·감쇠로 거친 클릭음 없이 맑고 탄력 있는 오락실 사운드
+      gain.gain.setValueAtTime(0.0001, now)
+      gain.gain.linearRampToValueAtTime(vol, now + 0.008)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+
+      overGain.gain.setValueAtTime(0.0001, now)
+      overGain.gain.linearRampToValueAtTime(vol * 0.28, now + 0.008)
+      overGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.75)
+
+      osc.connect(filter).connect(gain).connect(audio.destination)
+      overtone.connect(overGain).connect(audio.destination)
+      osc.start(now)
+      overtone.start(now)
+      osc.stop(now + dur + 0.01)
+      overtone.stop(now + dur + 0.01)
     } catch {
       /* 소리는 못 나도 놀이는 그대로 된다 */
     }

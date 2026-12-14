@@ -59,25 +59,57 @@ function drawRaccoon(ctx, w, h, t, opts = {}) {
   ctx.ellipse(cx, h * 0.26, w * 0.4, h * 0.26, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  // 귀
+  // 귀 (안쪽 크림색 포인트)
+  ctx.fillStyle = BROWN
   ctx.beginPath()
-  ctx.ellipse(cx - w * 0.3, h * 0.1, 3.6, 4.2, -0.3, 0, Math.PI * 2)
-  ctx.ellipse(cx + w * 0.3, h * 0.1, 3.6, 4.2, 0.3, 0, Math.PI * 2)
+  ctx.ellipse(cx - w * 0.3, h * 0.1, 3.8, 4.4, -0.3, 0, Math.PI * 2)
+  ctx.ellipse(cx + w * 0.3, h * 0.1, 3.8, 4.4, 0.3, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = CREAM
+  ctx.beginPath()
+  ctx.ellipse(cx - w * 0.3, h * 0.11, 1.9, 2.3, -0.3, 0, Math.PI * 2)
+  ctx.ellipse(cx + w * 0.3, h * 0.11, 1.9, 2.3, 0.3, 0, Math.PI * 2)
   ctx.fill()
 
-  // 눈가 검은 띠 + 눈
+  // 휘날리는 봄날 코랄 스카프 (캐릭터 포인트!)
+  ctx.save()
+  ctx.fillStyle = '#de5b33'
+  roundRect(ctx, cx - w * 0.36, h * 0.39, w * 0.72, 4.4, 2.2)
+  ctx.fill()
+  ctx.translate(cx - w * 0.3, h * 0.42)
+  ctx.rotate(-0.22 + swing * 0.28)
+  ctx.beginPath()
+  ctx.moveTo(0, -1.6)
+  ctx.lineTo(-7.5, -3.2)
+  ctx.lineTo(-6.2, 2.4)
+  ctx.lineTo(0, 2)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+
+  // 눈가 검은 띠 + 반짝이는 눈 + 볼터치
   ctx.fillStyle = BROWN_DARK
   roundRect(ctx, cx - w * 0.36, h * 0.19, w * 0.72, h * 0.13, 3)
   ctx.fill()
   ctx.fillStyle = '#fff'
   ctx.beginPath()
-  ctx.arc(cx - w * 0.17, h * 0.255, 2.1, 0, Math.PI * 2)
-  ctx.arc(cx + w * 0.17, h * 0.255, 2.1, 0, Math.PI * 2)
+  ctx.arc(cx - w * 0.17, h * 0.255, 2.2, 0, Math.PI * 2)
+  ctx.arc(cx + w * 0.17, h * 0.255, 2.2, 0, Math.PI * 2)
   ctx.fill()
   ctx.fillStyle = '#20180f'
   ctx.beginPath()
-  ctx.arc(cx - w * 0.17 + 0.6, h * 0.255, 1.1, 0, Math.PI * 2)
-  ctx.arc(cx + w * 0.17 + 0.6, h * 0.255, 1.1, 0, Math.PI * 2)
+  ctx.arc(cx - w * 0.17 + 0.6, h * 0.255, 1.15, 0, Math.PI * 2)
+  ctx.arc(cx + w * 0.17 + 0.6, h * 0.255, 1.15, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#fff'
+  ctx.beginPath()
+  ctx.arc(cx - w * 0.17 + 0.1, h * 0.24, 0.55, 0, Math.PI * 2)
+  ctx.arc(cx + w * 0.17 + 0.1, h * 0.24, 0.55, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(235, 130, 128, 0.48)'
+  ctx.beginPath()
+  ctx.arc(cx - w * 0.27, h * 0.33, 2, 0, Math.PI * 2)
+  ctx.arc(cx + w * 0.27, h * 0.33, 2, 0, Math.PI * 2)
   ctx.fill()
 
   // 코

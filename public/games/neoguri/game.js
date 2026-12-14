@@ -82,6 +82,23 @@ const shell = createShell({ gameId: 'neoguri' })
 
 const game = createGame()
 
+// 타격감·파티클 연출 (규칙에는 영향 없음)
+const fxParts = []
+const fxPopups = []
+let shakeMs = 0
+
+function spawnFx(x, y, color, count = 8, spMin = 30, spMax = 100) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2
+    const sp = spMin + Math.random() * (spMax - spMin)
+    fxParts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: 1.6 + Math.random() * 2, color, life: 1, fade: 2.2 + Math.random() * 0.8 })
+  }
+}
+
+function addPopup(text, x, y, color = '#f6c667') {
+  fxPopups.push({ text, x, y, color, t0: performance.now(), dur: 820 })
+}
+
 // 지금 배속 (보통은 1, 여유모드는 0.7배)
 const speed = () => (mode === 'expert' ? expertSpeed(game.stage) : 1) * (shell.isEasy() ? 0.7 : 1)
 // 방문 통계 이름 - 보통은 예전 이름 그대로(game_start/game_over), 전문가는 neoguri_expert_start/over
@@ -89,9 +106,25 @@ const eventName = (name) => (mode === 'expert' ? `neoguri_expert_${name}` : `gam
 
 function drainEvents() {
   let newRecord = false // 이번에 최고 기록을 넘었나 (같은 점수는 아니다 - 갱신 전에 잰다)
+  const px = game.player.x + SKIN.player.w / 2
+  const py = game.player.y + SKIN.player.h / 2
   for (const name of game.events) {
     const event = EVENTS[name]
     if (!event) continue
+    if (name === 'fruit') {
+      spawnFx(px, py - 4, '#f6c667', 8, 35, 110)
+      addPopup(`+${SCORE.fruit}`, px, py - 14, '#f6c667')
+    } else if (name === 'pot') {
+      spawnFx(px, py - 4, '#de5b33', 14, 45, 140)
+      addPopup(`+${SCORE.pot}`, px, py - 16, '#f0805c')
+    } else if (name === 'jump') {
+      spawnFx(px, game.player.y + SKIN.player.h, '#efe3d3', 5, 18, 55)
+    } else if (name === 'hit' || name === 'over') {
+      shakeMs = 300
+      spawnFx(px, py, '#de5b33', 14, 40, 140)
+    } else if (name === 'clear') {
+      spawnFx(px, py, '#f6c667', 20, 50, 170)
+    }
     if (event.tune) Sound.play(event.tune)
     if (event.record && game.score > best) {
       newRecord = true
@@ -187,13 +220,19 @@ function draw() {
     drawOverlay(OVERLAYS.ready())
     return
   }
+  ctx.save()
+  if (shakeMs > 0) {
+    const mag = (shakeMs / 300) * 5
+    ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2)
+  }
   ctx.drawImage(backdropFor(game.stageData), 0, 0, W, H)
   drawHud()
 
-  // 과일 · 항아리
+  // 과일 · 항아리 (은은하게 통통 떠 있는 느낌)
   for (const fruit of game.stageData.fruits) {
     if (fruit.taken) continue
-    ctx.drawImage(fruitSprite(fruit.kind), fruit.box.x, fruit.box.y, SKIN.fruit.w, SKIN.fruit.h)
+    const bob = Math.sin(game.t * 4.2 + fruit.box.x * 0.13) * 1.4
+    ctx.drawImage(fruitSprite(fruit.kind), fruit.box.x, fruit.box.y + bob, SKIN.fruit.w, SKIN.fruit.h)
   }
   for (const pot of game.stageData.pots) {
     if (pot.taken) continue
@@ -211,6 +250,31 @@ function draw() {
   if (!blink && game.phase !== 'hit') {
     paint(ctx, SKIN.player, p.x, p.y, p.step, { flip: p.facing < 0, climbing: p.state === 'climb' })
   }
+
+  // 반짝임 파티클 & 점수 팝업
+  for (const pt of fxParts) {
+    ctx.save()
+    ctx.globalAlpha = Math.max(0, pt.life)
+    ctx.fillStyle = pt.color
+    ctx.beginPath()
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  const now = performance.now()
+  for (const pop of fxPopups) {
+    const k = (now - pop.t0) / pop.dur
+    if (k < 0 || k >= 1) continue
+    ctx.save()
+    ctx.globalAlpha = 1 - k
+    ctx.font = `800 13px ${FACE}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = pop.color
+    ctx.fillText(pop.text, pop.x, pop.y - k * 20)
+    ctx.restore()
+  }
+  ctx.restore()
 
   const overlay = OVERLAYS[game.phase]
   if (overlay) drawOverlay(overlay())
@@ -456,10 +520,21 @@ let lastStill = ''
 
 function frame(ts) {
   if (!last) last = ts
+  const rawDt = Math.min((ts - last) / 1000, 0.1)
   // 탭을 다시 열었을 때 한꺼번에 계산하지 않게 자른다. 전문가는 배속을 곱한다 -
   // 한 걸음(STEP) 크기는 그대로고 걸음 수만 늘어서 벽·적을 뚫고 지나가지 않는다
-  acc += Math.min((ts - last) / 1000, 0.1) * speed()
+  acc += rawDt * speed()
   last = ts
+  if (shakeMs > 0) shakeMs = Math.max(0, shakeMs - rawDt * 1000)
+  for (let i = fxParts.length - 1; i >= 0; i--) {
+    const pt = fxParts[i]
+    pt.x += pt.vx * rawDt
+    pt.y += pt.vy * rawDt
+    pt.vy += 120 * rawDt
+    pt.life -= pt.fade * rawDt
+    if (pt.life <= 0) fxParts.splice(i, 1)
+  }
+  while (fxPopups.length && ts - fxPopups[0].t0 > fxPopups[0].dur) fxPopups.shift()
   while (acc >= STEP) {
     step(game, STEP, { left: held('left'), right: held('right'), up: held('up'), down: held('down'), jump: jumpEdge })
     jumpEdge = false

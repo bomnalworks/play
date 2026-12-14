@@ -31,6 +31,7 @@ export const en = {
   '사과 {n}개를 다 먹으면 통과': 'Eat all {n} apples to clear the level',
   '가운데 구멍 조심!': 'Mind the hole in the middle!',
   '빨라져요 ×{x}': 'Speeding up ×{x}',
+  '🔥 {n}연속!': '🔥 {n}x streak!',
   '방향키나 화면을 밀어서 출발': 'Press an arrow key or swipe to start',
   '{n}단계 통과!': 'Level {n} cleared!',
   '눌러서 계속': 'Tap to continue',

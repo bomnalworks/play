@@ -6,6 +6,7 @@
 //   const shell = createShell({ gameId: 'snake', onAccessibilityChange: (state) => { ... } })
 //   shell.isEasy() // true 면 속도·제한시간 ~30% 완화
 import { store, track } from './browser.js'
+import { initBgm, isBgmOn, toggleBgm, setBgmTempo, onBgmChange } from './bgm.js'
 import { makeT } from './lang.js'
 import * as dicts from './strings.js'
 
@@ -36,6 +37,7 @@ let a11yState = readA11y()
 function writeA11y(next) {
   a11yState = { largeText: Boolean(next.largeText), easyMode: Boolean(next.easyMode) }
   store.write(A11Y_KEY, a11yState)
+  setBgmTempo(a11yState.easyMode ? 0.84 : 1)
   applyA11yClasses()
   for (const fn of listeners) {
     try {
@@ -69,6 +71,13 @@ function applyA11yClasses() {
     easyBtn.setAttribute('aria-pressed', String(a11yState.easyMode))
     easyBtn.textContent = a11yState.easyMode ? `✓ ${t('🐢 여유모드')}` : t('🐢 여유모드')
   }
+  const bgmBtn = document.getElementById('bn-toggle-bgm')
+  if (bgmBtn) {
+    const on = isBgmOn()
+    bgmBtn.classList.toggle('active', on)
+    bgmBtn.setAttribute('aria-pressed', String(on))
+    bgmBtn.textContent = on ? `🎵 ${t('배경음악 켜짐')}` : `🔇 ${t('배경음악 꺼짐')}`
+  }
   const hint = document.getElementById('bn-utility-hint')
   if (hint) hint.textContent = utilityHintText()
   const bar = document.getElementById('bn-utility-bar')
@@ -85,7 +94,7 @@ export const getAccessibility = () => ({ ...a11yState })
  * 본문 상단(.play-tabs 바로 아래)에 눈에 잘 띄는 봄날 맞춤 도우미 바를 붙인다.
  * 기존 3개 사이트 공통 헤더(.top)와 충돌 없이 접근성 토글(가+ 큰글씨, 🐢 여유모드)을 제공한다.
  */
-function mountA11yControls({ easyMode = true } = {}) {
+function mountA11yControls({ easyMode = true, hasBgm = false } = {}) {
   if (typeof document === 'undefined') return
   const existing = document.getElementById('bn-utility-bar')
   if (existing) {
@@ -141,6 +150,20 @@ function mountA11yControls({ easyMode = true } = {}) {
       writeA11y({ ...a11yState, easyMode: next })
     })
     group.appendChild(easyBtn)
+  }
+
+  if (hasBgm) {
+    const bgmBtn = document.createElement('button')
+    bgmBtn.type = 'button'
+    bgmBtn.className = 'bn-btn-pill'
+    bgmBtn.id = 'bn-toggle-bgm'
+    bgmBtn.addEventListener('click', () => {
+      const next = toggleBgm()
+      track(next ? 'bgm_on' : 'bgm_off')
+      applyA11yClasses()
+    })
+    onBgmChange(() => applyA11yClasses())
+    group.appendChild(bgmBtn)
   }
 
   bar.append(lead, group)
@@ -342,8 +365,11 @@ export function createLocalBoard({ gameId, anchorId = 'local-rank-here', compare
 export function createShell({ gameId = 'play', easyMode = true, onAccessibilityChange } = {}) {
   if (typeof onAccessibilityChange === 'function') listeners.add(onAccessibilityChange)
 
+  const hasBgm = initBgm(gameId)
+  if (hasBgm) setBgmTempo(a11yState.easyMode ? 0.84 : 1)
+
   const init = () => {
-    mountA11yControls({ easyMode })
+    mountA11yControls({ easyMode, hasBgm })
     mountPageCta(gameId)
     if (typeof onAccessibilityChange === 'function') {
       try {
@@ -364,6 +390,7 @@ export function createShell({ gameId = 'play', easyMode = true, onAccessibilityC
     },
     isLarge: isLargeText,
     isEasy: isEasyMode,
+    setTempo: setBgmTempo,
     mountCta,
     saveLocalRank: (board, entry, compare) => saveLocalRank(gameId, board, entry, compare),
     getLocalRanks: (board) => getLocalRanks(gameId, board),

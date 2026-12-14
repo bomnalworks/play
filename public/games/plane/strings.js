@@ -10,6 +10,11 @@ export const en = {
   '최고 기록!': 'New best!',
   '최고 {n}m': 'Best {n}m',
   '빨라져요 ×{x}': 'Faster! ×{x}',
+  '아침 동굴': 'Morning Cave',
+  '노을 협곡': 'Sunset Canyon',
+  '별빛 동굴': 'Starlight Cave',
+  '오로라 협곡': 'Aurora Gorge',
+  '아슬아슬!': 'Close call!',
 
   // 공유 카드·위 줄
   '내 최고 기록': 'New personal best',

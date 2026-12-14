@@ -121,6 +121,23 @@ let runMs = 0 // 이 판에서 뱀이 움직인 시간
 let started = false // 이 판(게임)에서 한 번이라도 출발했나
 let paused = false
 let phaseAt = 0 // 깨거나 부딪힌 때
+let eatAt = -Infinity // 마지막으로 사과를 먹은 시각 (기쁜 표정·연속 먹기 콤보)
+let eatCombo = 0
+let shakeMs = 0
+const fxParts = [] // 사과 과즙·충돌 파티클
+const fxPopups = [] // "🔥 3연속!" 떠오르는 글자
+
+function spawnBurst(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2
+    const sp = 35 + Math.random() * 110
+    fxParts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 1.8 + Math.random() * 2.4, color, life: 1, fade: 2.1 + Math.random() * 0.8 })
+  }
+}
+
+function addPopup(text, x, y, color = '#e0b35a') {
+  fxPopups.push({ text, x, y, color, t0: performance.now(), dur: 900 })
+}
 let newRecord = false
 let runId = 0
 let prevBody = clone(game.body) // 한 칸 가기 전 자리 - 칸 사이를 부드럽게 그린다
@@ -250,18 +267,37 @@ const heartsLeft = () => t('하트 {n}개 남았어요', { n: game.hearts })
 function step() {
   prevBody = clone(game.body)
   const r = tick(game)
+  const head = game.body[0]
+  const hx = cx(head.x)
+  const hy = cy(head.y)
+  const now = performance.now()
+  if (r === 'eat' || r === 'clear') {
+    eatCombo = now - eatAt < 2800 ? eatCombo + 1 : 1
+    eatAt = now
+    spawnBurst(hx, hy, COLORS.apple, 9)
+    spawnBurst(hx, hy, COLORS.gold, 5)
+    if (eatCombo >= 2) addPopup(t('🔥 {n}연속!', { n: eatCombo }), hx, hy - 14, COLORS.gold)
+  }
   if (r === 'eat') Sound.play('eat')
   else if (r === 'clear') {
-    phaseAt = performance.now()
+    phaseAt = now
     saveReach(game.stage + 1)
     Sound.play('clear')
     celebrate(confetti, { duration: game.stage % 5 === 0 ? 1800 : 1000 })
     say(t('{n}단계 통과. {time}', { n: game.stage, time: formatTime(runMs) }))
   } else if (r === 'die') {
-    phaseAt = performance.now()
+    phaseAt = now
+    shakeMs = 280
+    eatCombo = 0
+    spawnBurst(hx, hy, '#e07b5a', 14)
     Sound.play('die')
     say(`${CRASH[game.crash]}. ${heartsLeft()}`)
-  } else if (r === 'over') finish()
+  } else if (r === 'over') {
+    shakeMs = 340
+    eatCombo = 0
+    spawnBurst(hx, hy, '#e07b5a', 18)
+    finish()
+  }
   if (game.phase !== 'playing') prevBody = clone(game.body)
 }
 
@@ -437,19 +473,44 @@ function drawBoard() {
     ctx.lineWidth = 3
     ctx.strokeStyle = COLORS.holeRim
     ctx.stroke()
+    // 회전하는 소용돌이 고리
+    const rot = performance.now() / 650
+    ctx.save()
+    ctx.translate(left + mid, top + mid)
+    ctx.rotate(rot)
+    ctx.strokeStyle = 'rgba(224, 179, 90, 0.32)'
+    ctx.lineWidth = 1.6
+    for (let k = 0; k < 2; k++) {
+      ctx.beginPath()
+      ctx.arc(0, 0, mid * (0.42 + k * 0.28), k * Math.PI, k * Math.PI + 1.9)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 }
 
-function drawApple(a, now) {
-  const bob = Math.sin(now / 260 + a.x * 1.7 + a.y) * 0.6
+function drawApple(a, now, isLast) {
+  const bob = Math.sin(now / 240 + a.x * 1.7 + a.y) * 0.9
   const x = cx(a.x)
   const y = cy(a.y) + 1 + bob
+  if (isLast) {
+    // 마지막 사과는 황금빛 펄스로 클리어 직전 긴장감 강조
+    const pulse = 10 + Math.sin(now / 180) * 2.6
+    ctx.save()
+    ctx.strokeStyle = COLORS.gold
+    ctx.globalAlpha = 0.55 + Math.sin(now / 180) * 0.25
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(x, y, pulse, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+  }
   ctx.beginPath()
-  ctx.arc(x, y, 7, 0, Math.PI * 2)
+  ctx.arc(x, y, 7.2, 0, Math.PI * 2)
   ctx.fillStyle = COLORS.apple
   ctx.fill()
   ctx.beginPath()
-  ctx.arc(x - 2.5, y - 2.5, 2, 0, Math.PI * 2)
+  ctx.arc(x - 2.5, y - 2.5, 2.2, 0, Math.PI * 2)
   ctx.fillStyle = COLORS.appleShine
   ctx.fill()
   ctx.beginPath()
@@ -459,47 +520,119 @@ function drawApple(a, now) {
   ctx.lineWidth = 1.6
   ctx.stroke()
   ctx.beginPath()
-  ctx.ellipse(x + 4, y - 9, 3.4, 1.8, -0.5, 0, Math.PI * 2)
+  ctx.ellipse(x + 4, y - 9, 3.6, 1.9, -0.5, 0, Math.PI * 2)
   ctx.fillStyle = COLORS.leaf
   ctx.fill()
 }
 
-// 칸 사이를 f(0~1)만큼 지난 자리로 그린다
-function drawSnake(f) {
+// 칸 사이를 f(0~1)만큼 지난 자리로 그린다 (꼬리 테이퍼링 + 등무늬 + 표정·혀 애니메이션)
+function drawSnake(f, now) {
   const cur = game.body
   const pts = cur.map((p, i) => {
     const q = prevBody[i] ?? p
     return { x: cx(q.x + (p.x - q.x) * f), y: cy(q.y + (p.y - q.y) * f) }
   })
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  for (const [width, color] of [[CELL - 2, COLORS.bodyEdge], [CELL - 6, COLORS.body]]) {
+  // 꼬리 쪽으로 자연스럽게 가늘어지는 몸통 마디
+  const n = pts.length
+  for (let i = n - 1; i >= 0; i--) {
+    const tTail = n > 1 ? i / (n - 1) : 0
+    const radius = (CELL / 2 - 1) * (1 - tTail * 0.42)
+    const p = pts[i]
     ctx.beginPath()
-    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
-    if (pts.length === 1) ctx.lineTo(pts[0].x + 0.1, pts[0].y)
-    ctx.strokeStyle = color
-    ctx.lineWidth = width
-    ctx.stroke()
+    ctx.arc(p.x, p.y, radius + 1.2, 0, Math.PI * 2)
+    ctx.fillStyle = COLORS.bodyEdge
+    ctx.fill()
   }
-  // 머리와 눈 (가는 쪽을 본다)
+  for (let i = n - 1; i >= 0; i--) {
+    const tTail = n > 1 ? i / (n - 1) : 0
+    const radius = (CELL / 2 - 2.6) * (1 - tTail * 0.42)
+    const p = pts[i]
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)
+    ctx.fillStyle = COLORS.body
+    ctx.fill()
+    // 짝수 마디에 은은한 봄날 세이지 등줄기 무늬
+    if (i > 0 && i % 2 === 0) {
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, Math.max(1.5, radius * 0.42), 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(246, 236, 212, 0.34)'
+      ctx.fill()
+    }
+  }
+  // 머리와 방향 벡터
   const h = pts[0]
-  ctx.beginPath()
-  ctx.arc(h.x, h.y, CELL / 2 - 0.5, 0, Math.PI * 2)
-  ctx.fillStyle = COLORS.head
-  ctx.fill()
   const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[game.dir]
   const side = [-d[1], d[0]]
+  const nearApple = game.apples.some((a) => Math.hypot(cx(a.x) - h.x, cy(a.y) - h.y) < CELL * 2.2)
+  const happy = now - eatAt < 420
+  const hurt = game.phase === 'dead' || game.phase === 'over'
+
+  // 가끔 분홍색 혀 날름거리기 (살아 있을 때, 사과 앞이 아닐 때)
+  if (!hurt && !nearApple && Math.sin(now / 260) > 0.78) {
+    const tx = h.x + d[0] * (CELL / 2 + 4.5)
+    const ty = h.y + d[1] * (CELL / 2 + 4.5)
+    ctx.strokeStyle = '#e86f7c'
+    ctx.lineWidth = 1.8
+    ctx.beginPath()
+    ctx.moveTo(h.x + d[0] * (CELL / 2 - 1), h.y + d[1] * (CELL / 2 - 1))
+    ctx.lineTo(tx, ty)
+    ctx.moveTo(tx, ty)
+    ctx.lineTo(tx + d[0] * 2.5 + side[0] * 2.2, ty + d[1] * 2.5 + side[1] * 2.2)
+    ctx.moveTo(tx, ty)
+    ctx.lineTo(tx + d[0] * 2.5 - side[0] * 2.2, ty + d[1] * 2.5 - side[1] * 2.2)
+    ctx.stroke()
+  }
+
+  ctx.beginPath()
+  ctx.arc(h.x, h.y, CELL / 2 + 0.5, 0, Math.PI * 2)
+  ctx.fillStyle = COLORS.head
+  ctx.fill()
+
+  // 사과 가까이 가면 기대에 찬 입 벌리기 (:O)
+  if (!hurt && nearApple) {
+    ctx.beginPath()
+    ctx.arc(h.x + d[0] * 7, h.y + d[1] * 7, 3.3, 0, Math.PI * 2)
+    ctx.fillStyle = '#5a1e1e'
+    ctx.fill()
+  }
+
+  // 귀여운 볼터치
+  for (const s of [-1, 1]) {
+    ctx.beginPath()
+    ctx.arc(h.x - d[0] * 1 + side[0] * 6.2 * s, h.y - d[1] * 1 + side[1] * 6.2 * s, 2.2, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(235, 130, 128, 0.45)'
+    ctx.fill()
+  }
+
+  // 눈 (표정: 평상시 / 기쁜 ^ ^ / 충돌 X X)
   for (const s of [-1, 1]) {
     const ex = h.x + d[0] * 3 + side[0] * 4.5 * s
     const ey = h.y + d[1] * 3 + side[1] * 4.5 * s
-    ctx.beginPath()
-    ctx.arc(ex, ey, 2.8, 0, Math.PI * 2)
-    ctx.fillStyle = COLORS.eye
-    ctx.fill()
-    ctx.beginPath()
-    ctx.arc(ex + d[0] * 1.1, ey + d[1] * 1.1, 1.4, 0, Math.PI * 2)
-    ctx.fillStyle = COLORS.pupil
-    ctx.fill()
+    if (hurt) {
+      ctx.strokeStyle = COLORS.eye
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.moveTo(ex - 2.2, ey - 2.2)
+      ctx.lineTo(ex + 2.2, ey + 2.2)
+      ctx.moveTo(ex + 2.2, ey - 2.2)
+      ctx.lineTo(ex - 2.2, ey + 2.2)
+      ctx.stroke()
+    } else if (happy) {
+      ctx.strokeStyle = COLORS.eye
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(ex, ey + 1, 2.4, Math.PI * 1.15, Math.PI * 1.85)
+      ctx.stroke()
+    } else {
+      ctx.beginPath()
+      ctx.arc(ex, ey, 3, 0, Math.PI * 2)
+      ctx.fillStyle = COLORS.eye
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(ex + d[0] * 1.1, ey + d[1] * 1.1, 1.5, 0, Math.PI * 2)
+      ctx.fillStyle = COLORS.pupil
+      ctx.fill()
+    }
   }
 }
 
@@ -558,12 +691,40 @@ function drawCenter(lines) {
 // 판·사과·뱀·점수판 (가운데 글자 없이 - 공유 카드도 이것만 쓴다)
 function drawScene(f) {
   const now = performance.now()
+  ctx.save()
+  if (shakeMs > 0) {
+    const mag = (shakeMs / 340) * 6
+    ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2)
+  }
   ctx.fillStyle = COLORS.bg
   ctx.fillRect(0, 0, W, H)
   drawBoard()
-  for (const a of game.apples) drawApple(a, now)
-  drawSnake(f)
+  const isLast = game.apples.length === 1
+  for (const a of game.apples) drawApple(a, now, isLast)
+  drawSnake(f, now)
+  for (const p of fxParts) {
+    ctx.save()
+    ctx.globalAlpha = Math.max(0, p.life)
+    ctx.fillStyle = p.color
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+  for (const p of fxPopups) {
+    const k = (now - p.t0) / p.dur
+    if (k < 0 || k >= 1) continue
+    ctx.save()
+    ctx.globalAlpha = 1 - k
+    ctx.font = `800 14px ${FONT}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = p.color
+    ctx.fillText(p.text, p.x, p.y - k * 24)
+    ctx.restore()
+  }
   drawHud()
+  ctx.restore()
 }
 
 function overlay() {
@@ -605,6 +766,15 @@ function frame(ts) {
   if (!last) last = ts
   const dt = Math.min((ts - last) / 1000, 0.1) // 탭을 다시 열었을 때 한꺼번에 가지 않게 자른다
   last = ts
+  if (shakeMs > 0) shakeMs = Math.max(0, shakeMs - dt * 1000)
+  for (let i = fxParts.length - 1; i >= 0; i--) {
+    const p = fxParts[i]
+    p.x += p.vx * dt
+    p.y += p.vy * dt
+    p.life -= p.fade * dt
+    if (p.life <= 0) fxParts.splice(i, 1)
+  }
+  while (fxPopups.length && ts - fxPopups[0].t0 > fxPopups[0].dur) fxPopups.shift()
   const len = tickOf(game.stage, mode) * (shell.isEasy() ? 1.35 : 1)
   if (game.phase === 'playing' && !paused) {
     acc += dt
