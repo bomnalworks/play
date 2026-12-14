@@ -299,8 +299,9 @@ export function secondOf(n, cells) {
 
 // 중간 보스 숫자: 가장 잘 골라 온 병사 수의 몇 배로 남길지 (단계가 오를수록 1에 가깝게)
 export const midRoomRange = (level) => {
-  const hi = Math.min(0.98, 0.69 + 0.03 * level)
-  return [hi - (level >= 10 ? 0.01 : 0.02), hi]
+  // 1~4단계는 그대로, 5단계부터는 천천히 좁혀 몇 번 덜 좋은 칸을 골라도 버티게 (20단계쯤 10% 여유에서 멈춘다)
+  const hi = level <= 4 ? 0.69 + 0.03 * level : Math.min(0.9, 0.62 + 0.014 * level)
+  return [hi - 0.03, hi]
 }
 const midRoom = (level, rng) => between(rng, ...midRoomRange(level))
 
@@ -334,15 +335,18 @@ function build(level, spec, rng) {
     // 적 무리: 첫 줄은 빼고, 연달아 두지 않는다. 크게 불린 문 바로 뒤엔 더 자주
     // 중간 보스: 첫 두 줄은 빼고, 앞 중간 보스에서 세 줄 넘게 떨어뜨린다
     const crowdP = spec.crowd + (prevGain ? 0.1 : 0)
-    if (i > 1 && i - lastMid > 3 && n >= 3 && rng() < crowdP) {
+    // 4단계부터는 병사가 아직 적을 때(12명 미만) 중간 보스를 두지 않는다. 한 번 실수로 바로 끝나지 않게
+    if (i > 1 && i - lastMid > 3 && n >= 3 && (level < 4 || Math.min(nv, nr) >= 12) && rng() < crowdP) {
       lastMid = i
       // 가장 잘 골라 온 병사 수(n)보다 적게 남게. 초반엔 여유를 크게(1단계 28~30%, 5단계 16~18%),
       // 10단계부터는 2~3%만 적어 한 번이라도 덜 좋은 칸을 고르면 대개 못 넘는다.
       // 운 구간은 문 숫자가 들쭉날쭉해 가장 잘 골라도 n 이 흔들리므로 15~20% 적게
       // 기준은 보이는 숫자만 보고 잘 고른 병사 수(nv). − 문을 쏴서 뒤집을 줄 알면 그만큼 더 넉넉하다
       const f = luck ? between(rng, 0.8, 0.85) : midRoom(level, rng)
-      const ref = Math.max(3, Math.min(n, nv))
-      const e = shots(ref) + Math.max(1, Math.min(ref - 1, Math.ceil(ref * f)))
+      // 4단계부터는 열에 서너 번 덜 좋은 칸을 고르는 사람(nr)도 기준에 넣어, 몇 번 실수해도 버티게
+      const ref = Math.max(3, level >= 4 ? Math.min(n, nv, nr) : Math.min(n, nv))
+      // 4단계부터는 병사가 적을 때도 적어도 3명은 남는 여유를 둔다
+      const e = shots(ref) + Math.max(1, Math.min(ref - (level >= 4 ? 3 : 1), Math.ceil(ref * f)))
       // 운 구간은 숫자를 폭으로만 보여 주고, 처음 맞을 때 그 안에서 정한다
       row = luck ? { kind: 'crowd', lo: Math.max(1, Math.round(e * 0.92)), hi: Math.max(2, Math.round(e * 1.08)) } : { kind: 'crowd', e }
       prevGain = false
@@ -378,7 +382,7 @@ function build(level, spec, rng) {
   const cap = Math.max(1, Math.ceil(n * (1 - spec.slack)))
   const at = alive.length >= 24 ? alive[Math.min(alive.length - 1, Math.floor(alive.length * (1 - spec.pass)))] : cap
   // 보이는 숫자만 보고 잘 고른 사람도 단계에 맞는 여유를 두고 넘게 (중간 보스와 같은 비율)
-  const capV = Math.max(2, Math.floor(Math.min(n, nv) * midRoomRange(level)[0]))
+  const capV = Math.max(2, Math.floor((level >= 4 ? Math.min(n, nv, nr) : Math.min(n, nv)) * midRoomRange(level)[0]))
   const need = Math.max(2, Math.min(cap, capV, at + 1))
   let hp = need - 1 + bossShots(need - 1)
   // 늘 왼쪽만, 늘 오른쪽만 골라도 깨지는 길은 버린다
