@@ -11,6 +11,7 @@ import { createHall } from '../../js/scores.js'
 import { stageTimeScore, splitStageTime, dailyBoard, kstDay } from '../../js/scores-rules.js'
 import { formatTime } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { celebrate } from '../../js/celebrate.js'
 import { makeT, monthDay } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -89,6 +90,7 @@ const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert'), daily: 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('snake')
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 뱀 게임'), path: '/games/snake/' })
+const shell = createShell({ gameId: 'snake' })
 
 let mode = MODES.includes(store.read(MODE_KEY, 'normal')) ? store.read(MODE_KEY, 'normal') : 'normal'
 function readBest() {
@@ -603,7 +605,7 @@ function frame(ts) {
   if (!last) last = ts
   const dt = Math.min((ts - last) / 1000, 0.1) // 탭을 다시 열었을 때 한꺼번에 가지 않게 자른다
   last = ts
-  const len = tickOf(game.stage, mode)
+  const len = tickOf(game.stage, mode) * (shell.isEasy() ? 1.35 : 1)
   if (game.phase === 'playing' && !paused) {
     acc += dt
     runMs += dt * 1000

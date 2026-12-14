@@ -1,6 +1,7 @@
-// Theme toggle synced with bomnalworks.com and seo.bomnalworks.com
+// Theme & accessibility preference synced early before paint (prevents FOUC)
 ;(() => {
   const KEY = 'bomnal-play-theme'
+  const A11Y_KEY = 'bomnal-a11y-v1'
 
   function readSaved() {
     try {
@@ -13,6 +14,13 @@
     try {
       localStorage.setItem(KEY, val)
     } catch {}
+  }
+  function readLargeText() {
+    try {
+      return Boolean(JSON.parse(localStorage.getItem(A11Y_KEY) || '{}')?.largeText)
+    } catch {
+      return false
+    }
   }
   function isDarkNow() {
     const saved = readSaved()
@@ -28,6 +36,7 @@
   }
 
   apply(isDarkNow())
+  document.documentElement.classList.toggle('bn-large-text', readLargeText())
 
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('theme-toggle')

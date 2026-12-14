@@ -6,6 +6,7 @@ import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sou
 import { celebrate, calm } from '../../js/celebrate.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
+import { createShell } from '../../js/shell.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -107,6 +108,8 @@ const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 나사 풀기'), path: '/games/screws/' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('screws')
+const shell = createShell({ gameId: 'screws' })
+const stageLimit = (lv) => Math.ceil(timeLimit(lv) * (shell.isEasy() ? 1.35 : 1))
 const LEAGUE = { normal: 'all', expert: 'expert' }
 const runs = { normal: createRun('bomnal-screws-run-v1'), expert: createRun('bomnal-screws-expert-run-v1') }
 let marks = store.read(MARKS_KEY, false) === true
@@ -217,7 +220,7 @@ function begin() {
   Sound.play('go')
   showBar()
   announce()
-  say(t('시작! {s}초 안에 나사 {n}개를 빼세요', { s: timeLimit(game.level), n: game.screws.length }))
+  say(t('시작! {s}초 안에 나사 {n}개를 빼세요', { s: stageLimit(game.level), n: game.screws.length }))
   dirty = true
 }
 
@@ -528,7 +531,7 @@ function showMode() {
 }
 
 // 누른 순간보다 앞선 프레임 시각이 오면 흐른 시간이 음수가 될 수 있어 0 아래로는 안 내린다
-const timeLeft = (now) => Math.max(0, timeLimit(game.level) * 1000 + bonusMs - Math.max(0, timerMs(clock, now)))
+const timeLeft = (now) => Math.max(0, stageLimit(game.level) * 1000 + bonusMs - Math.max(0, timerMs(clock, now)))
 function showClock(now) {
   if (!timed()) return
   const left = timeLeft(now) / 1000
@@ -1076,7 +1079,7 @@ function draw(now) {
   if (!started) {
     // 전문가 모드 시작 전: 판을 가리고 몇 초인지 알려 준다
     const sub = news(game.level)
-    const rules = [t('나사 {n}개', { n: game.screws.length }), t('{s}초 안에', { s: timeLimit(game.level) })]
+    const rules = [t('나사 {n}개', { n: game.screws.length }), t('{s}초 안에', { s: stageLimit(game.level) })]
     cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, rules.join(' · '), t('눌러서 시작'), LOOK.gold)
     if (sub) {
       ctx.font = `600 13px ${FONT}`

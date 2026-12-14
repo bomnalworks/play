@@ -9,6 +9,7 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import {
@@ -93,6 +94,7 @@ const hallBox = $('#hall-here')
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('blocks')
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 블록 퍼즐'), path: '/games/blocks/' })
+const shell = createShell({ gameId: 'blocks' })
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 const expert = () => mode === 'expert'
 // 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (blocks_start / blocks_expert_start …)
@@ -422,7 +424,7 @@ function showMode() {
 
 /* ---------- 전문가 모드 시계 ---------- */
 
-const pieceLimit = () => pieceSeconds(game.dealt)
+const pieceLimit = () => pieceSeconds(game.dealt) * (shell.isEasy() ? 1.35 : 1)
 // 남은 시간(ms). 첫 조각을 놓기 전에는 제한 그대로
 const timeLeft = (now) => Math.max(0, pieceLimit() * 1000 - timerMs(clock, now))
 const lowTime = (left) => left < Math.min(LOW_SECONDS, pieceLimit() / 2)

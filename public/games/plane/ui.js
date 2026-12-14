@@ -8,6 +8,7 @@ import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { W, H, COL, PLANE_X, PLANE, createGame, start, step, meters, expertSpeed } from './logic.js'
@@ -56,6 +57,7 @@ const clockBox = $('#clock')
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('plane')
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 종이비행기'), path: '/games/plane/' })
+const shell = createShell({ gameId: 'plane' })
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 let best = store.read(BEST_KEYS[mode], 0) || 0
 // 방문 통계 이름 - 보통은 plane_start/plane_over, 전문가는 plane_expert_start/over
@@ -65,8 +67,8 @@ let speedUpAt = -Infinity // 전문가: 마지막으로 빨라진 때 (판 위�
 let shownSpeed = 0
 
 let game = createGame()
-// 지금 배속 (보통은 1)
-const speed = () => (mode === 'expert' ? expertSpeed(meters(game)) : 1)
+// 지금 배속 (보통은 1, 여유모드는 0.7배)
+const speed = () => (mode === 'expert' ? expertSpeed(meters(game)) : 1) * (shell.isEasy() ? 0.7 : 1)
 let overAt = 0
 let newRecord = false
 const trail = [] // 지나온 자리 (그리기만, 판정 없음)

@@ -8,6 +8,7 @@ import { mountAd } from '../../js/ad.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
+import { createShell } from '../../js/shell.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -86,6 +87,7 @@ const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 화살 퍼즐'), path: '/games/arrows/' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('arrows')
+const shell = createShell({ gameId: 'arrows' })
 const LEAGUE = { normal: 'all', expert: 'expert' }
 const runs = { normal: createRun('bomnal-arrows-run-v1'), expert: createRun('bomnal-arrows-expert-run-v1') }
 
@@ -117,7 +119,8 @@ let game = jumped ? createGame(asked) : load(mode)
 // 시계: 시간 제한이 있는 판을 처음 보여 줄 때는 '눌러서 시작'을 띄우고, 누른 때부터 잰다 (탭을 가리면 멈춘다)
 /** 지금 판의 제한 시간(초). 시계가 없으면 0 */
 function limit() {
-  return timeLimit(game, mode === 'expert')
+  const base = timeLimit(game, mode === 'expert')
+  return base > 0 && shell.isEasy() ? Math.ceil(base * 1.35) : base
 }
 function timed() {
   return limit() > 0

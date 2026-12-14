@@ -9,6 +9,7 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
@@ -68,6 +69,9 @@ const hallHere = $('#hall-here')
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('memory')
 const share = createShare({ wrap: wrapBox, game: t('봄날 짝맞추기'), path: '/games/memory/', onOpen: () => holdForShare() })
+const shell = createShell({ gameId: 'memory' })
+const peekSecs = () => (shell.isEasy() ? 4.5 : PEEK_SECONDS)
+const limitMs = (st, cl) => Math.round(expertLimitMs(st, cl) * (shell.isEasy() ? 1.35 : 1))
 
 const pref = { stage: 1, theme: THEMES[0].key, ...store.read(PREF_KEY, {}) }
 pref.stage = clampStage(pref.stage)
@@ -148,7 +152,7 @@ function newGame(n, { go = false } = {}) {
   view.holdNext = false
   view.over = false
   view.waiting = isExpert() && !go
-  view.limit = isExpert() ? expertLimitMs(stage(), expert.clears) : 0
+  view.limit = isExpert() ? limitMs(stage(), expert.clears) : 0
   share.hide()
   coverBox.hidden = true
   if (!isExpert()) hall.show(stage())
@@ -174,7 +178,7 @@ function newGame(n, { go = false } = {}) {
   if (view.waiting) showCover('start')
   else {
     if (isExpert()) begin()
-    else peek(PEEK_SECONDS)
+    else peek(peekSecs())
   }
 }
 
@@ -212,7 +216,7 @@ function showCover(kind) {
   coverBox.dataset.kind = kind
   if (kind === 'start') {
     $('#cover-title').textContent = t('전문가 {n}단계', { n: stage() })
-    $('#cover-sub').textContent = t('짝 {pairs}개 · {s}초 안에 (미리 보기 {peek}초 뒤부터)', { pairs: pairsOf(stage()), s: view.limit / 1000, peek: PEEK_SECONDS })
+    $('#cover-sub').textContent = t('짝 {pairs}개 · {s}초 안에 (미리 보기 {peek}초 뒤부터)', { pairs: pairsOf(stage()), s: Math.round(view.limit / 1000), peek: peekSecs() })
     coverGo.textContent = t('눌러서 시작')
     note(t('전문가 {n}단계 - 누르면 미리 보기 뒤 시계가 돕니다', { n: stage() }))
   } else {
@@ -236,7 +240,7 @@ function begin() {
   view.waiting = false
   logEvent('start')
   Sound.play('go')
-  peek(PEEK_SECONDS)
+  peek(peekSecs())
 }
 
 function expire() {

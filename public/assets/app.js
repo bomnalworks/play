@@ -2,8 +2,11 @@
 // 생년월일은 서버로 보내지 않는다. 계산은 이 파일 안에서 끝나고, 저장은 localStorage 뿐이다.
 import { track, store } from '../js/browser.js'   // 방문 통계·이 브라우저 저장소 (게임들과 같이 쓴다)
 import { mountAd } from '../js/ad.js'            // 쿠팡 배너 자리 (게임 페이지와 같이 쓴다)
+import { createShell, mountCta } from '../js/shell.js'
 import { castGwae } from '../js/tojeong.js'
 import { YEAR, GROUPS, FIELDS } from '../js/config.js'   // scheme.json 에서 생성 (연도·연령대·분야)
+
+createShell({ gameId: 'tojeong', easyMode: false })
 
 const STORE = 'bomnal-play-birth-v1'
 
@@ -177,6 +180,7 @@ function render({ cast, group, reading: r }) {
 
   $('#how').addEventListener('toggle', function () { if (this.open) track('open_detail') }, { once: true })
 
+  mountCta(resultBox)  // 결과 아래 비즈니스 퍼널 CTA (책 · 손)
   mountAd(resultBox)   // 배너가 있을 때만 결과 아래에 광고 자리가 붙는다
   resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }

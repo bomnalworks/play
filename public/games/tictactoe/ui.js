@@ -8,6 +8,7 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
@@ -78,6 +79,8 @@ const expertStreak = (level) => records.expert.streak(level)
 
 // 판이 끝나면 내 기록을 이미지로 공유 (/js/share.js). 다음 판이 저절로 열려도 지난 판 기록을 다음 결과까지 남겨 둔다
 const share = createShare({ wrap: $('#share-here'), game: t('봄날 틱택토'), path: '/games/tictactoe/' })
+const shell = createShell({ gameId: 'tictactoe' })
+const turnSecs = (streak) => moveSeconds(streak) * (shell.isEasy() ? 1.35 : 1)
 
 const view = {
   game: null,
@@ -160,7 +163,7 @@ function newGame() {
   view.started = false
   note([
     `${expertTag(mode)}${LEVEL_LABEL[pref.level]}`,
-    mode === 'expert' && t('한 수 {s}초', { s: moveSeconds(expertStreak(pref.level)).toFixed(1) }),
+    mode === 'expert' && t('한 수 {s}초', { s: turnSecs(expertStreak(pref.level)).toFixed(1) }),
     pref.first === 'me' ? t('먼저 두세요') : t('컴퓨터가 먼저 둡니다'),
   ].filter(Boolean).join(' · '))
   render()
@@ -205,7 +208,7 @@ function cpuTurn() {
 
 function startClock() {
   if (view.mode !== 'expert' || view.game.over) return showClock()
-  turn.limit = moveSeconds(expertStreak(view.level)) * 1000
+  turn.limit = turnSecs(expertStreak(view.level)) * 1000
   turn.clock = createTimer()
   if (armed && !document.hidden) startTimer(turn.clock, performance.now())
   cancelAnimationFrame(raf)
@@ -246,7 +249,7 @@ function showClock(left) {
   if (clockBox.hidden !== hide) clockBox.hidden = hide
   if (hide) return
   const running = turn.clock && isRunning(turn.clock)
-  const ms = left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : moveSeconds(expertStreak(pref.level)) * 1000)
+  const ms = left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : turnSecs(expertStreak(pref.level)) * 1000)
   const text = t('⏱ {s}초', { s: (Math.max(0, ms) / 1000).toFixed(1) })
   const low = !!running && ms < LOW_MS
   if (text + low === shownClock) return
@@ -306,7 +309,7 @@ function showShare(result) {
   const game = view.game
   const level = view.level
   const line = records[view.mode].summary(level) // "12전 9승 2무 1패 · 3연승 중"
-  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || moveSeconds(0)).toFixed(1) })
+  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || turnSecs(0)).toFixed(1) })
   const detail = [game.timeUp && t('시간 초과'), limit, line].filter(Boolean).join(' · ')
   const board = game.board.slice()
   const won = game.line ?? winLine(board)?.line ?? []

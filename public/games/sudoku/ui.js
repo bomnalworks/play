@@ -9,6 +9,7 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
@@ -64,6 +65,8 @@ const hallHere = $('#hall-here')
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('sudoku')
 const share = createShare({ wrap: wrapBox, game: t('봄날 스도쿠'), path: '/games/sudoku/', onOpen: () => holdForShare() })
+const shell = createShell({ gameId: 'sudoku' })
+const limitMs = (lv, cl) => Math.round(expertLimitMs(lv, cl) * (shell.isEasy() ? 1.35 : 1))
 
 // 다음에 와도 그대로이길 바라는 설정은 pref, 이번 판에만 쓰는 것은 view
 const pref = { level: 3, candidates: true, ...store.read(PREF_KEY, {}) }
@@ -175,7 +178,7 @@ async function newPuzzle(lv, { go = false } = {}) {
   view.holdNext = false
   view.over = false
   view.started = !isExpert()
-  view.limit = isExpert() ? expertLimitMs(level(), expert.clears[level()] ?? 0) : 0
+  view.limit = isExpert() ? limitMs(level(), expert.clears[level()] ?? 0) : 0
   share.hide()
   coverBox.hidden = true
 
@@ -310,7 +313,7 @@ function finishCheck() {
       store.write(EXPERT_KEY, expert)
       const leftText = t('{time} 남기고', { time: formatTime(left) })
       detail = [leftText, record && t('최고 기록')].filter(Boolean).join(' · ')
-      const next = t('다음은 {time} 안에', { time: formatTime(expertLimitMs(lv, expert.clears[lv])) })
+      const next = t('다음은 {time} 안에', { time: formatTime(limitMs(lv, expert.clears[lv])) })
       note([t('완성! {time}', { time: formatTime(ms) }), record ? `${leftText} - ${t('최고 기록이에요')}` : leftText, next].join(' · '))
     } else {
       const best = bests[lv]

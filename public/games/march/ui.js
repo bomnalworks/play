@@ -6,6 +6,7 @@ import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sou
 import { celebrate, calm } from '../../js/celebrate.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
+import { createShell } from '../../js/shell.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js?v=13'
@@ -75,6 +76,7 @@ const clockBox = $('#clock')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 숫자 행진'), path: '/games/march/' })
+const shell = createShell({ gameId: 'march' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('march')
 const LEAGUE = { normal: 'all', expert: 'expert' }
@@ -1190,7 +1192,7 @@ function tick(now) {
     target = Math.max(ROAD_L, Math.min(ROAD_R, game.x + dir * LAT_SPEED * 0.12))
     drag = null
   }
-  acc += dt
+  acc += dt * (shell.isEasy() ? 0.7 : 1)
   while (acc >= STEP && !game.won && !game.over) {
     acc -= STEP
     react(step(game, STEP, target), now)

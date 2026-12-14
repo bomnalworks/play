@@ -276,3 +276,59 @@ body.bw3-page .top { background: var(--paper); }
 .bm-footer-meta a { color: var(--f-ink); text-decoration: underline; text-underline-offset: 3px; }
 .bm-footer-bottom { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--f-line); display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 13.5px; color: var(--f-soft); }
 @media (max-width: 640px) { .bm-footer-meta { margin-left: 0; } }
+
+/* ── 봄날 공통 쉘 (접근성 토글 · 여유모드 안내 · 비즈니스 퍼널 CTA) ───────────────── */
+.bn-a11y-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.bn-btn-pill {
+  border: 1px solid var(--brand); background: var(--paper-up); color: var(--brand);
+  border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; font-weight: 700; line-height: 1.35;
+  cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.bn-btn-pill:hover { border-color: var(--brand-2); color: var(--brand-2); }
+.bn-btn-pill.active,
+.bn-btn-pill[aria-pressed="true"] {
+  background: var(--brand); border-color: var(--brand); color: var(--on-brand-2);
+}
+
+/* 전 연령 큰글씨 모드 (html.bn-large-text) */
+html.bn-large-text { font-size: 118%; }
+html.bn-large-text body { font-size: 20px; line-height: 1.8; }
+html.bn-large-text .bn-btn-pill { font-size: 0.9rem; padding: 6px 14px; }
+html.bn-large-text .modes button { font-size: 0.92rem; padding: 7px 14px; }
+html.bn-large-text .tools button { font-size: 0.95rem; padding: 11px 12px; }
+html.bn-large-text .howto dl,
+html.bn-large-text .notes ul { font-size: 1rem; }
+html.bn-large-text .hall-list li { font-size: 1.02rem; padding: 8px 4px; }
+
+/* 여유모드 켜짐 한 줄 안내 */
+.bn-easy-banner {
+  margin: 0 0 10px; padding: 7px 12px; border-radius: 10px;
+  background: var(--brand-soft); border: 1px solid var(--line);
+  color: var(--brand); font-size: 0.84rem; font-weight: 600; line-height: 1.45;
+}
+
+/* 비즈니스 퍼널 CTA 카드 (놀이 → 책 / 손) */
+.bn-cta-card {
+  margin: 18px 0 20px; padding: 14px 16px; border-radius: 12px;
+  background: var(--paper-soft); border: 1px solid var(--line); border-left: 4px solid var(--brand-2);
+  text-align: left;
+}
+.bn-cta-card.bn-cta-compact { margin: 12px 0 0; padding: 12px 14px; }
+.bn-cta-badge {
+  display: inline-block; background: var(--brand); color: var(--on-brand-2);
+  font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+}
+.bn-cta-title { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.bn-cta-links { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.bn-cta-link {
+  font-size: 0.86rem; font-weight: 800; color: var(--brand-2); text-decoration: none;
+}
+.bn-cta-link:hover { text-decoration: underline; }
+.bn-cta-link-sub { color: var(--brand); }
+
+@media (max-width: 600px) {
+  .bn-a11y-group { gap: 4px; }
+  .bn-btn-pill { padding: 4px 9px; font-size: 0.76rem; }
+  .bn-easy-banner { margin: 0 0 6px; padding: 5px 10px; font-size: 0.78rem; }
+  html.bn-large-text .bn-btn-pill { padding: 5px 10px; font-size: 0.82rem; }
+}

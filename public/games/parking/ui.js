@@ -10,6 +10,7 @@ import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sou
 import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
+import { createShell, createLocalBoard } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs } from '../../js/timer.js'
@@ -108,6 +109,9 @@ const vsBox = $('#vs')
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 주차장'), path: '/games/parking/' })
+const shell = createShell({ gameId: 'parking' })
+const localBoard = createLocalBoard({ gameId: 'parking', compare: (a, b) => b.score - a.score })
+const stageLimit = (lv) => Math.ceil(timeLimit(lv) * (shell.isEasy() ? 1.35 : 1))
 let marks = store.read(MARKS_KEY, false) === true
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 const modeTag = () => (mode === 'expert' ? `${t('전문가')} ` : '')
@@ -329,7 +333,7 @@ function begin() {
   Sound.play('go')
   showBar()
   announce()
-  say(t('시작! {s}초 안에 차 {n}대를 주차하세요', { s: timeLimit(game.level), n: game.total }))
+  say(t('시작! {s}초 안에 차 {n}대를 주차하세요', { s: stageLimit(game.level), n: game.total }))
   dirty = true
 }
 
@@ -429,6 +433,11 @@ function win(at) {
     // 친구 도전 판은 내 단계가 아니니 최고 기록·통과 통계에 넣지 않는다 (결과는 parking_vs_* 로)
     const best = store.read(BEST_KEYS[mode], 0)
     if (!(best >= game.level)) store.write(BEST_KEYS[mode], game.level)
+    localBoard.record(
+      mode,
+      { score: game.level * 1_000_000 - Math.round(playMs / 100), display: `${t('{n}단계', { n: game.level })} · ${t('{s}초', { s: seconds(playMs) })}` },
+      mode === 'expert' ? t('전문가') : '',
+    )
   }
   endAt = at
   stuck = false
@@ -599,10 +608,11 @@ function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === (rival ? 'normal' : mode)))
   clockBox.hidden = !timed() && !rival
   shownClock = ''
+  localBoard.show(mode, mode === 'expert' ? t('전문가') : '')
 }
 
 // 남은 시간 (ms). 시작 전에는 제한 시간 그대로, 끝난 판은 멈춘 그때 그대로
-const timeLeft = (now) => Math.max(0, timeLimit(game.level) * 1000 + bonusMs - timerMs(clock, now))
+const timeLeft = (now) => Math.max(0, stageLimit(game.level) * 1000 + bonusMs - timerMs(clock, now))
 // 시계 칸: 전문가는 남은 시간, 친구와 겨룰 때는 첫 수부터 걸린 시간
 function showClock(now) {
   let text
@@ -1157,7 +1167,7 @@ function draw(now) {
   if (!started) {
     // 전문가 모드 시작 전: 판을 가리고 몇 초인지 알려 준다 (미리 보고 수를 짜 두지 못하게)
     const sub = news(game.level)
-    const rules = `${t('차 {n}대', { n: game.total })} · ${t('{s}초 안에', { s: timeLimit(game.level) })}`
+    const rules = `${t('차 {n}대', { n: game.total })} · ${t('{s}초 안에', { s: stageLimit(game.level) })}`
     cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, rules, t('눌러서 시작'), LOOK.gold)
     if (sub) {
       ctx.font = `600 13px ${FONT}`

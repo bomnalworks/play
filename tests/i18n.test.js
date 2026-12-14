@@ -20,7 +20,7 @@ const LANGS = ALL_LANGS.filter((lang) => lang !== 'ko') // 한국어 말고 사�
 
 // 묶음 하나 = 사전 하나와 그 사전을 쓰는 파일들
 const units = [
-  { name: 'js (공용)', dict: join(ROOT, 'js', 'strings.js'), files: ['share.js', 'record.js', 'scores.js', 'scores-rules.js', 'sound.js'].map((f) => join(ROOT, 'js', f)) },
+  { name: 'js (공용)', dict: join(ROOT, 'js', 'strings.js'), files: ['share.js', 'record.js', 'scores.js', 'scores-rules.js', 'sound.js', 'shell.js'].map((f) => join(ROOT, 'js', f)) },
 ]
 // 번역을 시작한 게임 = strings.js 나 번역 페이지 사전(i18n/<언어>/games/<게임>.mjs)이 있는 게임.
 // 둘 다 없으면 한국어로만 먼저 낸 게임이라 건너뛴다 (사전 하나만 있으면 아래 검사가 빠진 쪽을 알려 준다)

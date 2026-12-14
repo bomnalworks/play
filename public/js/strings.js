@@ -100,4 +100,22 @@ export const en = {
   // sound.js
   '소리 켜짐': 'Sound on',
   '소리 꺼짐': 'Sound off',
+
+  // shell.js · scores.js (접근성 토글 · CTA · 로컬 TOP 3)
+  '보기 및 난이도 도우미': 'View and pace controls',
+  '가+ 큰글씨': 'A+ Large text',
+  '🐢 여유모드': '🐢 Easy pace',
+  '속도와 제한 시간을 약 30% 여유 있게 낮춥니다': 'Slows speed and extends timers by about 30%',
+  '🐢 여유모드 켜짐 · 속도와 제한 시간이 약 30% 여유로워지며, 명예의 전당 대신 내 기기에만 기록됩니다.':
+    '🐢 Easy pace is on · Speed and timers are ~30% gentler; scores are saved locally only.',
+  '봄날웍스 더 보기': 'More from Bomnal Works',
+  '봄날웍스': 'Bomnal Works',
+  '이 오락실처럼 직접 만든 전자책과 웹 서비스가 궁금하다면?':
+    'Curious about the books and web apps made by Bomnal Works?',
+  '책 보러가기 →': 'Explore books →',
+  '웹 제작 문의 →': 'Custom web work →',
+  '내 최고 기록 TOP 3': 'My Top 3 Best',
+  '이 브라우저에만 저장되는 내 최고 기록입니다.': 'Personal best records saved only in this browser.',
+  '내 기록': 'Me',
+  '여유모드': 'Easy',
 }

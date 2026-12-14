@@ -8,6 +8,7 @@ import { celebrate } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createRecord } from '../../js/record.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
@@ -77,6 +78,8 @@ const expertStreak = (level) => records.expert.streak(level)
 
 // 판이 끝나면 내 기록을 이미지로 공유 (/js/share.js) - 판 위에 단추가 뜬다
 const share = createShare({ wrap: boardBox.parentElement, game: t('봄날 리버시'), path: '/games/reversi/' })
+const shell = createShell({ gameId: 'reversi' })
+const turnSecs = (streak) => moveSeconds(streak) * (shell.isEasy() ? 1.35 : 1)
 
 const view = {
   game: null,
@@ -161,7 +164,7 @@ function newGame() {
   const color = COLOR_NAME[pref.side]
   note([
     mode === 'expert' ? t('전문가 {level} 컴퓨터와 한 판', { level }) : t('{level} 컴퓨터와 한 판', { level }),
-    mode === 'expert' && t('한 수 {s}초', { s: moveSeconds(expertStreak(pref.level)).toFixed(1) }),
+    mode === 'expert' && t('한 수 {s}초', { s: turnSecs(expertStreak(pref.level)).toFixed(1) }),
     pref.side === BLACK ? t('나는 {color} - 먼저 두세요', { color }) : t('나는 {color}', { color }),
   ].filter(Boolean).join(' · '))
   render()
@@ -227,7 +230,7 @@ function cpuTurn() {
 
 function startClock() {
   if (view.mode !== 'expert' || view.game.over) return showClock()
-  turn.limit = moveSeconds(expertStreak(view.level)) * 1000
+  turn.limit = turnSecs(expertStreak(view.level)) * 1000
   turn.clock = createTimer()
   if (armed && !document.hidden) startTimer(turn.clock, performance.now())
   cancelAnimationFrame(raf)
@@ -267,7 +270,7 @@ function showClock(left) {
   if (clockBox.hidden !== hide) clockBox.hidden = hide
   if (hide) return
   const running = turn.clock && isRunning(turn.clock)
-  const ms = Math.max(0, left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : moveSeconds(expertStreak(pref.level)) * 1000))
+  const ms = Math.max(0, left ?? (turn.clock ? turn.limit - timerMs(turn.clock, performance.now()) : turnSecs(expertStreak(pref.level)) * 1000))
   const text = t('⏱ {s}초', { s: ms < 10000 ? (ms / 1000).toFixed(1) : Math.ceil(ms / 1000) })
   const low = !!running && ms < LOW_MS
   if (text + low === shownClock) return
@@ -330,7 +333,7 @@ function showShare(result, mine, theirs) {
   const game = view.game
   const level = view.level
   const line = records[view.mode].summary(level) // "12전 9승 2무 1패 · 3연승 중"
-  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || moveSeconds(0)).toFixed(1) })
+  const limit = view.mode === 'expert' && t('한 수 {s}초', { s: (turn.limit / 1000 || turnSecs(0)).toFixed(1) })
   const detail = [game.loser && t('시간 초과'), limit, line].filter(Boolean).join(' · ')
   const board = game.board.slice()
   share.show({ mode: view.mode, headline: t('{level} {result} {mine} : {theirs}', { level: LEVEL_LABEL[level], result: RESULT_NAME[result], mine, theirs }), detail, shot: () => boardShot(board) })

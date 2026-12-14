@@ -17,6 +17,7 @@
 // shot 은 기록 카드 가운데 들어갈 게임 화면(캔버스, 또는 캔버스를 돌려주는 함수). 없으면 글자만 크게 그린다.
 import { track } from './browser.js'
 import { makeT, localPath } from './lang.js'
+import { mountCta } from './shell.js'
 import * as dicts from './strings.js'
 
 const t = makeT(dicts)
@@ -280,6 +281,7 @@ function shareDialog() {
     save.removeAttribute('href')
     current = null
   })
+  mountCta(dialog, { compact: true })
   document.body.appendChild(dialog)
   return ui
 }
@@ -366,6 +368,14 @@ export function createShare({ wrap, game, path, onOpen }) {
       card = null
       making = null
       btn.hidden = false
+      // 게임 한 판을 마쳤을 때 판 아래쪽에 비즈니스 퍼널 CTA 카드를 한 번만 자연스럽게 노출
+      const playBox = wrap.closest('.play')
+      if (playBox?.parentElement && !document.getElementById('bn-post-cta')) {
+        const slot = document.createElement('div')
+        slot.id = 'bn-post-cta'
+        mountCta(slot)
+        playBox.insertAdjacentElement('afterend', slot)
+      }
       const r = round
       ;(window.requestIdleCallback ?? setTimeout)(() => r === round && !making && prepare())
     },

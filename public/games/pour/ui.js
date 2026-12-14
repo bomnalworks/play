@@ -7,6 +7,7 @@ import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
+import { createShell } from '../../js/shell.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
@@ -88,6 +89,8 @@ const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 물감 퍼즐'), path: '/games/pour/' })
 // 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
 const hall = createHall('pour')
+const shell = createShell({ gameId: 'pour' })
+const stageLimit = (lv) => Math.ceil(timeLimit(lv) * (shell.isEasy() ? 1.35 : 1))
 const LEAGUE = { normal: 'all', expert: 'expert' }
 const runs = { normal: createRun('bomnal-pour-run-v1'), expert: createRun('bomnal-pour-expert-run-v1') }
 let marks = store.read(MARKS_KEY, false) === true
@@ -218,7 +221,7 @@ function begin() {
   Sound.play('go')
   showBar()
   announce()
-  say(t('시작! {s}초 안에 색 {n}가지를 모으세요', { s: timeLimit(game.level), n: game.colors }))
+  say(t('시작! {s}초 안에 색 {n}가지를 모으세요', { s: stageLimit(game.level), n: game.colors }))
   dirty = true
 }
 
@@ -492,7 +495,7 @@ function showMode() {
 }
 
 // 남은 시간 (ms). 시작 전에는 제한 시간 그대로, 끝난 판은 멈춘 그때 그대로
-const timeLeft = (now) => Math.max(0, timeLimit(game.level) * 1000 + bonusMs - timerMs(clock, now))
+const timeLeft = (now) => Math.max(0, stageLimit(game.level) * 1000 + bonusMs - timerMs(clock, now))
 function showClock(now) {
   if (!timed()) return
   const left = timeLeft(now) / 1000
@@ -963,7 +966,7 @@ function draw(now) {
   if (!started) {
     // 전문가 모드 시작 전: 판을 가리고 몇 초인지 알려 준다 (미리 보고 수를 짜 두지 못하게)
     const sub = news(game.level)
-    const rules = [t('색 {n}가지', { n: game.colors }), t('{s}초 안에', { s: timeLimit(game.level) }), game.hidden && t('가린 판')]
+    const rules = [t('색 {n}가지', { n: game.colors }), t('{s}초 안에', { s: stageLimit(game.level) }), game.hidden && t('가린 판')]
     cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, rules.filter(Boolean).join(' · '), t('눌러서 시작'), LOOK.gold)
     if (sub) {
       ctx.font = `600 13px ${FONT}`

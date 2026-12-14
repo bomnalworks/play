@@ -8,6 +8,7 @@ import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
 import { createSound, bindSoundButton } from '../../js/sound.js'
 import { createShare } from '../../js/share.js'
+import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { SKIN, loadSkinImages, paint, drawBackdrop } from './skin.js'
@@ -77,11 +78,12 @@ const held = (name) => pad[name] || swipe[name] || KEYS[name].some((code) => key
 let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
 let best = store.read(BEST_KEYS[mode], 0) || 0
 const hall = createHall('neoguri')
+const shell = createShell({ gameId: 'neoguri' })
 
 const game = createGame()
 
-// 지금 배속 (보통은 1)
-const speed = () => (mode === 'expert' ? expertSpeed(game.stage) : 1)
+// 지금 배속 (보통은 1, 여유모드는 0.7배)
+const speed = () => (mode === 'expert' ? expertSpeed(game.stage) : 1) * (shell.isEasy() ? 0.7 : 1)
 // 방문 통계 이름 - 보통은 예전 이름 그대로(game_start/game_over), 전문가는 neoguri_expert_start/over
 const eventName = (name) => (mode === 'expert' ? `neoguri_expert_${name}` : `game_${name}`)
 

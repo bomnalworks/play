@@ -5,6 +5,7 @@
 import { track, store } from './browser.js'
 import { formatTime } from './timer.js'
 import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies, splitStageTime } from './scores-rules.js'
+import { isEasyMode, getLocalRanks, saveLocalRank } from './shell.js'
 import { makeT, num } from './lang.js'
 import * as dicts from './strings.js'
 
@@ -58,18 +59,24 @@ export function createHall(game) {
   const card = document.createElement('section')
   card.className = 'card hall'
   card.hidden = true
-  card.innerHTML = `<h2>${t('명예의 전당')} <small class="hall-board"></small></h2>
+  card.innerHTML = `<h2><span class="hall-heading">${t('명예의 전당')}</span> <small class="hall-board"></small></h2>
     <ol class="hall-list"></ol>
-    <p class="small">${t('순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.')}</p>`
+    <p class="small hall-note">${t('순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.')}</p>`
   anchor.appendChild(card)
+  const headingBox = card.querySelector('.hall-heading')
   const listBox = card.querySelector('.hall-list')
   const boardBox = card.querySelector('.hall-board')
+  const noteBox = card.querySelector('.hall-note')
+  const localCmp = GAMES[game].better === 'high' ? (a, b) => b.score - a.score : (a, b) => a.score - b.score
 
   let shown = null // 지금 보여 주는 판 (늦게 온 응답이 다른 판을 덮어쓰지 않게)
+  let serverOnline = false
   // 방금 올리고 받은 순위. 읽기는 10초 캐시라 그사이 다시 받으면 올리기 전 순위가 와서 덮어쓴다 - 그동안은 이것을 그린다
   let fresh = null // { board, top, rank, until }
 
   function render(board, top, mine = 0) {
+    headingBox.textContent = t('명예의 전당')
+    noteBox.textContent = t('순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.')
     boardBox.textContent = boardLabel(board)
     listBox.replaceChildren(
       ...Array.from({ length: TOP }, (_, i) => {
@@ -87,6 +94,28 @@ export function createHall(game) {
     card.hidden = false
   }
 
+  function renderLocal(board) {
+    const local = getLocalRanks(game, board)
+    if (!local.length) {
+      card.hidden = true
+      return
+    }
+    headingBox.textContent = t('내 최고 기록 TOP 3')
+    noteBox.textContent = t('이 브라우저에만 저장되는 내 최고 기록입니다.')
+    boardBox.textContent = boardLabel(board)
+    listBox.replaceChildren(
+      ...local.map((e, i) => {
+        const li = document.createElement('li')
+        li.innerHTML = `<b>${i + 1}</b><span class="hall-name"></span><span class="hall-score"></span><span class="hall-at"></span>`
+        li.querySelector('.hall-name').textContent = e.label || t('내 기록')
+        li.querySelector('.hall-score').textContent = e.display || fmt(game, e.score)
+        li.querySelector('.hall-at').textContent = (e.at || '').slice(5).replace('-', '.')
+        return li
+      }),
+    )
+    card.hidden = false
+  }
+
   async function show(rawBoard) {
     const board = String(rawBoard)
     shown = board
@@ -96,9 +125,11 @@ export function createHall(game) {
     }
     try {
       const top = await getTop(game, board)
+      serverOnline = true
       if (shown === board) render(board, top)
     } catch {
-      card.hidden = true // 서버가 안 되면 자리째 감춘다
+      serverOnline = false
+      if (shown === board) renderLocal(board) // 서버가 안 되면 내 로컬 TOP 3 폴백
     }
   }
 
@@ -110,10 +141,20 @@ export function createHall(game) {
     const board = String(rawBoard)
     const tag = `${game}:${board}`
     if (!scoreOk(game, board, score)) return
+    const easy = isEasyMode()
+    // 항상 브라우저 로컬 TOP 3 에도 기록을 남긴다 (여유모드·오프라인 폴백용)
+    saveLocalRank(game, board, { score, display: fmt(game, score), label: easy ? t('여유모드') : t('내 기록') }, localCmp)
+    if (easy) {
+      if (!serverOnline && shown === board) renderLocal(board)
+      return // 여유모드는 공정성을 위해 글로벌 명예의 전당에는 올리지 않는다
+    }
     let top
     try {
       top = await getTop(game, board)
+      serverOnline = true
     } catch {
+      serverOnline = false
+      if (shown === board) renderLocal(board)
       return
     }
     if (!qualifies(game, top, score)) return
