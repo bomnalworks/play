@@ -277,58 +277,145 @@ body.bw3-page .top { background: var(--paper); }
 .bm-footer-bottom { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--f-line); display: flex; gap: 8px 22px; flex-wrap: wrap; font-size: 13.5px; color: var(--f-soft); }
 @media (max-width: 640px) { .bm-footer-meta { margin-left: 0; } }
 
-/* ── 봄날 공통 쉘 (접근성 토글 · 여유모드 안내 · 비즈니스 퍼널 CTA) ───────────────── */
-.bn-a11y-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
-.bn-btn-pill {
-  border: 1px solid var(--brand); background: var(--paper-up); color: var(--brand);
-  border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; font-weight: 700; line-height: 1.35;
-  cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s;
+/* ── 봄날 공통 쉘 (맞춤 도우미 바 · 큰글씨/여유모드 · 결과 리포트 · 비즈니스 퍼널 CTA) ───── */
+.bn-utility-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
+  margin: 12px 0 14px; padding: 10px 14px; border-radius: 14px;
+  background: var(--paper-up); border: 1.5px solid var(--line); border-left: 4px solid var(--brand-2);
+  box-shadow: 0 2px 10px rgba(58, 50, 44, 0.05);
 }
-.bn-btn-pill:hover { border-color: var(--brand-2); color: var(--brand-2); }
+.bn-utility-bar.is-active { border-color: var(--brand-2); background: var(--paper-soft); }
+.bn-utility-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.bn-utility-brand { font-size: 0.92rem; font-weight: 800; color: var(--brand); white-space: nowrap; }
+.bn-utility-hint { font-size: 0.82rem; color: var(--ink-soft); }
+.bn-a11y-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bn-btn-pill {
+  border: 1.5px solid var(--brand); background: var(--paper-up); color: var(--brand);
+  border-radius: 999px; padding: 6px 14px; font-size: 0.86rem; font-weight: 700; line-height: 1.35;
+  cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+}
+.bn-btn-pill:hover { border-color: var(--brand-2); color: var(--brand-2); transform: translateY(-1px); }
 .bn-btn-pill.active,
 .bn-btn-pill[aria-pressed="true"] {
-  background: var(--brand); border-color: var(--brand); color: var(--on-brand-2);
+  background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand-2);
+  box-shadow: 0 2px 8px rgba(94, 109, 82, 0.28);
 }
 
-/* 전 연령 큰글씨 모드 (html.bn-large-text) */
-html.bn-large-text { font-size: 118%; }
-html.bn-large-text body { font-size: 20px; line-height: 1.8; }
-html.bn-large-text .bn-btn-pill { font-size: 0.9rem; padding: 6px 14px; }
-html.bn-large-text .modes button { font-size: 0.92rem; padding: 7px 14px; }
-html.bn-large-text .tools button { font-size: 0.95rem; padding: 11px 12px; }
+/* 전 연령 큰글씨 모드 (html.bn-large-text) — 누르는 즉시 체감되도록 확실히 확대 */
+html.bn-large-text { font-size: 128%; }
+html.bn-large-text body { font-size: 21px; line-height: 1.82; }
+html.bn-large-text main > h1 { font-size: 2.05rem; }
+html.bn-large-text .lead { font-size: 1.12rem; }
+html.bn-large-text button { min-height: 44px; }
+html.bn-large-text .bn-btn-pill { font-size: 0.95rem; padding: 8px 16px; }
+html.bn-large-text .modes button { font-size: 0.98rem; padding: 8px 15px; }
+html.bn-large-text .tools button { font-size: 1rem; padding: 12px 14px; }
+html.bn-large-text .games strong { font-size: 1.3rem; }
+html.bn-large-text .games span { font-size: 1.04rem; line-height: 1.65; }
 html.bn-large-text .howto dl,
-html.bn-large-text .notes ul { font-size: 1rem; }
-html.bn-large-text .hall-list li { font-size: 1.02rem; padding: 8px 4px; }
+html.bn-large-text .notes ul { font-size: 1.06rem; }
+html.bn-large-text .hall-list li { font-size: 1.06rem; padding: 9px 4px; }
 
 /* 여유모드 켜짐 한 줄 안내 */
 .bn-easy-banner {
-  margin: 0 0 10px; padding: 7px 12px; border-radius: 10px;
-  background: var(--brand-soft); border: 1px solid var(--line);
-  color: var(--brand); font-size: 0.84rem; font-weight: 600; line-height: 1.45;
+  margin: 0 0 10px; padding: 8px 14px; border-radius: 10px;
+  background: var(--brand-soft); border: 1.5px solid var(--brand-2);
+  color: var(--brand); font-size: 0.86rem; font-weight: 700; line-height: 1.45;
 }
+
+/* 플레이 결과 리포트 모달 (share.js 업그레이드) */
+.bn-report-dialog { width: min(420px, calc(100vw - 28px)); max-height: 90vh; overflow-y: auto; text-align: center; }
+.bn-report-head { margin-bottom: 10px; }
+.bn-report-dialog .share-title { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; color: var(--brand); }
+.bn-report-meta { margin: 0; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 0.85rem; color: var(--ink-soft); }
+.bn-report-game { font-weight: 700; color: var(--ink); }
+.bn-report-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  background: var(--brand-soft); color: var(--brand); font-size: 0.78rem; font-weight: 700;
+}
+.bn-score-box {
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 16px 14px; margin: 10px 0 12px;
+}
+.bn-score-label { font-size: 0.8rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 2px; }
+.bn-score-val { font-size: 1.95rem; font-weight: 900; line-height: 1.2; color: var(--brand-2); letter-spacing: -0.02em; }
+.bn-score-sub { font-size: 0.86rem; color: var(--ink-soft); margin-top: 4px; }
+.bn-score-dare {
+  display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px;
+  background: var(--brand); color: var(--on-brand-2); font-size: 0.8rem; font-weight: 700;
+}
+.bn-rank-list {
+  text-align: left; font-size: 0.86rem; background: var(--paper); border-radius: 12px;
+  padding: 10px 14px; margin: 0 0 12px; border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.bn-rank-title { font-weight: 800; font-size: 0.82rem; color: var(--brand); margin-bottom: 6px; }
+.bn-rank-item { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.bn-rank-item:last-child { border-bottom: 0; }
+.bn-rank-item strong { color: var(--brand-2); margin-right: 4px; }
+.bn-report-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.bn-report-actions button { padding: 11px 10px; font-size: 0.9rem; font-weight: 700; }
+.bn-share-panel { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); text-align: left; }
+
+/* 단계 게임용 비차단 인라인 결과 리포트 띠 */
+.bn-inline-report {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  max-width: 720px; margin: 0 auto 18px; padding: 12px 16px; border-radius: 14px;
+  background: var(--paper-up); border: 1.5px solid var(--brand-2);
+  box-shadow: 0 4px 14px rgba(58, 50, 44, 0.08);
+}
+.bn-inline-report-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.bn-inline-report-tag { font-size: 0.8rem; font-weight: 700; color: var(--brand); }
+.bn-inline-report-val { font-size: 1.1rem; font-weight: 900; color: var(--brand-2); }
+.bn-inline-report-sub { font-size: 0.84rem; color: var(--ink-soft); }
+.bn-inline-report-btn { padding: 8px 16px; font-size: 0.86rem; font-weight: 700; border-radius: 999px; }
 
 /* 비즈니스 퍼널 CTA 카드 (놀이 → 책 / 손) */
 .bn-cta-card {
-  margin: 18px 0 20px; padding: 14px 16px; border-radius: 12px;
+  margin: 18px 0 20px; padding: 16px 18px; border-radius: 14px;
   background: var(--paper-soft); border: 1px solid var(--line); border-left: 4px solid var(--brand-2);
   text-align: left;
 }
 .bn-cta-card.bn-cta-compact { margin: 12px 0 0; padding: 12px 14px; }
 .bn-cta-badge {
   display: inline-block; background: var(--brand); color: var(--on-brand-2);
-  font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+  font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 6px;
 }
-.bn-cta-title { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.bn-cta-title { margin: 0 0 8px; font-size: 0.94rem; font-weight: 700; color: var(--ink); line-height: 1.45; }
 .bn-cta-links { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .bn-cta-link {
-  font-size: 0.86rem; font-weight: 800; color: var(--brand-2); text-decoration: none;
+  font-size: 0.88rem; font-weight: 800; color: var(--brand-2); text-decoration: none;
 }
 .bn-cta-link:hover { text-decoration: underline; }
 .bn-cta-link-sub { color: var(--brand); }
 
+/* 메인 허브(index.html) 상시 에디토리얼 CTA 배너 */
+.bn-hub-cta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 24px;
+  margin: 28px 0 24px; padding: 26px 28px; border-radius: 22px; border: 0; border-left: 0;
+  background: var(--bw-forest); color: var(--bw-on-dark);
+  box-shadow: 0 12px 28px rgba(23, 69, 44, 0.16);
+}
+.bn-hub-cta .bn-cta-badge { background: rgba(246, 198, 103, 0.2); color: var(--bw-amber-soft); letter-spacing: 0.06em; font-family: var(--bw-mono); }
+.bn-hub-cta-body { max-width: 36em; }
+.bn-hub-cta-title { margin: 4px 0 6px; font-family: var(--bw-serif); font-size: clamp(1.2rem, 2.6vw, 1.55rem); font-weight: 800; color: var(--bw-on-dark); line-height: 1.35; }
+.bn-hub-cta-desc { margin: 0; font-size: 0.92rem; color: var(--bw-muted-on-dark); line-height: 1.6; }
+.bn-hub-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.bn-cta-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 20px; border-radius: 999px; font-size: 0.92rem; font-weight: 800;
+  text-decoration: none; transition: transform 0.15s, opacity 0.15s;
+}
+.bn-cta-btn:hover { transform: translateY(-1px); text-decoration: none; }
+.bn-cta-btn-primary { background: var(--bw-coral); color: #FFF8EC; }
+.bn-cta-btn-sub { background: rgba(246, 236, 212, 0.14); color: var(--bw-on-dark); border: 1px solid rgba(246, 236, 212, 0.35); }
+
 @media (max-width: 600px) {
-  .bn-a11y-group { gap: 4px; }
-  .bn-btn-pill { padding: 4px 9px; font-size: 0.76rem; }
-  .bn-easy-banner { margin: 0 0 6px; padding: 5px 10px; font-size: 0.78rem; }
-  html.bn-large-text .bn-btn-pill { padding: 5px 10px; font-size: 0.82rem; }
+  .bn-utility-bar { margin: 8px 0 10px; padding: 8px 10px; gap: 6px; }
+  .bn-utility-hint { display: none; }
+  .bn-a11y-group { gap: 6px; }
+  .bn-btn-pill { padding: 5px 10px; font-size: 0.78rem; }
+  .bn-easy-banner { margin: 0 0 6px; padding: 6px 10px; font-size: 0.78rem; }
+  .bn-hub-cta { padding: 20px 18px; }
+  .bn-report-actions { grid-template-columns: 1fr; }
+  html.bn-large-text .bn-btn-pill { padding: 6px 12px; font-size: 0.86rem; }
 }

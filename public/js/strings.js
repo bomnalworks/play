@@ -38,7 +38,11 @@ export const en = {
   '내 기록 깰 사람 손?': 'Who’s going to break my record?',
   '전문가 모드다. 덤빌 사람?': 'Expert mode. Who’s in?',
   '전문가 모드로 이만큼. 따라올 수 있어?': 'This far on Expert. Can you keep up?',
-  '기록 공유': 'Share result',
+  '플레이 결과 리포트': 'Play Result Report',
+  '최종 기록': 'Final Record',
+  '결과 카드 공유': 'Share Result Card',
+  '닫기 · 계속하기': 'Close · Continue',
+  '결과 리포트 · 공유': 'Result & Share',
   '내 기록 이미지': 'My result image',
   '이미지 저장': 'Save image',
   '링크 복사': 'Copy link',
@@ -59,7 +63,6 @@ export const en = {
   '인스타그램에서 [+ 만들기]로 저장한 이미지를 올리세요.': 'On Instagram, use [+ Create] to post it.',
   '열린 스레드 글쓰기 창에 저장한 이미지를 붙여 주세요.': 'Attach it to the Threads post that just opened.',
   '페이스북에서 [사진/동영상]으로 저장한 이미지를 올리세요.': 'On Facebook, use [Photo/video] to post it.',
-  '닫기': 'Close',
   '링크를 복사했어요.': 'Link copied.',
 
   // record.js - 내 전적
@@ -103,6 +106,11 @@ export const en = {
 
   // shell.js · scores.js (접근성 토글 · CTA · 로컬 TOP 3)
   '보기 및 난이도 도우미': 'View and pace controls',
+  '봄날 도우미': 'Bomnal Helper',
+  '큰글씨 · 여유모드 켜짐 (+35% 여유)': 'Large text & Easy pace on (+35% calmer)',
+  '여유모드 켜짐 · 속도·시간 +35% 여유': 'Easy pace on · +35% gentler speed & timer',
+  '큰글씨 켜짐 · 글자와 버튼 확대': 'Large text on · bigger text & buttons',
+  '어린이부터 시니어까지 편하게 즐기는 맞춤 보기': 'Kid- and senior-friendly display & pace controls',
   '가+ 큰글씨': 'A+ Large text',
   '🐢 여유모드': '🐢 Easy pace',
   '속도와 제한 시간을 약 30% 여유 있게 낮춥니다': 'Slows speed and extends timers by about 30%',
@@ -110,8 +118,11 @@ export const en = {
     '🐢 Easy pace is on · Speed and timers are ~30% gentler; scores are saved locally only.',
   '봄날웍스 더 보기': 'More from Bomnal Works',
   '봄날웍스': 'Bomnal Works',
+  '책 · 손': 'Books · Work',
   '이 오락실처럼 직접 만든 전자책과 웹 서비스가 궁금하다면?':
     'Curious about the books and web apps made by Bomnal Works?',
+  '설치 없이 바로 즐기는 웹 게임부터 1인 개발 전자책·맞춤 웹 제작까지, 봄날웍스의 다른 작업도 구경해 보세요.':
+    'From no-install browser games to indie e-books and custom web builds — explore more from Bomnal Works.',
   '책 보러가기 →': 'Explore books →',
   '웹 제작 문의 →': 'Custom web work →',
   '내 최고 기록 TOP 3': 'My Top 3 Best',

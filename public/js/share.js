@@ -17,7 +17,7 @@
 // shot 은 기록 카드 가운데 들어갈 게임 화면(캔버스, 또는 캔버스를 돌려주는 함수). 없으면 글자만 크게 그린다.
 import { track } from './browser.js'
 import { makeT, localPath } from './lang.js'
-import { mountCta } from './shell.js'
+import { mountCta, getRecentLocalRanks, isEasyMode } from './shell.js'
 import * as dicts from './strings.js'
 
 const t = makeT(dicts)
@@ -211,33 +211,66 @@ const TIPS = {
   pc: () => t('앱을 누르면 이미지를 저장하고 그 사이트를 엽니다. 새 글에 저장한 이미지를 올려 주세요.'),
 }
 
-// 기록 공유 창 (한 페이지에 하나): 미리보기 + 앱 단추. 단추는 지금 띄운 카드(current)를 쓴다 - 창을 닫으면 비워서 이미지를 놓아준다
-// 단추는 열린 창 안에만 있어서 누를 때는 늘 current 가 있다
-let ui = null // { dialog, img, save, tip, done, more }
-let current = null // { file, text, url, game, mode, copied, saved }
+// 한 판이 명확히 끝나는 게임은 종료 직후 플레이 결과 리포트 모달을 자동으로 띄운다.
+// (단계 연속 진행·자동 넘김 게임은 흐름을 끊지 않도록 판 아래 결과 리포트 띠 + 버튼으로 제공)
+const AUTO_REPORT_GAMES = new Set(['neoguri', 'plane', 'snake', 'blocks', 'reversi', 'tictactoe'])
+
+// 플레이 결과 리포트 & 기록 공유 창 (한 페이지에 하나)
+let ui = null
+let current = null
 
 function shareDialog() {
   if (ui) return ui
   const dialog = document.createElement('dialog')
-  dialog.className = 'share-dialog'
+  dialog.className = 'share-dialog bn-report-dialog'
   dialog.setAttribute('aria-labelledby', 'share-title')
   dialog.innerHTML = `
-    <p class="share-title" id="share-title">${t('기록 공유')}</p>
-    <img class="share-img" alt="${t('내 기록 이미지')}" width="1080" height="1350" />
-    <div class="share-apps">
-      ${Object.entries(APPS).map(([key, app]) => `<button type="button" class="primary share-app" data-app="${key}">${t(app.label)}</button>`).join('')}
+    <div class="bn-report-head">
+      <p class="share-title" id="share-title">🐻 ${t('플레이 결과 리포트')}</p>
+      <p class="bn-report-meta"><span class="bn-report-game"></span><span class="bn-report-badge"></span></p>
     </div>
-    <p class="share-tip"></p>
-    <div class="share-actions">
-      <a class="share-save" download>${t('이미지 저장')}</a>
-      <button type="button" class="plain share-copy">${t('링크 복사')}</button>
-      <button type="button" class="plain share-more">${t('카카오톡·기타')}</button>
-      <button type="button" class="plain share-close">${t('닫기')}</button>
+    <div class="bn-score-box">
+      <div class="bn-score-label">${t('최종 기록')}</div>
+      <div class="bn-score-val"></div>
+      <div class="bn-score-sub"></div>
+      <div class="bn-score-dare"></div>
     </div>
-    <p class="share-done" role="status" aria-live="polite"></p>`
+    <div class="bn-rank-list" hidden></div>
+    <div class="bn-report-actions">
+      <button type="button" class="primary bn-btn-toggle-share">📸 ${t('결과 카드 공유')}</button>
+      <button type="button" class="plain bn-btn-done">🔄 ${t('닫기 · 계속하기')}</button>
+    </div>
+    <div class="bn-share-panel" hidden>
+      <img class="share-img" alt="${t('내 기록 이미지')}" width="1080" height="1350" />
+      <div class="share-apps">
+        ${Object.entries(APPS).map(([key, app]) => `<button type="button" class="primary share-app" data-app="${key}">${t(app.label)}</button>`).join('')}
+      </div>
+      <p class="share-tip"></p>
+      <div class="share-actions">
+        <a class="share-save" download>${t('이미지 저장')}</a>
+        <button type="button" class="plain share-copy">${t('링크 복사')}</button>
+        <button type="button" class="plain share-more">${t('카카오톡·기타')}</button>
+      </div>
+      <p class="share-done" role="status" aria-live="polite"></p>
+    </div>`
   const $ = (sel) => dialog.querySelector(sel)
-  ui = { dialog, img: $('.share-img'), save: $('.share-save'), tip: $('.share-tip'), done: $('.share-done'), more: $('.share-more') }
-  const { img, save, done, more } = ui
+  ui = {
+    dialog,
+    gameEl: $('.bn-report-game'),
+    badgeEl: $('.bn-report-badge'),
+    scoreVal: $('.bn-score-val'),
+    scoreSub: $('.bn-score-sub'),
+    scoreDare: $('.bn-score-dare'),
+    rankBox: $('.bn-rank-list'),
+    toggleShare: $('.bn-btn-toggle-share'),
+    sharePanel: $('.bn-share-panel'),
+    img: $('.share-img'),
+    save: $('.share-save'),
+    tip: $('.share-tip'),
+    done: $('.share-done'),
+    more: $('.share-more'),
+  }
+  const { img, save, done, more, toggleShare, sharePanel } = ui
 
   // 기기 공유 창을 연다. 닫았거나(AbortError) 이미 떠 있는 창이 있으면(InvalidStateError - 두 번 누름) 조용히 넘기고,
   // 그 밖(권한·앱 문제)은 저장 안내 - 이미 누른 동작이 끝나 새 탭은 열 수 없다
@@ -245,6 +278,14 @@ function shareDialog() {
     navigator.share(data).catch((err) => {
       if (err?.name !== 'AbortError' && err?.name !== 'InvalidStateError') done.textContent = t('공유 창을 열지 못했어요. [이미지 저장]으로 저장한 뒤 앱에서 올려 주세요.')
     })
+
+  toggleShare.addEventListener('click', () => {
+    sharePanel.hidden = !sharePanel.hidden
+    if (!sharePanel.hidden) {
+      track('record_share')
+      sharePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  })
 
   for (const btn of dialog.querySelectorAll('.share-app')) {
     const app = APPS[btn.dataset.app]
@@ -274,7 +315,9 @@ function shareDialog() {
     const { text, url } = current
     done.textContent = (await copyText(`${text.split('\n')[0]}\n${url}`)) ? t('링크를 복사했어요.') : url
   })
-  $('.share-close').addEventListener('click', () => dialog.close())
+  $('.bn-btn-done').addEventListener('click', () => dialog.close())
+  // 모달에서 치는 키가 뒤 게임 단축키로 새지 않게
+  for (const type of ['keydown', 'keyup']) dialog.addEventListener(type, (e) => e.stopPropagation())
   dialog.addEventListener('close', () => {
     if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src)
     img.removeAttribute('src')
@@ -287,8 +330,8 @@ function shareDialog() {
 }
 
 /** card: { file, text, url } (file 은 기록 카드 PNG, url 은 공유 링크) */
-function openDialog({ file, text, url }, game) {
-  const { dialog, img, save, tip, done, more } = shareDialog()
+function openDialog({ file, text, url }, { game, gameId, rec, expandShare = true }) {
+  const { dialog, gameEl, badgeEl, scoreVal, scoreSub, scoreDare, rankBox, sharePanel, img, save, tip, done, more } = shareDialog()
   if (dialog.open) return
   const c = (current = { file, text, url, game, mode: shareMode(file), copied: false, saved: false })
   const src = URL.createObjectURL(file)
@@ -297,6 +340,25 @@ function openDialog({ file, text, url }, game) {
   save.download = file.name
   done.textContent = ''
   tip.textContent = TIPS[c.mode](c)
+
+  gameEl.textContent = game
+  badgeEl.textContent = isEasyMode() ? `${modeName(rec.mode)} · 🐢 ${t('여유모드')}` : modeName(rec.mode)
+  scoreVal.textContent = rec.headline || ''
+  scoreSub.textContent = rec.detail || ''
+  scoreSub.hidden = !rec.detail
+  scoreDare.textContent = rec.dare || ''
+  scoreDare.hidden = !rec.dare
+
+  const ranks = getRecentLocalRanks(gameId)
+  if (ranks.length) {
+    rankBox.innerHTML = `<div class="bn-rank-title">🏆 ${t('내 최고 기록 TOP 3')}</div>` +
+      ranks.map((r, idx) => `<div class="bn-rank-item"><span><strong>${idx + 1}</strong> ${r.label || t('내 기록')}</span><span>${r.display}</span></div>`).join('')
+    rankBox.hidden = false
+  } else {
+    rankBox.hidden = true
+  }
+
+  sharePanel.hidden = !expandShare
   copyText(text).then((ok) => {
     c.copied = ok
     if (current === c) tip.textContent = TIPS[c.mode](c)
@@ -306,27 +368,30 @@ function openDialog({ file, text, url }, game) {
 }
 
 /**
- * 판 위에 '기록 공유' 단추를 붙인다.
+ * 판 위에 '결과 리포트 · 공유' 단추를 붙이고, 판 종료 시 플레이 결과 리포트를 보여 준다.
  * wrap: 판을 감싼 상자 (단추가 그 안 아래쪽에 뜬다), game: 게임 이름, path: 게임 주소 (/games/pour/),
- * onOpen: 단추를 누른 순간 부를 함수 (없어도 된다)
+ * onOpen: 창을 여는 순간 부를 함수 (없어도 된다)
  */
 export function createShare({ wrap, game, path, onOpen }) {
   const url = SITE + localPath(path)
+  const gameId = path.split('/').filter(Boolean).pop() ?? 'play'
   if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative' // 단추가 상자 안에 뜨게
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.className = 'primary share-btn'
-  btn.textContent = t('기록 공유')
+  btn.textContent = `🏆 ${t('결과 리포트 · 공유')}`
   btn.hidden = true
   wrap.appendChild(btn)
-  const name = `bomnal-${path.split('/').filter(Boolean).pop() ?? 'play'}-record.png`
+  const name = `bomnal-${gameId}-record.png`
   let record = null
-  let card = null // 미리 만든 카드 { file, text } - 누르자마자 기록 공유 창을 열려고 (아래 prepare)
+  let card = null // 미리 만든 카드 { file, text } - 누르자마자 창을 열려고 (아래 prepare)
   let making = null // 만드는 중인 Promise
   let round = 0 // show·hide 마다 1씩 - 늦게 끝난 카드가 다음 판 기록에 붙지 않게
   let busy = false
+  let autoTimer = 0
+  let inlineBar = null
 
-  // 카드 이미지를 만든다. 단추가 뜰 때 쉬는 틈에 미리 만들어 두어, 누르자마자 미리보기 창이 뜨게 한다
+  // 카드 이미지를 만든다. 단추가 뜰 때 쉬는 틈에 미리 만들어 두어, 누르자마자 창이 뜨게 한다
   function prepare() {
     const r = round
     const rec = record
@@ -343,49 +408,92 @@ export function createShare({ wrap, game, path, onOpen }) {
     return p
   }
 
-  btn.addEventListener('pointerdown', (e) => e.stopPropagation()) // 판을 누른 것으로 치지 않게
-  btn.addEventListener('click', async (e) => {
-    e.stopPropagation()
+  async function openReport({ expandShare = true } = {}) {
     if (!record || busy) return
     busy = true
+    const r = round
+    const rec = record
     onOpen?.()
-    track('record_share')
+    if (expandShare) track('record_share')
     try {
-      // 미리 만든 카드가 있으면 기다리지 않고 바로 기록 공유 창을 연다
-      openDialog(card ?? (await (making ?? prepare())), game)
+      const made = card ?? (await (making ?? prepare()))
+      if (r === round) openDialog(made, { game, gameId, rec, expandShare })
     } catch {
       /* 이미지를 못 만들면 조용히 넘어간다 */
     } finally {
       busy = false
     }
+  }
+
+  function showInlineReport(rec) {
+    const playBox = wrap.closest('.play')
+    if (!playBox?.parentElement) return
+    if (!inlineBar) {
+      inlineBar = document.createElement('div')
+      inlineBar.className = 'bn-inline-report'
+      inlineBar.innerHTML = `
+        <div class="bn-inline-report-info">
+          <span class="bn-inline-report-tag">🐻 ${t('최종 기록')}</span>
+          <strong class="bn-inline-report-val"></strong>
+          <span class="bn-inline-report-sub"></span>
+        </div>
+        <button type="button" class="primary bn-inline-report-btn">🏆 ${t('결과 리포트 · 공유')}</button>`
+      inlineBar.querySelector('.bn-inline-report-btn').addEventListener('click', () => openReport({ expandShare: true }))
+      playBox.insertAdjacentElement('afterend', inlineBar)
+    }
+    inlineBar.querySelector('.bn-inline-report-val').textContent = rec.headline || ''
+    const sub = inlineBar.querySelector('.bn-inline-report-sub')
+    sub.textContent = rec.detail || ''
+    sub.hidden = !rec.detail
+    inlineBar.hidden = false
+  }
+
+  function scheduleAutoReport(r) {
+    clearTimeout(autoTimer)
+    autoTimer = setTimeout(() => {
+      if (r !== round || !record) return
+      const other = document.querySelector('dialog[open]')
+      if (other) {
+        other.addEventListener('close', () => {
+          if (r === round && record && !document.querySelector('dialog[open]')) {
+            setTimeout(() => r === round && record && openReport({ expandShare: false }), 250)
+          }
+        }, { once: true })
+        return
+      }
+      openReport({ expandShare: false })
+    }, 520)
+  }
+
+  btn.addEventListener('pointerdown', (e) => e.stopPropagation()) // 판을 누른 것으로 치지 않게
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation()
+    openReport({ expandShare: true })
   })
 
   return {
-    /** 판이 끝났다 - 단추를 보인다 */
+    /** 판이 끝났다 - 결과 리포트·공유 단추를 보인다 */
     show(next) {
       round += 1
+      clearTimeout(autoTimer)
       record = { ...next, dare: tauntOf(next) }
       card = null
       making = null
       btn.hidden = false
-      // 게임 한 판을 마쳤을 때 판 아래쪽에 비즈니스 퍼널 CTA 카드를 한 번만 자연스럽게 노출
-      const playBox = wrap.closest('.play')
-      if (playBox?.parentElement && !document.getElementById('bn-post-cta')) {
-        const slot = document.createElement('div')
-        slot.id = 'bn-post-cta'
-        mountCta(slot)
-        playBox.insertAdjacentElement('afterend', slot)
-      }
       const r = round
       ;(window.requestIdleCallback ?? setTimeout)(() => r === round && !making && prepare())
+      if (AUTO_REPORT_GAMES.has(gameId)) scheduleAutoReport(r)
+      else showInlineReport(record)
     },
-    /** 새 판 - 단추를 숨긴다 */
+    /** 새 판 - 단추와 인라인 리포트를 숨긴다 */
     hide() {
       round += 1
+      clearTimeout(autoTimer)
       record = null
       card = null
       making = null
       btn.hidden = true
+      if (inlineBar) inlineBar.hidden = true
     },
     get shown() {
       return !btn.hidden

@@ -1,4 +1,4 @@
-// 봄날 운세 오락실 공통 쉘 모듈 (접근성 토글 · 비즈니스 퍼널 CTA · 로컬 TOP 3 랭킹).
+// 봄날 운세 오락실 공통 쉘 모듈 (접근성 도우미 바 · 비즈니스 퍼널 CTA · 로컬 TOP 3 랭킹).
 // 기존 play.bomnalworks.com 헤더·다크모드·다국어(lang.js)·명예의 전당(scores.js)·기록 공유(share.js)와 함께 동작한다.
 //
 // 쓰는 법 (게임 ui.js / game.js):
@@ -46,6 +46,13 @@ function writeA11y(next) {
   }
 }
 
+function utilityHintText() {
+  if (a11yState.largeText && a11yState.easyMode) return t('큰글씨 · 여유모드 켜짐 (+35% 여유)')
+  if (a11yState.easyMode) return t('여유모드 켜짐 · 속도·시간 +35% 여유')
+  if (a11yState.largeText) return t('큰글씨 켜짐 · 글자와 버튼 확대')
+  return t('어린이부터 시니어까지 편하게 즐기는 맞춤 보기')
+}
+
 function applyA11yClasses() {
   if (typeof document === 'undefined') return
   document.documentElement.classList.toggle('bn-large-text', a11yState.largeText)
@@ -54,12 +61,18 @@ function applyA11yClasses() {
   if (textBtn) {
     textBtn.classList.toggle('active', a11yState.largeText)
     textBtn.setAttribute('aria-pressed', String(a11yState.largeText))
+    textBtn.textContent = a11yState.largeText ? `✓ ${t('가+ 큰글씨')}` : t('가+ 큰글씨')
   }
   const easyBtn = document.getElementById('bn-toggle-easy')
   if (easyBtn) {
     easyBtn.classList.toggle('active', a11yState.easyMode)
     easyBtn.setAttribute('aria-pressed', String(a11yState.easyMode))
+    easyBtn.textContent = a11yState.easyMode ? `✓ ${t('🐢 여유모드')}` : t('🐢 여유모드')
   }
+  const hint = document.getElementById('bn-utility-hint')
+  if (hint) hint.textContent = utilityHintText()
+  const bar = document.getElementById('bn-utility-bar')
+  if (bar) bar.classList.toggle('is-active', a11yState.largeText || a11yState.easyMode)
   const badge = document.getElementById('bn-easy-banner')
   if (badge) badge.hidden = !a11yState.easyMode
 }
@@ -69,12 +82,12 @@ export const isEasyMode = () => a11yState.easyMode
 export const getAccessibility = () => ({ ...a11yState })
 
 /**
- * 상단 .play-tabs 오른쪽에 접근성 토글(가+ 큰글씨, 🐢 여유모드)을 붙인다.
- * 기존 3개 사이트 공통 헤더(.top)와 겹치지 않도록 본문 상단 놀이 탭 안에 자연스럽게 배치한다.
+ * 본문 상단(.play-tabs 바로 아래)에 눈에 잘 띄는 봄날 맞춤 도우미 바를 붙인다.
+ * 기존 3개 사이트 공통 헤더(.top)와 충돌 없이 접근성 토글(가+ 큰글씨, 🐢 여유모드)을 제공한다.
  */
 function mountA11yControls({ easyMode = true } = {}) {
   if (typeof document === 'undefined') return
-  const existing = document.getElementById('bn-a11y-group')
+  const existing = document.getElementById('bn-utility-bar')
   if (existing) {
     const easyBtn = document.getElementById('bn-toggle-easy')
     if (easyBtn) easyBtn.hidden = !easyMode
@@ -82,8 +95,18 @@ function mountA11yControls({ easyMode = true } = {}) {
     return
   }
 
-  const host = document.querySelector('.play-tabs') || document.querySelector('main.wrap')
-  if (!host) return
+  const tabs = document.querySelector('.play-tabs')
+  const main = document.querySelector('main.wrap')
+  if (!tabs && !main) return
+
+  const bar = document.createElement('section')
+  bar.className = 'bn-utility-bar'
+  bar.id = 'bn-utility-bar'
+  bar.setAttribute('aria-label', t('보기 및 난이도 도우미'))
+
+  const lead = document.createElement('div')
+  lead.className = 'bn-utility-lead'
+  lead.innerHTML = `<strong class="bn-utility-brand">🐻 ${t('봄날 도우미')}</strong><span class="bn-utility-hint" id="bn-utility-hint"></span>`
 
   const group = document.createElement('div')
   group.className = 'bn-a11y-group'
@@ -120,7 +143,9 @@ function mountA11yControls({ easyMode = true } = {}) {
     group.appendChild(easyBtn)
   }
 
-  host.appendChild(group)
+  bar.append(lead, group)
+  if (tabs) tabs.insertAdjacentElement('afterend', bar)
+  else main.prepend(bar)
 
   // 게임 페이지에서 여유모드가 켜져 있을 때 한 줄 안내 (명예의 전당 공정성 안내 포함)
   if (easyMode) {
@@ -141,19 +166,32 @@ function mountA11yControls({ easyMode = true } = {}) {
 
 /**
  * 비즈니스 퍼널 CTA 카드 (놀이 → 책 / 손).
- * 공유 창·게임 종료 영역·토정비결 결과 아래에 자연스럽게 붙인다.
+ * 공유 모달·결과 리포트·게임 페이지·허브·토정비결 결과에 자연스럽게 붙인다.
  */
-export function buildCtaCard({ compact = false, booksUrl = DEFAULT_CTA.booksUrl, workUrl = DEFAULT_CTA.workUrl } = {}) {
+export function buildCtaCard({ compact = false, hero = false, booksUrl = DEFAULT_CTA.booksUrl, workUrl = DEFAULT_CTA.workUrl } = {}) {
   const card = document.createElement('aside')
-  card.className = compact ? 'bn-cta-card bn-cta-compact' : 'bn-cta-card'
+  card.className = hero ? 'bn-cta-card bn-hub-cta' : compact ? 'bn-cta-card bn-cta-compact' : 'bn-cta-card'
   card.setAttribute('aria-label', t('봄날웍스 더 보기'))
-  card.innerHTML = `
-    <span class="bn-cta-badge">${t('봄날웍스')}</span>
-    <p class="bn-cta-title">${t('이 오락실처럼 직접 만든 전자책과 웹 서비스가 궁금하다면?')}</p>
-    <div class="bn-cta-links">
-      <a class="bn-cta-link" data-cta="books" href="${booksUrl}" target="_blank" rel="noopener">${t('책 보러가기 →')}</a>
-      <a class="bn-cta-link bn-cta-link-sub" data-cta="work" href="${workUrl}" target="_blank" rel="noopener">${t('웹 제작 문의 →')}</a>
-    </div>`
+  if (hero) {
+    card.innerHTML = `
+      <div class="bn-hub-cta-body">
+        <span class="bn-cta-badge">BOMNAL WORKS · ${t('책 · 손')}</span>
+        <h2 class="bn-hub-cta-title">${t('이 오락실처럼 직접 만든 전자책과 웹 서비스가 궁금하다면?')}</h2>
+        <p class="bn-hub-cta-desc">${t('설치 없이 바로 즐기는 웹 게임부터 1인 개발 전자책·맞춤 웹 제작까지, 봄날웍스의 다른 작업도 구경해 보세요.')}</p>
+      </div>
+      <div class="bn-hub-cta-actions">
+        <a class="bn-cta-btn bn-cta-btn-primary" data-cta="books" href="${booksUrl}" target="_blank" rel="noopener">${t('책 보러가기 →')}</a>
+        <a class="bn-cta-btn bn-cta-btn-sub" data-cta="work" href="${workUrl}" target="_blank" rel="noopener">${t('웹 제작 문의 →')}</a>
+      </div>`
+  } else {
+    card.innerHTML = `
+      <span class="bn-cta-badge">🐻 ${t('봄날웍스')}</span>
+      <p class="bn-cta-title">${t('이 오락실처럼 직접 만든 전자책과 웹 서비스가 궁금하다면?')}</p>
+      <div class="bn-cta-links">
+        <a class="bn-cta-link" data-cta="books" href="${booksUrl}" target="_blank" rel="noopener">${t('책 보러가기 →')}</a>
+        <a class="bn-cta-link bn-cta-link-sub" data-cta="work" href="${workUrl}" target="_blank" rel="noopener">${t('웹 제작 문의 →')}</a>
+      </div>`
+  }
   for (const a of card.querySelectorAll('a[data-cta]')) {
     a.addEventListener('click', () => track(a.dataset.cta === 'books' ? 'cta_books' : 'cta_work'))
   }
@@ -169,7 +207,35 @@ export function mountCta(container, opts = {}) {
   return card
 }
 
-/* ---------- 로컬 최고 기록 TOP 3 (서버 오프라인 폴백 · 명예의 전당 없는 게임용) ---------- */
+/**
+ * 허브 및 개별 게임 페이지에 상시 CTA 섹션을 배치한다 (페이지 레이아웃을 흔들지 않게 본문 하단 구역에).
+ */
+function mountPageCta(gameId) {
+  if (typeof document === 'undefined') return
+  if (document.getElementById('bn-page-cta')) return
+
+  if (gameId === 'hub') {
+    const gamesList = document.querySelector('ul.games')
+    if (!gamesList) return
+    const slot = document.createElement('div')
+    slot.id = 'bn-page-cta'
+    mountCta(slot, { hero: true })
+    gamesList.insertAdjacentElement('afterend', slot)
+    return
+  }
+
+  if (gameId === 'tojeong') return // 토정비결은 결과 카드 안에 직접 mountCta 한다
+
+  const howto = document.querySelector('section.howto')
+  if (howto) {
+    const slot = document.createElement('div')
+    slot.id = 'bn-page-cta'
+    mountCta(slot)
+    howto.insertAdjacentElement('beforebegin', slot)
+  }
+}
+
+/* ---------- 로컬 최고 기록 TOP 3 (서버 오프라인 폴백 · 결과 리포트 · 주차장 등) ---------- */
 
 function readAllLocalRanks() {
   const raw = store.read(LOCAL_RANK_KEY, {})
@@ -180,6 +246,20 @@ export function getLocalRanks(gameId, board = 'all') {
   const key = `${gameId}:${board}`
   const list = readAllLocalRanks()[key]
   return Array.isArray(list) ? list : []
+}
+
+/**
+ * 게임의 모든 보드에서 저장된 로컬 기록 중 최신/상위 최대 3개를 가져온다 (결과 리포트 모달 표시용).
+ */
+export function getRecentLocalRanks(gameId) {
+  const all = readAllLocalRanks()
+  const prefix = `${gameId}:`
+  const merged = []
+  for (const [k, list] of Object.entries(all)) {
+    if (!k.startsWith(prefix) || !Array.isArray(list)) continue
+    for (const item of list) merged.push(item)
+  }
+  return merged.slice(0, LOCAL_TOP)
 }
 
 /**
@@ -264,6 +344,7 @@ export function createShell({ gameId = 'play', easyMode = true, onAccessibilityC
 
   const init = () => {
     mountA11yControls({ easyMode })
+    mountPageCta(gameId)
     if (typeof onAccessibilityChange === 'function') {
       try {
         onAccessibilityChange({ ...a11yState })
