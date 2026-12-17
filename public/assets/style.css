@@ -1,16 +1,21 @@
-/* 봄날웍스 브랜드 v1.0 (bomnal/brand/BRAND.md) - 홈페이지(site/.vitepress/theme/custom.css)와 같은 색.
-   --brand: 링크·강조 글자(딥 브라운), --brand-2: 선택·버튼 바탕(진한 세이지, 흰 글자 5.5:1), 그 위 글자는 --on-brand-2. 게임 판 색은 게임 시트가 정한다. */
+/* 봄봄 브랜드 색 - 크림 종이·짙은 초록·테라코타 (2026-12-17 오락실 90초 통일 공통 기반).
+   --bom-* 가 브랜드 원색, 기존 토큰(--paper·--brand·--brand-2…)은 이 색으로 매핑해 게임 시트가 깨지지 않게 한다.
+   --brand: 링크·강조 글자(짙은 초록), --brand-2: 선택·버튼 바탕(짙은 초록, 크림 글자), 그 위 글자는 --on-brand-2.
+   테라코타는 강조·위험·90초 막대 같은 포인트에만 쓴다 (글자 바탕으로는 대비가 모자란다). 게임 판 색은 게임 시트가 정한다. */
 :root {
-  --paper: #f7f4ed;
-  --paper-soft: #f0e9dc;
-  --paper-up: #fffdf8;
-  --ink: #3a322c;
-  --ink-soft: #6b5f55;
-  --line: #e4dacb;
-  --brand: #514238;
-  --brand-2: #5e6d52;
-  --on-brand-2: #fff;   /* --brand-2·--brand 바탕 위 글자 */
-  --brand-soft: rgba(135, 151, 123, 0.18);
+  --bom-cream: #FAF3E3;
+  --bom-green: #2F4A3C;
+  --bom-terracotta: #C46A4A;
+  --paper: #FAF3E3;
+  --paper-soft: #F3E7CB;
+  --paper-up: #FFFDF4;
+  --ink: #2C2015;
+  --ink-soft: #6E5C49;
+  --line: #E2D3B4;
+  --brand: #2F4A3C;
+  --brand-2: #2F4A3C;
+  --on-brand-2: #FAF3E3;   /* --brand-2·--brand 바탕 위 글자 */
+  --brand-soft: rgba(47, 74, 60, 0.14);
   --radius: 14px;
   --font: Pretendard, 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Noto Sans KR', 'Malgun Gothic', sans-serif;
@@ -23,6 +28,8 @@
     --ink: #ede6da;
     --ink-soft: #b5a99a;
     --line: #3a322b;
+    --bom-green: #8FB59D;   /* 어두운 판에서 보이게 밝힌 초록 */
+    --bom-terracotta: #D98A6B;
     --brand: #a9b79c;
     --brand-2: #87977b;     /* 어두운 판 위 ○·테두리가 보이게 밝은 세이지 */
     --on-brand-2: #1e1a16;  /* 밝은 세이지 위라 글자는 어둡게 (5.6:1) */
@@ -36,6 +43,8 @@
   --ink: #ede6da;
   --ink-soft: #b5a99a;
   --line: #3a322b;
+  --bom-green: #8FB59D;
+  --bom-terracotta: #D98A6B;
   --brand: #a9b79c;
   --brand-2: #87977b;
   --on-brand-2: #1e1a16;
