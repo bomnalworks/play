@@ -31,7 +31,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .modes button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand-2); font-weight: 700; }
 .clock { margin-left: auto; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brand); white-space: nowrap; }
 .clock.low { color: #b3261e; }
-@media (prefers-color-scheme: dark) { .clock.low { color: #f0786e; } }
+:root.dark .clock.low { color: #f0786e; }
 
 /* 기록 공유 (js/share.js) - 판이 끝나면 판 아래쪽에 뜨는 단추와, 누르면 여는 기록 공유 창 */
 .share-btn {
@@ -190,7 +190,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .bn-pop-gold { background: linear-gradient(135deg, #f6c667, #e09c2b); color: #2b1d0c; }
 .bn-pop-coral { background: linear-gradient(135deg, #f0805c, #de5b33); color: #fffdf8; }
-.bn-pop-sage { background: linear-gradient(135deg, #7f9a69, #5e6d52); color: #fffdf8; }
+.bn-pop-sage { background: linear-gradient(135deg, #3E6350, var(--bom-green, #2F4A3C)); color: #FAF3E3; }
 @keyframes bn-pop-rise {
   0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
   18% { opacity: 1; transform: translate(-50%, -55%) scale(1.1); }
@@ -214,3 +214,13 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .bn-pop-badge, .bn-shake, .bn-cell-flash { animation: none; }
 }
+
+/* 90초 게임 공통 막대 (js/ninety.js mountNinetyBar) - 남은 시간과 점수를 한 줄로 */
+.ninety { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ninety-track { flex: 1 1 auto; height: 10px; border-radius: 999px; background: var(--paper-soft); border: 1px solid var(--line); overflow: hidden; }
+.ninety-fill { height: 100%; width: 100%; border-radius: 999px; background: var(--bom-green, #2F4A3C); transition: width 0.2s linear; }
+.ninety.low .ninety-fill { background: var(--bom-terracotta, #C46A4A); }
+.ninety-time { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--brand); white-space: nowrap; }
+.ninety.low .ninety-time { color: #b3261e; }
+:root.dark .ninety.low .ninety-time { color: #f0786e; }
+.ninety-score { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
