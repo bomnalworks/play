@@ -4,7 +4,7 @@
 // 페이지에 #hall-here 자리가 없으면 아무것도 그리지 않는다. 서버가 안 받거나 느려도 놀이는 그대로 된다 (순위표 칸만 감춘다).
 import { track, store } from './browser.js'
 import { formatTime } from './timer.js'
-import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies, splitStageTime } from './scores-rules.js'
+import { TOP, GAMES, cleanName, trimName, scoreOk, qualifies, splitStageTime, unitOf } from './scores-rules.js'
 import { isEasyMode, getLocalRanks, saveLocalRank } from './shell.js'
 import { makeT, num } from './lang.js'
 import * as dicts from './strings.js'
@@ -18,8 +18,8 @@ const JOINED_KEY = 'bomnal-hall-joined-v1' // 단계 게임에서 한 번 이니
 const skipped = new Set() // 이번에 '안 남기기'를 누른 판 - 단계마다 다시 묻지 않는다
 const ANCHOR = 'hall-here'
 
-const fmt = (game, score) => {
-  const { unit } = GAMES[game]
+const fmt = (game, score, board) => {
+  const unit = unitOf(game, board) // 90초 판은 게임 기본 단위와 달라도 '점'
   if (unit === 'stage-time') {
     const { stages, ms } = splitStageTime(score)
     return t('{n}단계 · {time}', { n: stages, time: formatTime(ms) })
@@ -86,7 +86,7 @@ export function createHall(game) {
         li.innerHTML = `<b>${i + 1}</b><span class="hall-name"></span><span class="hall-score"></span><span class="hall-at"></span>`
         // 서버가 거른 글자지만 그래도 글자(textContent)로만 넣는다. 빈 자리는 오락실처럼 ---
         li.querySelector('.hall-name').textContent = e ? e.name : '---'
-        li.querySelector('.hall-score').textContent = e ? fmt(game, e.score) : ''
+        li.querySelector('.hall-score').textContent = e ? fmt(game, e.score, board) : ''
         li.querySelector('.hall-at').textContent = e ? e.at.slice(5).replace('-', '.') : ''
         return li
       }),
@@ -108,7 +108,7 @@ export function createHall(game) {
         const li = document.createElement('li')
         li.innerHTML = `<b>${i + 1}</b><span class="hall-name"></span><span class="hall-score"></span><span class="hall-at"></span>`
         li.querySelector('.hall-name').textContent = e.label || t('내 기록')
-        li.querySelector('.hall-score').textContent = e.display || fmt(game, e.score)
+        li.querySelector('.hall-score').textContent = e.display || fmt(game, e.score, board)
         li.querySelector('.hall-at').textContent = (e.at || '').slice(5).replace('-', '.')
         return li
       }),
@@ -143,7 +143,7 @@ export function createHall(game) {
     if (!scoreOk(game, board, score)) return
     const easy = isEasyMode()
     // 항상 브라우저 로컬 TOP 3 에도 기록을 남긴다 (여유모드·오프라인 폴백용)
-    saveLocalRank(game, board, { score, display: fmt(game, score), label: easy ? t('여유모드') : t('내 기록') }, localCmp)
+    saveLocalRank(game, board, { score, display: fmt(game, score, board), label: easy ? t('여유모드') : t('내 기록') }, localCmp)
     if (easy) {
       if (!serverOnline && shown === board) renderLocal(board)
       return // 여유모드는 공정성을 위해 글로벌 명예의 전당에는 올리지 않는다
@@ -227,7 +227,7 @@ function askName(game, board, score, label) {
   const error = d.querySelector('.hall-error')
   const skip = d.querySelector('[value="skip"]')
   const send = d.querySelector('[value="send"]')
-  what.textContent = `${t(GAMES[game].name)}${label ? ` · ${label}` : ''} · ${fmt(game, score)}`
+  what.textContent = `${t(GAMES[game].name)}${label ? ` · ${label}` : ''} · ${fmt(game, score, board)}`
   input.value = store.read(NAME_KEY, '') || ''
   error.textContent = ''
   send.disabled = skip.disabled = false
