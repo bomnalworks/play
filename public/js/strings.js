@@ -17,6 +17,8 @@ export const en = {
   '봄날 나사 풀기': 'Bomnal Screw Puzzle',
   '봄날 숫자 행진': 'Bomnal Number March',
   '봄날 뱀 게임': 'Bomnal Snake',
+  '봄날 주차장': 'Bomnal Parking',
+  '봄날 틱택토': 'Bomnal Tic-Tac-Toe',
 
   // share.js - 기록 공유
   '보통': 'Normal',
@@ -88,6 +90,7 @@ export const en = {
   '{n}단계 · {time}': 'Level {n} · {time}', // 화살·물감·뱀 순위 (게임 화면이 Level 이라 맞춘다)
   '보통 리그': 'Normal league',
   '전문가 리그': 'Expert league',
+  '90초 리그': '90-second league',
   '오늘의 판 · {m}월 {d}일': ({ m, d }) => `Daily · ${monthDay(m, d, 'en')}`,
   '명예의 전당': 'Hall of Fame',
   '순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.':
