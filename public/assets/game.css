@@ -60,9 +60,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .share-done { min-height: 1.3em; margin: 8px 0 0; font-size: 0.85rem; color: var(--brand); text-align: center; overflow-wrap: anywhere; }
 
 /* 조작 설명 */
-.howto dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 0.92rem; }
-.howto dt { color: var(--brand); font-weight: 600; }
-.howto dd { margin: 0; color: var(--ink-soft); }
+.howto dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0; font-size: 0.95rem; line-height: 1.7; }
+.howto dt { color: var(--brand); font-weight: 600; white-space: nowrap; }
+.howto dd { margin: 0; color: var(--ink-soft); min-width: 0; }
 
 /* 광고 자리는 카드 안이 아니라 본문에 바로 붙는다 (토정비결은 결과 카드 안이라 필요 없다).
    .card 는 위 여백이 없으니 아래 카드와 붙지 않게 여기서 띄운다. */
@@ -151,7 +151,9 @@ button { -webkit-tap-highlight-color: transparent; }
   .langs summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   main button { white-space: nowrap; }
   main.wrap { padding: 0 14px; }
-  main > h1 { font-size: 1.2rem; margin: 8px 0 8px; }
+  main > h1 { font-size: 1.22rem; margin: 10px 0 8px; }
+  .card { padding: 16px; }
+  .howto dl { gap: 8px 12px; }
   .lead.intro { display: none; }
   @supports (width: 1cqh) {
     .play {

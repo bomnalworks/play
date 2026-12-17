@@ -60,17 +60,17 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 17px;
-  line-height: 1.75;
+  font-size: 16px;
+  line-height: 1.65;
   word-break: keep-all;
 }
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
 a { color: var(--brand); }
-h1 { font-size: 1.7rem; margin: 28px 0 6px; letter-spacing: -0.01em; }
-h2 { font-size: 1.15rem; margin: 0 0 12px; }
+h1 { font-size: 1.55rem; margin: 24px 0 6px; line-height: 1.3; letter-spacing: -0.01em; }
+h2 { font-size: 1.08rem; line-height: 1.4; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 0 0 4px; }
 p { margin: 0 0 12px; }
-.lead { color: var(--ink-soft); margin-bottom: 24px; }
+.lead { color: var(--ink-soft); margin-bottom: 20px; line-height: 1.65; }
 .small { font-size: 0.85rem; color: var(--ink-soft); }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 8px; top: 8px; background: var(--paper-up); padding: 8px 12px; border-radius: 8px; z-index: 5; }
@@ -169,7 +169,7 @@ button.plain { background: var(--paper); color: var(--ink-soft); border-color: v
 .ad iframe { width: 100%; border: 0; display: block; }
 .ad-notice { font-size: 0.75rem; color: var(--ink-soft); margin: 8px 0 0; }
 
-.notes ul { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 0.92rem; }
+.notes ul { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 0.94rem; line-height: 1.7; }
 .notes li { margin-bottom: 6px; }
 .bottom { border-top: 1px solid var(--line); margin-top: 40px; padding: 20px 0 32px; color: var(--ink-soft); font-size: 0.9rem; }
 .bottom p { margin: 0 0 4px; }
@@ -295,12 +295,13 @@ body.bw3-page .top { background: var(--paper); }
 }
 .bn-utility-bar.is-active { border-color: var(--brand-2); background: var(--paper-soft); }
 .bn-utility-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
-.bn-utility-brand { font-size: 0.92rem; font-weight: 800; color: var(--brand); white-space: nowrap; }
-.bn-utility-hint { font-size: 0.82rem; color: var(--ink-soft); }
-.bn-a11y-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bn-utility-brand { font-size: 0.88rem; font-weight: 800; color: var(--brand); white-space: nowrap; }
+.bn-utility-hint { font-size: 0.78rem; color: var(--ink-soft); }
+.bn-a11y-group { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; max-width: 100%; }
 .bn-btn-pill {
   border: 1.5px solid var(--brand); background: var(--paper-up); color: var(--brand);
-  border-radius: 999px; padding: 6px 14px; font-size: 0.86rem; font-weight: 700; line-height: 1.35;
+  border-radius: 999px; padding: 5px 11px; font-size: 0.82rem; font-weight: 700; line-height: 1.35;
+  white-space: nowrap; min-width: 0;
   cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
 }
 .bn-btn-pill:hover { border-color: var(--brand-2); color: var(--brand-2); transform: translateY(-1px); }
@@ -310,20 +311,20 @@ body.bw3-page .top { background: var(--paper); }
   box-shadow: 0 2px 8px rgba(94, 109, 82, 0.28);
 }
 
-/* 전 연령 큰글씨 모드 (html.bn-large-text) — 누르는 즉시 체감되도록 확실히 확대 */
-html.bn-large-text { font-size: 128%; }
-html.bn-large-text body { font-size: 21px; line-height: 1.82; }
-html.bn-large-text main > h1 { font-size: 2.05rem; }
-html.bn-large-text .lead { font-size: 1.12rem; }
-html.bn-large-text button { min-height: 44px; }
-html.bn-large-text .bn-btn-pill { font-size: 0.95rem; padding: 8px 16px; }
-html.bn-large-text .modes button { font-size: 0.98rem; padding: 8px 15px; }
-html.bn-large-text .tools button { font-size: 1rem; padding: 12px 14px; }
-html.bn-large-text .games strong { font-size: 1.3rem; }
-html.bn-large-text .games span { font-size: 1.04rem; line-height: 1.65; }
+/* 전 연령 큰글씨 모드 (html.bn-large-text) — 기본보다 확실히 크되 제목·버튼이 화면을 압도하지 않게 */
+html.bn-large-text { font-size: 112%; }
+html.bn-large-text body { font-size: 18px; line-height: 1.72; }
+html.bn-large-text main > h1 { font-size: 1.6rem; }
+html.bn-large-text .lead { font-size: 1.02rem; }
+html.bn-large-text button { min-height: 42px; }
+html.bn-large-text .bn-btn-pill { font-size: 0.84rem; padding: 6px 11px; }
+html.bn-large-text .modes button { font-size: 0.9rem; padding: 7px 13px; }
+html.bn-large-text .tools button { font-size: 0.92rem; padding: 10px 10px; }
+html.bn-large-text .games strong { font-size: 1.14rem; }
+html.bn-large-text .games span { font-size: 0.96rem; line-height: 1.6; }
 html.bn-large-text .howto dl,
-html.bn-large-text .notes ul { font-size: 1.06rem; }
-html.bn-large-text .hall-list li { font-size: 1.06rem; padding: 9px 4px; }
+html.bn-large-text .notes ul { font-size: 0.98rem; line-height: 1.72; }
+html.bn-large-text .hall-list li { font-size: 0.98rem; padding: 8px 4px; }
 
 /* 여유모드 켜짐 한 줄 안내 */
 .bn-easy-banner {
@@ -421,10 +422,11 @@ html.bn-large-text .hall-list li { font-size: 1.06rem; padding: 9px 4px; }
 @media (max-width: 600px) {
   .bn-utility-bar { margin: 8px 0 10px; padding: 8px 10px; gap: 6px; }
   .bn-utility-hint { display: none; }
-  .bn-a11y-group { gap: 6px; }
-  .bn-btn-pill { padding: 5px 10px; font-size: 0.78rem; }
+  .bn-a11y-group { gap: 5px; width: 100%; }
+  .bn-btn-pill { flex: 1 1 auto; padding: 5px 4px; font-size: clamp(11.5px, 3.4vw, 13px); letter-spacing: -0.02em; }
   .bn-easy-banner { margin: 0 0 6px; padding: 6px 10px; font-size: 0.78rem; }
   .bn-hub-cta { padding: 20px 18px; }
   .bn-report-actions { grid-template-columns: 1fr; }
-  html.bn-large-text .bn-btn-pill { padding: 6px 12px; font-size: 0.86rem; }
+  html.bn-large-text main > h1 { font-size: 1.42rem; }
+  html.bn-large-text .bn-btn-pill { padding: 6px 4px; font-size: clamp(11.5px, 3.6vw, 14px); }
 }
