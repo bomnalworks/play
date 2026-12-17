@@ -220,3 +220,36 @@ test('마지막: 고를 것이 없으면 끝이 정해졌다고 보고, 알아�
     assert.ok(g.moves > moves && g.history.length >= Math.min(hist, 60))
   }
 })
+
+// 90초 모드: 압축 곡선(12/3 → 18/5 → 24/6 → 30/8), 전원 같은 판, 부분 진행까지 세는 점수
+test('90초: 단계 곡선과 판이 풀리고, 점수는 부분 진행까지 센다', async () => {
+  const { levelSpec90, generate90, createGame90, SCORE90, progress90, clearBonus90, total90 } =
+    await import('../public/games/screws/logic.js')
+  assert.deepEqual(
+    [1, 2, 3, 4].map((s) => [levelSpec90(s).groups * PER_BOX, levelSpec90(s).colors]),
+    [[12, 3], [18, 5], [24, 6], [30, 8]],
+  )
+  for (let stage = 1; stage <= 5; stage++) {
+    const board = generate90(stage)
+    assert.equal(board.screws.length, levelSpec90(stage).groups * PER_BOX)
+    assert.deepEqual(generate90(stage), board, '같은 단계는 같은 판')
+    const g = createGame90(stage)
+    assert.equal(g.extra, 1, '받침 더하기는 판마다 하나')
+    for (const i of board.order) assert.ok(unscrew(g, i).ok, `90초 ${stage}단계 풀이 순서에서 막혔다`)
+    assert.ok(g.won)
+    assert.equal(progress90(g), board.screws.length * SCORE90.screw + levelSpec90(stage).groups * SCORE90.box)
+  }
+  // 부분 진행: 나사 몇 개만 빼도 그만큼 점수, 되돌리면 진행 점수도 돌아온다
+  const g = createGame90(1)
+  const order = generate90(1).order
+  for (const i of order.slice(0, 3)) unscrew(g, i)
+  const partial = progress90(g)
+  assert.ok(partial >= 3 * SCORE90.screw)
+  assert.ok(undo(g))
+  assert.ok(progress90(g) < partial)
+  // 총점: 확정 점수 - 벌점 + 부분 진행, 0 아래로는 안 내려간다
+  assert.equal(clearBonus90(2, true), 200 * 2 + 100)
+  assert.equal(clearBonus90(2, false), 200 * 2)
+  assert.equal(total90(1000, SCORE90.undo + SCORE90.addSlot, g), 1000 - 130 + progress90(g))
+  assert.equal(total90(0, 9999, null), 0)
+})
