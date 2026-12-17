@@ -634,3 +634,19 @@ export function playChoices(level, choose, rand = Math.random) {
 
 /** 지금 병사 수에서 기댓값이 가장 큰 칸 */
 export const bestCell = (row, n) => bestOf(n, row.cells).k
+
+/* ---------- 90초 모드 점수 ---------- */
+
+// 90초 러시: 1단계부터 전체 90초 동안 단계를 연속 진행한다. 통과하면 바로 다음 단계,
+// 전멸하면 같은 단계를 처음부터 다시 간다 (시계는 계속 간다). 길·난이도는 연습과 같다.
+// 점수: 도달 단계×1,000 + 지금 단계 길 진행(최대 500) + 병사 수 로그 스케일
+//       + 중간 보스 처치 200/회 + 성 함락 500/회 − 전멸 300/회 (뒤 셋은 banked 에 쌓는다)
+// 병사 수는 단계마다 출렁여서 로그로 눌러, 단계 진행이 점수의 중심이 되게 한다
+export const SCORE90 = { level: 1000, progress: 500, midBoss: 200, castle: 500, wipe: 300 }
+
+/** 90초 점수. progress: 지금 단계 길을 걸은 비율 0~1, banked: 보스·성·전멸로 쌓인 점수 */
+export function score90({ level, progress = 0, soldiers = 0, banked = 0 }) {
+  const p = Math.max(0, Math.min(1, progress))
+  const squad = Math.round(100 * Math.log10(Math.max(0, soldiers) + 1))
+  return Math.max(0, level * SCORE90.level + Math.floor(p * SCORE90.progress) + squad + banked)
+}

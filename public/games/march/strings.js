@@ -4,7 +4,25 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export const en = {
   '봄날 숫자 행진': 'Bomnal Number March',
-  '전문가': 'Expert',
+
+  // 90초 모드
+  '90초 게임': '90-Second Game',
+  '90초 게임. 화면을 누르면 시작': '90-second game. Tap the board to start',
+  '1단계부터 · {s}초 동안 단계를 이어 가요': 'From level 1 · Clear levels back to back for {s} seconds',
+  '중간 보스 +{mid} · 성 함락 +{castle} · 전멸 −{wipe}': 'Mid-boss +{mid} · Castle +{castle} · Wipe −{wipe}',
+  '여유모드': 'Relaxed mode',
+  '시작! {s}초 동안 단계를 이어 가며 점수를 모으세요': 'Go! Clear levels and score for {s} seconds',
+  '{n}점': '{n} pts',
+  '{n}단계 통과! +{bonus}점': 'Level {n} cleared! +{bonus} pts',
+  '{n}단계 통과! 다음 단계로 갑니다': 'Level {n} cleared! On to the next level',
+  '전멸 −{n}점, 같은 단계를 처음부터 다시 갑니다': 'Wiped out −{n} pts. Restarting the same level',
+  '전멸 −{n}점 · 같은 단계를 처음부터': 'Wiped out −{n} pts · Same level again',
+  '{n}단계 처음부터 다시 갑니다': 'Level {n} from the start again',
+  '90초 끝 · {n}단계까지': 'Time’s up · Reached level {n}',
+  '90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더': ({ score, n }) => `Time’s up! ${score} pts, reached level ${n}. Tap to play again`,
+  '눌러서 한 번 더': 'Tap to play again',
+  '내 최고 {n}점': 'Your best: {n} pts',
+  '내 최고 기록이에요': 'New personal best',
 
   // 판 위 글자 (캔버스)
   '{n}단계': 'Level {n}',
@@ -15,8 +33,6 @@ export const en = {
   '눌러서 다음 단계 →': 'Tap for the next level →',
   '대장 성 체력 {hp}': 'Castle HP {hp}',
   '약 {s}초': 'about {s}s',
-  '{s}초': '{s}s',
-  '⏱ {s}초': '⏱ {s}s',
   '병사 {n}': 'Soldiers {n}',
   '병사 {n}명 남기고': ({ n }) => `${s(n, 'soldier', 'soldiers')} left`,
   '좌우로 끌어서 문을 고르세요': 'Drag left or right to pick a gate',
@@ -45,7 +61,7 @@ export const en = {
   // 단추·이어하기
   '다시': 'Retry',
   '한 번 더': 'Tap again',
-  '{mode}지난번 {n}단계까지 했어요': '{mode}Last time you reached level {n}',
+  '지난번 {n}단계까지 했어요': 'Last time you reached level {n}',
   '지금까지 최고 {n}단계 통과': 'Best so far: level {n} cleared',
   '{n}단계부터 이어서': 'Continue from level {n}',
 
@@ -56,8 +72,6 @@ export const en = {
   '화면을 누르면 이 단계를 처음부터': 'Tap to restart this level',
   '{n}단계 처음부터. 화면을 누르면 출발': 'Level {n} from the start. Tap to march',
   '화면을 누르면 출발': 'Tap to march',
-  '전문가 모드. 더 빨리 걷고, 문 숫자는 가까이 와야 보여요': 'Expert mode. You march faster and gate numbers show only up close',
-  '보통 모드': 'Normal mode',
   '지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요': 'Last time you reached level {n}. Continue, or start again from level 1',
   '1단계부터 다시 합니다': 'Starting again from level 1',
 }

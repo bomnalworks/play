@@ -1,6 +1,8 @@
 // 봄날 숫자 행진 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 지금 단계와 최고 기록, 모드는 이 브라우저(localStorage)에만 남는다.
+// 메인 모드는 90초: 1단계부터 전체 90초 카운트다운(js/ninety.js) 안에 단계를 이어 가고,
+// 점수(부분 진행 포함)로 90초 리그 순위를 겨룬다. 기존 보통 모드는 연습(순위 제외)으로 남는다.
+// 연습 단계와 최고 기록, 모드는 이 브라우저(localStorage)에만 남는다.
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sound.js'
 import { celebrate, calm } from '../../js/celebrate.js'
@@ -8,20 +10,21 @@ import { createShare } from '../../js/share.js'
 import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
 import { popBadge } from '../../js/fx.js'
-import { createRun } from '../../js/progress.js'
-import { makeT } from '../../js/lang.js'
-import * as dicts from './strings.js?v=14'
+import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } from '../../js/ninety.js'
+import { makeT, num } from '../../js/lang.js'
+import * as dicts from './strings.js?v=15'
 import {
-  W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
-  levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
-} from './logic.js?v=14'
+  W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC,
+  SCORE90, score90, levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
+} from './logic.js?v=15'
 
-// 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 14
+export const VERSION = 15
 
-const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert-v1' }
-const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }
+// 연습(기존 보통) 모드만 단계를 이어 간다. 90초 모드는 늘 1단계부터 새로 시작한다
+const SAVE_KEY = 'bomnal-march-save-v1'
+const BEST_KEY = 'bomnal-march-best-v1'
+const BEST90_KEY = 'bomnal-march-best90-v1' // 90초 최고 점수 (이 브라우저)
 const MODE_KEY = 'bomnal-march-mode-v1'
 const SOUND_KEY = 'bomnal-march-sound-v1'
 const END_MS = 1400 // 끝나고 이만큼 지나면 결과 화면이 뜨고, 그때부터 눌러서 넘어간다
@@ -77,24 +80,41 @@ const statusBox = $('#status')
 const askBox = $('#ask')
 const askContinue = $('#ask-continue')
 const askRestart = $('#ask-restart')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
-const clockBox = $('#clock')
+const modeBtns = { '90s': $('#mode-90'), practice: $('#mode-practice') }
+const ninetyBox = $('#ninety')
+const ninetyBar = mountNinetyBar(ninetyBox)
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 숫자 행진'), path: '/games/march/' })
-const shell = createShell({ gameId: 'march' })
-// 명예의 전당: 보통 리그(all)·전문가 리그(expert). 1단계부터 이어 온 통과 단계, 같으면 걸린 시간 (/js/progress.js)
+// 명예의 전당: 90초 리그('90s' 판)만 쓴다. 연습은 순위 제외, 여유모드(+35% 시간)도 글로벌 순위 제외 (scores.js)
 const hall = createHall('march')
-const LEAGUE = { normal: 'all', expert: 'expert' }
-const runs = { normal: createRun('bomnal-march-run-v1'), expert: createRun('bomnal-march-expert-run-v1') }
-let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-const expert = () => mode === 'expert'
-const modeTag = () => (expert() ? `${t('전문가')} ` : '')
-// 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (march_start / march_expert_start …)
-const logEvent = (name) => track(expert() ? `march_expert_${name}` : `march_${name}`)
+// 90초 한 판 상태. banked: 중간 보스·성·전멸로 쌓인 점수,
+// easy: 여유모드로 시작했거나 도중에 켰으면 true (글로벌 순위 제외), extended: 시간을 늘려 받았는지
+let run90 = null
+let ninety = createNinety()
+let finalScore = 0
+let pendingNextAt = 0 // 90초: 단계 통과 뒤 다음 단계로 자동 진행할 때
+let pendingRestartAt = 0 // 90초: 전멸 뒤 같은 단계를 다시 시작할 때 (시계는 계속 간다)
+// 메인 모드는 90초. 예전 보통·전문가로 저장돼 있던 사람은 90초부터 보고, 고른 모드는 기억한다
+let mode = store.read(MODE_KEY, '90s') === 'practice' ? 'practice' : '90s'
+let started = false // '눌러서 출발'을 눌렀나
+const shell = createShell({
+  gameId: 'march',
+  onAccessibilityChange: (state) => {
+    // 도중에 여유모드를 켜면 남은 시간을 늘려 주되 그 판은 순위에서 뺀다.
+    // 켰다 끄는 것으로 늘어난 시간을 순위 기록으로 만들 수는 없다 (run90.easy 가 남는다)
+    if (!state.easyMode || mode !== '90s' || !started || !run90 || run90.finished || run90.extended) return
+    ninety.durationMs = Math.round(ninety.durationMs * 1.35)
+    run90.easy = true
+    run90.extended = true
+  },
+})
+const is90 = () => mode === '90s'
+// 방문 통계 이벤트 - 90초 모드는 이름에 90 을 넣는다 (march_90_start / march_start …)
+const logEvent = (name) => track(is90() ? `march_90_${name}` : `march_${name}`)
 
-const savedOf = (m) => {
-  const v = store.read(SAVE_KEYS[m], null)?.level
+const savedLevelOf = () => {
+  const v = store.read(SAVE_KEY, null)?.level
   return Number.isInteger(v) && v >= 1 && v <= MAX_LEVEL ? v : 1
 }
 // 주소에 ?level=20 처럼 붙이면 그 단계부터 새로 시작한다 (해 보기·공유용). 한 번 쓰면 주소에서 level 만 지운다
@@ -106,12 +126,14 @@ if (params.has('level')) {
   const rest = params.toString()
   history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
 }
+// 단계 링크(?level=)는 연습 모드로 연다. 90초 모드는 늘 1단계부터라 링크 단계를 받지 않는다
+if (jumped) mode = 'practice'
 // 저장된 단계보다 낮은 단계 링크는 '체험' - 저장된 단계를 넘어설 때까지 저장하지 않는다
-const savedLevel = savedOf(mode)
+const savedLevel = savedLevelOf()
 let trial = jumped && savedLevel > asked
-let game = createGame(jumped ? asked : savedLevel, mode)
+let game = createGame(is90() ? 1 : jumped ? asked : savedLevel, 'normal')
+if (is90()) run90 = { banked: 0, easy: false, extended: false, finished: false }
 
-let started = false // '눌러서 출발'을 눌렀나
 let endAt = 0
 let againUntil = 0
 let last = 0 // 지난 프레임 시각
@@ -135,7 +157,7 @@ let dirty = true
 
 const screenY = (d) => SQUAD_Y - (d - game.d) // 길 위 거리 d 가 화면에서 놓이는 높이
 const luckFrom = () => LUCK_SEC * levelSpec(game.level).speed
-const hidden = (d) => expert() && d - game.d > EXPERT_SIGHT // 전문가 모드: 멀리 있는 문 숫자는 안 보인다
+const hidden = () => false // 문 숫자는 화면 끝부터 보인다 (전문가 모드는 90초로 대체됐다)
 
 function toLogicalX(clientX) {
   const box = canvas.getBoundingClientRect()
@@ -145,12 +167,21 @@ function toLogicalX(clientX) {
 /* ---------- 놀이 ---------- */
 
 const asking = () => !askBox.hidden
-const playing = () => started && !game.won && !game.over && !asking()
+const playing = () => started && !game.won && !game.over && !(is90() && run90?.finished) && !asking()
 
 function proceed() {
   if (asking()) return true
+  if (is90() && run90?.finished) {
+    // 종료 화면이 뜨기 전 눌린 손(문을 고르려던 것)으로 바로 새 판이 열리지 않게
+    if (performance.now() - endAt > END_MS) newRun90()
+    return true
+  }
   if (game.won || game.over) {
-    if (performance.now() - endAt > END_MS) (game.won ? nextLevel : retry)()
+    if (is90()) {
+      // 통과·전멸 뒤에는 기다리지 않고 바로 다음으로 (자동 진행 전에 눌러도 같다)
+      if (game.won) advance90()
+      else if (performance.now() - endAt > 600) restartStage90()
+    } else if (performance.now() - endAt > END_MS) (game.won ? nextLevel : retry)()
     return true
   }
   if (!started) {
@@ -160,13 +191,44 @@ function proceed() {
   return false
 }
 
+// 90초 한 판을 새로 연다 (아직 시작 전 - 눌러야 시계가 간다)
+function newRun90() {
+  run90 = { banked: 0, easy: false, extended: false, finished: false }
+  ninety = createNinety()
+  finalScore = 0
+  start(createGame(1, 'normal'))
+  say(t('90초 게임. 화면을 누르면 시작'))
+}
+
+// 지금 점수: 도달 단계·길 진행·병사 수에 쌓인 보너스·벌점을 더한다 (부분 진행 포함)
+const score90Now = () =>
+  run90
+    ? score90({
+        level: game.level,
+        progress: game.length > 0 ? game.d / game.length : 0,
+        soldiers: Math.max(0, game.n),
+        banked: run90.banked,
+      })
+    : 0
+
 function begin() {
   started = true
   last = 0
   acc = 0
+  if (is90() && run90 && !run90.finished) {
+    // 여유모드면 +35% 시간으로 시작하고, 그 판은 글로벌 순위에서 뺀다 (scores.js 정책)
+    run90.easy = shell.isEasy()
+    run90.extended = run90.easy
+    ninety = createNinety(run90.easy ? Math.round(90000 * 1.35) : 90000)
+    startNinety(ninety, performance.now())
+  }
   Sound.play('go')
   logEvent('start')
-  say(t('출발! 손가락을 좌우로 끌어 문을 고르세요'))
+  say(
+    is90()
+      ? t('시작! {s}초 동안 단계를 이어 가며 점수를 모으세요', { s: Math.round(ninety.durationMs / 1000) })
+      : t('출발! 손가락을 좌우로 끌어 문을 고르세요'),
+  )
   dirty = true
 }
 
@@ -204,6 +266,7 @@ function react(events, now) {
       bump = now
       clashText(e.before, e.left, W / 2, SQUAD_Y - 100, now, 'crowd')
       if (e.won) {
+        if (is90() && run90 && !run90.finished) run90.banked += SCORE90.midBoss
         Sound.play('smash')
         boom(W / 2, SQUAD_Y - 30, now, 1.4)
         shakeIt(now, 4, 200)
@@ -298,16 +361,25 @@ function spark(x, y, now) {
 function win(now) {
   const bl = game.boss.left ?? 0
   if (bl > 0) clashText(game.n + bl, bl, W / 2, screenY(game.boss.d) - 70, now, 'boss')
-  const ranked = runs[mode].win(game.level)
-  if (ranked) hall.offer(LEAGUE[mode], ranked, { repeat: true })
-  const best = store.read(BEST_KEYS[mode], 0)
-  if (!(best >= game.level)) store.write(BEST_KEYS[mode], game.level)
   endAt = now
   logEvent('clear')
   const by = screenY(game.boss.d)
   for (let k = 0; k < 4; k++) setTimeout(() => boom(W / 2 + (k - 1.5) * 44, by - 40 + (k % 2) * 26, performance.now(), 1.3), k * 90)
   shakeIt(now, 9, 450)
   burst(W / 2, by - 30, LOOK.castle, now, 20)
+  if (is90()) {
+    // 성 함락 보너스를 확정하고 잠깐 뒤 다음 단계로 자동 진행한다 (시계는 계속 간다).
+    // 폭죽은 90초가 끝날 때만 터뜨린다
+    if (run90 && !run90.finished) run90.banked += SCORE90.castle
+    pendingNextAt = now + 700
+    fx.push({ kind: 'banner', t0: now + 100, dur: 900, text: t('{n}단계 통과! +{bonus}점', { n: game.level, bonus: SCORE90.castle }) })
+    setTimeout(() => Sound.play('clear'), 180)
+    say(t('{n}단계 통과! 다음 단계로 갑니다', { n: game.level }))
+    return
+  }
+  // 연습: 순위 제외. 최고 단계만 남긴다
+  const best = store.read(BEST_KEY, 0)
+  if (!(best >= game.level)) store.write(BEST_KEY, game.level)
   fx.push({ kind: 'banner', t0: now + 150, dur: 1300, text: t('통과!') })
   setTimeout(() => {
     Sound.play('clear')
@@ -326,12 +398,42 @@ const WHY = {
 function lose(now) {
   endAt = now
   if (game.why === 'boss') clash = { mine: game.boss.mine ?? 0, theirs: game.boss.left ?? 0, kind: 'boss' }
-  runs[mode].stop()
   logEvent('over')
   Sound.play('over')
   hurt(now, 8)
   if (Sound.on) navigator.vibrate?.([60, 40, 60])
+  if (is90()) {
+    // 전멸 페널티를 확정하고 잠깐 뒤 같은 단계를 처음부터 다시 간다 (시계는 계속 간다)
+    if (run90 && !run90.finished) run90.banked -= SCORE90.wipe
+    pendingRestartAt = now + 900
+    say(`${t(WHY[game.why] ?? WHY.gate)}. ${t('전멸 −{n}점, 같은 단계를 처음부터 다시 갑니다', { n: SCORE90.wipe })}`)
+    return
+  }
   say(`${t(WHY[game.why] ?? WHY.gate)}. ${t('화면을 누르면 이 단계를 처음부터')}`)
+}
+
+// 90초가 끝났다. 부분 진행까지 점수로 세고 90초 리그에 올린다 (여유모드는 글로벌 제외)
+function finish90(now) {
+  if (!run90 || run90.finished) return
+  run90.finished = true
+  pendingNextAt = 0
+  pendingRestartAt = 0
+  pauseNinety(ninety, now)
+  finalScore = score90Now()
+  endAt = now
+  logEvent('finish')
+  Sound.play('over')
+  if (Sound.on) navigator.vibrate?.([60, 40, 60])
+  if (finalScore > 0) celebrate(confetti, { duration: 900 })
+  const best = store.read(BEST90_KEY, 0)
+  if (finalScore > best) store.write(BEST90_KEY, finalScore)
+  say(t('90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더', { score: num(finalScore), n: game.level }))
+  if (run90.easy && !shell.isEasy()) {
+    // 여유모드로 늘어난 시간으로 낸 점수라 글로벌 순위에는 올리지 않고 내 기록에만 남긴다
+    shell.saveLocalRank('90s', { score: finalScore, display: t('{n}점', { n: num(finalScore) }), label: t('여유모드') })
+  } else hall.offer('90s', finalScore)
+  showBar()
+  dirty = true
 }
 
 // 이 단계부터 새로 나오는 것 - 바로 앞 단계와 견준다
@@ -348,22 +450,45 @@ function news(level) {
 }
 
 function nextLevel() {
-  start(createGame(game.level + 1, mode))
+  start(createGame(game.level + 1, 'normal'))
   sayLevel()
 }
 
+// 90초: 통과하면 바로 다음 단계 (시계는 계속 간다, 출발을 다시 누르지 않는다)
+function advance90() {
+  if (!is90() || !run90 || run90.finished) return
+  pendingNextAt = 0
+  const keepFx = fx
+  start(createGame(game.level + 1, 'normal'), { keepStarted: true })
+  fx = keepFx
+  const sub = news(game.level)
+  if (sub) fx.push({ kind: 'banner', t0: performance.now() + 100, dur: 1600, text: t('{n}단계', { n: game.level }), sub })
+  say(t('{n}단계', { n: game.level }))
+}
+
+// 90초: 전멸하면 같은 단계를 처음부터 (부분 진행 점수는 사라지고 페널티는 남는다)
+function restartStage90() {
+  if (!is90() || !run90 || run90.finished) return
+  pendingRestartAt = 0
+  start(restart(game), { keepStarted: true })
+  say(t('{n}단계 처음부터 다시 갑니다', { n: game.level }))
+}
+
 function retry() {
+  if (is90()) {
+    newRun90()
+    return
+  }
   start(restart(game))
   say(t('{n}단계 처음부터. 화면을 누르면 출발', { n: game.level }))
 }
 
-const sayLevel = () => say(`${modeTag()}${t('{n}단계', { n: game.level })}. ${t('화면을 누르면 출발')}`)
+const sayLevel = () => say(`${t('{n}단계', { n: game.level })}. ${t('화면을 누르면 출발')}`)
 
-function start(next) {
+function start(next, { keepStarted = false } = {}) {
   game = next
   share.hide()
-  queueMicrotask(() => runs[mode].open(game.level, !trial))
-  started = false
+  started = keepStarted ? started : false
   target = W / 2
   drag = null
   fx = []
@@ -374,8 +499,10 @@ function start(next) {
   luckSaid = false
   endAt = 0
   againUntil = 0
+  pendingNextAt = 0
+  pendingRestartAt = 0
   againBtn.textContent = t('다시')
-  save()
+  if (!is90()) save()
   showBar()
   showMode()
   dirty = true
@@ -383,50 +510,51 @@ function start(next) {
   ;(window.requestIdleCallback ?? setTimeout)(() => prepare(level))
 }
 
-// 통과하면 다음 단계를 저장한다 (달리는 중인 판은 저장하지 않는다)
+// 연습: 통과하면 다음 단계를 저장한다 (달리는 중인 판은 저장하지 않는다). 90초 모드는 저장하지 않는다 (늘 1단계부터)
 function save() {
+  if (is90()) return
   const level = game.won ? Math.min(MAX_LEVEL, game.level + 1) : game.level
   if (trial) {
     if (level <= savedLevel) return
     trial = false
   }
-  store.write(SAVE_KEYS[mode], { level })
+  store.write(SAVE_KEY, { level })
 }
 
 function setMode(next) {
   if (next === mode) return
-  runs[mode].stop()
+  if (!is90()) save()
   mode = next
-  hall.show(LEAGUE[mode])
   store.write(MODE_KEY, mode)
   trial = false
-  start(createGame(savedOf(mode), mode))
   askBox.hidden = true
+  hall.show('90s')
+  if (is90()) {
+    newRun90()
+    return
+  }
+  start(createGame(savedLevelOf(), 'normal'))
   if (askResume()) return
-  say(expert() ? t('전문가 모드. 더 빨리 걷고, 문 숫자는 가까이 와야 보여요') : t('보통 모드'))
+  sayLevel()
 }
 
 function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
-  clockBox.hidden = !expert()
-  showClock()
+  ninetyBox.hidden = !is90()
 }
 
-let shownClock = ''
-function showClock() {
-  if (!expert()) return
-  const text = t('⏱ {s}초', { s: game.t.toFixed(1) })
-  if (text === shownClock) return
-  shownClock = text
-  clockBox.textContent = text
-}
+document.addEventListener('visibilitychange', () => {
+  if (!is90() || !started || run90?.finished) return
+  if (document.hidden) pauseNinety(ninety, performance.now())
+  else startNinety(ninety, performance.now())
+})
 
 /* ---------- 다시 왔을 때: 지난번 단계부터 이어서 할지 묻기 ---------- */
 
 function askResume() {
-  if (game.level <= 1) return false
-  const best = store.read(BEST_KEYS[mode], 0)
-  $('#ask-title').textContent = t('{mode}지난번 {n}단계까지 했어요', { mode: modeTag(), n: game.level })
+  if (is90() || game.level <= 1) return false
+  const best = store.read(BEST_KEY, 0)
+  $('#ask-title').textContent = t('지난번 {n}단계까지 했어요', { n: game.level })
   $('#ask-best').textContent = best ? t('지금까지 최고 {n}단계 통과', { n: best }) : ''
   askContinue.textContent = t('{n}단계부터 이어서', { n: game.level })
   askBox.hidden = false
@@ -446,7 +574,7 @@ askContinue.addEventListener('click', () => {
 askRestart.addEventListener('click', () => {
   closeAsk()
   trial = false
-  start(createGame(1, mode))
+  start(createGame(1, 'normal'))
   say(t('1단계부터 다시 합니다'))
 })
 
@@ -483,6 +611,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 
 againBtn.addEventListener('click', () => {
   if (asking()) return
+  if (is90() && run90?.finished) return newRun90()
   const now = performance.now()
   if (started && !game.won && !game.over && now > againUntil) {
     againUntil = now + AGAIN_MS
@@ -494,8 +623,8 @@ againBtn.addEventListener('click', () => {
   }
   retry()
 })
-modeBtns.normal.addEventListener('click', () => setMode('normal'))
-modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns['90s'].addEventListener('click', () => setMode('90s'))
+modeBtns.practice.addEventListener('click', () => setMode('practice'))
 bindSoundButton(soundBtn, Sound)
 
 const KEY_DIR = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
@@ -1427,9 +1556,18 @@ function cover(alpha, title, lines, action, actionColor) {
   ctx.globalAlpha = 1
 }
 
-const secOf = () => Math.round(game.length / speedOf(game.level, mode))
+const secOf = () => Math.round(game.length / speedOf(game.level, 'normal'))
 
 function drawStart() {
+  if (is90()) {
+    const easy = shell.isEasy()
+    const lines = [
+      t('1단계부터 · {s}초 동안 단계를 이어 가요', { s: easy ? Math.round(90 * 1.35) : 90 }),
+      t('중간 보스 +{mid} · 성 함락 +{castle} · 전멸 −{wipe}', { mid: SCORE90.midBoss, castle: SCORE90.castle, wipe: SCORE90.wipe }),
+      t('좌우로 끌어서 문을 고르세요'),
+    ]
+    return cover(1, t('90초 게임'), lines, t('눌러서 출발'), LOOK.flag)
+  }
   const sub = news(game.level)
   const b = game.boss
   const lines = [
@@ -1437,25 +1575,34 @@ function drawStart() {
     game.level === 1 ? t('좌우로 끌어서 문을 고르세요') : '',
     sub ? t('이 단계부터: {rules}', { rules: sub }) : '',
   ].filter(Boolean)
-  cover(1, `${modeTag()}${t('{n}단계', { n: game.level })}`, lines, t('눌러서 출발'), LOOK.good)
+  cover(1, t('{n}단계', { n: game.level }), lines, t('눌러서 출발'), LOOK.good)
 }
 
-function endNote() {
-  const parts = [t('병사 {n}명 남기고', { n: game.n })]
-  if (expert()) parts.unshift(t('{s}초', { s: game.t.toFixed(1) }))
-  return parts.join(' · ')
-}
+const endNote = () => t('병사 {n}명 남기고', { n: game.n })
 
 function drawEnd(now) {
   const since = now - endAt
+  if (is90() && run90?.finished) {
+    const fade = clamp01((since - 300) / 250)
+    if (fade <= 0) return
+    const best = store.read(BEST90_KEY, 0)
+    const lines = [
+      t('90초 끝 · {n}단계까지', { n: game.level }),
+      best > finalScore ? t('내 최고 {n}점', { n: num(best) }) : t('내 최고 기록이에요'),
+    ]
+    return cover(fade, t('{n}점', { n: num(finalScore) }), lines, since > END_MS && t('눌러서 한 번 더'), LOOK.flag)
+  }
   const fade = clamp01((since - (game.won ? END_MS : 300)) / 250)
   if (fade <= 0) return
   const ready = since > END_MS
   if (game.over) {
-    const lines = [t('같은 길을 처음부터 다시 갑니다')]
+    const lines = is90()
+      ? [t('전멸 −{n}점 · 같은 단계를 처음부터', { n: SCORE90.wipe })]
+      : [t('같은 길을 처음부터 다시 갑니다')]
     if (clash && clash.kind === game.why) lines.unshift(t('부딪칠 때 병사 {mine} · 상대 {theirs}', clash))
-    return cover(fade, t(WHY[game.why] ?? WHY.gate), lines, ready && t('눌러서 다시'), LOOK.soldierDark)
+    return cover(fade, t(WHY[game.why] ?? WHY.gate), lines, !is90() && ready && t('눌러서 다시'), LOOK.soldierDark)
   }
+  if (is90()) return // 통과 배너만 보여 주고 바로 다음 단계로 간다
   cover(fade, t('{n}단계 통과', { n: game.level }), [endNote()], ready && t('눌러서 다음 단계 →'), LOOK.flag)
 }
 
@@ -1470,7 +1617,7 @@ function shot() {
     ctx = cv.getContext('2d')
     ctx.setTransform(2, 0, 0, 2, 0, 0)
     LOOK = LIGHT
-    game = createGame(keep[2].level, mode)
+    game = createGame(keep[2].level, 'normal')
     game.d = Math.max(0, game.rows[0].d - 260)
     fx = []
     sparks = []
@@ -1523,7 +1670,7 @@ function draw(now) {
     ctx.globalAlpha = 1
   }
   if (!started) drawStart()
-  else if (game.won || game.over) drawEnd(now)
+  else if (game.won || game.over || (is90() && run90?.finished)) drawEnd(now)
   else if (game.level === 1 && game.d < game.rows[0].d - 200) {
     ctx.font = `700 13px ${FONT}`
     const s = t('좌우로 끌어서 문을 고르세요')
@@ -1574,17 +1721,24 @@ function tick(now) {
     shell.setTempo((shell.isEasy() ? 0.84 : 1) * (1 + prog * 0.14))
   }
   showBar()
-  showClock()
 }
 
 function frame(now) {
   tick(now)
-  if (game.won && !share.shown && now - endAt > END_MS) {
-    share.show({ mode, headline: t('{n}단계 통과', { n: game.level }), detail: endNote(), shot })
+  if (is90() && started && run90 && !run90.finished) {
+    if (remainingMs(ninety, now) <= 0) finish90(now)
+    else if (pendingNextAt && now >= pendingNextAt) advance90()
+    else if (pendingRestartAt && now >= pendingRestartAt) restartStage90()
+  }
+  if (is90()) ninetyBar.update(ninety, now, t('{n}점', { n: num(run90?.finished ? finalScore : score90Now()) }))
+  if (!share.shown && now - endAt > END_MS) {
+    if (is90() && run90?.finished)
+      share.show({ mode, headline: t('{n}점', { n: num(finalScore) }), detail: t('90초 끝 · {n}단계까지', { n: game.level }), shot })
+    else if (!is90() && game.won) share.show({ mode, headline: t('{n}단계 통과', { n: game.level }), detail: endNote(), shot })
   }
   if (fx.length) fx = fx.filter((f) => now - f.t0 < f.dur)
   if (sparks.length) sparks = sparks.filter((s) => now - s.t0 < s.dur)
-  const ending = (game.won || game.over) && now - endAt < END_MS + 300
+  const ending = (game.won || game.over || (is90() && run90?.finished)) && now - endAt < END_MS + 300
   if (dirty || playing() || fx.length || sparks.length || ending || now - shake.t0 < shake.dur || now - flash.t0 < 300) {
     draw(now)
     dirty = false
@@ -1602,6 +1756,7 @@ new MutationObserver(() => {
 window.addEventListener('resize', resize)
 resize()
 start(game)
-if (jumped || !askResume()) sayLevel()
+if (is90()) say(t('90초 게임. 화면을 누르면 시작'))
+else if (jumped || !askResume()) sayLevel()
 requestAnimationFrame(frame)
-hall.show(LEAGUE[mode])
+hall.show('90s')

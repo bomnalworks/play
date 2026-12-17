@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   W, START, LUCK_SEC, levelSpec, generate, createGame, step, playChoices, bestCell, secondOf, cellCenter, mulberry32,
-  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots, cellLabel, visibleBest, midRoomRange,
+  speedOf, apply, cellMean, netOf, crowdAfter, guardAfter, shots, gateShots, cellLabel, visibleBest, midRoomRange, SCORE90, score90,
 } from '../public/games/march/logic.js'
 
 const LEVELS = Array.from({ length: 30 }, (_, i) => i + 1).concat([45, 99, 250, 1000, 9999])
@@ -195,4 +195,20 @@ test('한 줄의 문 칸들은 서로 다른 글자로 보인다 (양쪽 다 ×2
       assert.equal(new Set(labels).size, labels.length, `${L}단계: ${labels.join(' | ')}`)
     }
   }
+})
+
+test('90초 점수: 도달 단계·길 진행·병사 로그·쌓인 보너스/페널티', () => {
+  // 출발 직후: 1단계 × 1,000 + 병사 4명 로그(70)
+  assert.equal(score90({ level: 1, progress: 0, soldiers: 4, banked: 0 }), 1070)
+  // 길 진행은 최대 500까지, 비율은 0~1로 자른다
+  assert.equal(score90({ level: 2, progress: 0.5, soldiers: 0, banked: 0 }), 2250)
+  assert.equal(score90({ level: 2, progress: 2, soldiers: 0, banked: 0 }), 2500)
+  assert.equal(score90({ level: 2, progress: -1, soldiers: 0, banked: 0 }), 2000)
+  // 병사 수는 로그 스케일이라 열 배가 돼도 100점만 는다
+  assert.equal(score90({ level: 1, soldiers: 99 }) - score90({ level: 1, soldiers: 9 }), 100)
+  // 중간 보스·성 보너스와 전멸 페널티는 banked 로 쌓인다
+  const banked = SCORE90.midBoss + SCORE90.castle - SCORE90.wipe
+  assert.equal(score90({ level: 3, progress: 0, soldiers: 0, banked }), 3400)
+  // 아무리 전멸해도 점수는 0 아래로 안 내려간다
+  assert.equal(score90({ level: 1, soldiers: 0, banked: -99999 }), 0)
 })

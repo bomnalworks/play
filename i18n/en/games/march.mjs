@@ -3,16 +3,16 @@ export const page = '/games/march/'
 
 export default [
   [
-    '<meta name="description" content="병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문 가운데 하나를 골라 지나는 숫자 행진 게임. 중간 보스와 통을 넘고 끝에서 대장 성을 무너뜨리면 통과. 1분 30초가 지나면 운 구간." />',
-    '<meta name="description" content="A free number march game: your soldier squad marches forward firing, and you steer it through plus, minus, times and divide gates. Get past mid-bosses and barrels, then bring down the castle at the end. Runs past 1:30 enter a luck zone." />',
+    '<meta name="description" content="90초 동안 1단계부터 단계를 이어 가는 숫자 행진 게임. 병사 부대가 앞으로 걸으며 총을 쏘고, 더하기·빼기·곱하기·나누기 문 가운데 하나를 골라 병사를 불립니다. 중간 보스와 통을 넘고 대장 성을 무너뜨려 점수를 모으세요." />',
+    '<meta name="description" content="A free 90-second number march game: clear levels back to back from level 1. Your soldier squad marches forward firing, and you steer it through plus, minus, times and divide gates to grow your numbers. Get past mid-bosses and barrels, bring down castles and score." />',
   ],
   [
-    '<meta property="og:description" content="좌우로 끌어 숫자 문을 고르고, 불린 병사로 대장 성을 무너뜨리세요." />',
-    '<meta property="og:description" content="Drag left or right to pick number gates, then bring down the castle with your squad." />',
+    '<meta property="og:description" content="90초 동안 숫자 문을 골라 병사를 불리고, 대장 성을 무너뜨려 점수로 겨루세요." />',
+    '<meta property="og:description" content="Pick number gates for 90 seconds, grow your squad, bring down castles and play for points." />',
   ],
   [
-    '<p class="lead intro">병사들이 앞으로 걸으며 총을 쏩니다. <strong>손가락을 좌우로 끌어</strong> 더하기·빼기·곱하기·나누기 문 가운데 하나를 지나 병사를 불리고, 끝에서 <strong>대장 성</strong>을 무너뜨리면 통과.</p>',
-    '<p class="lead intro">Your soldiers march forward and fire on their own. <strong>Drag left or right</strong> to pass through plus, minus, times or divide gates and grow your squad, then bring down <strong>the castle</strong> at the end to clear the level.</p>',
+    '<p class="lead intro"><strong>90초</strong> 동안 1단계부터 단계를 이어 갑니다. 병사들이 앞으로 걸으며 총을 쏘고, <strong>손가락을 좌우로 끌어</strong> 더하기·빼기·곱하기·나누기 문 가운데 하나를 지나 병사를 불려 <strong>대장 성</strong>을 무너뜨리면 다음 단계로.</p>',
+    '<p class="lead intro">Clear levels back to back from level 1 for <strong>90 seconds</strong>. Your soldiers march forward and fire on their own. <strong>Drag left or right</strong> to pass through plus, minus, times or divide gates, grow your squad and bring down <strong>the castle</strong> to move on.</p>',
   ],
   [
     'id="level">1단계</span>',
@@ -25,6 +25,14 @@ export default [
   [
     'id="again">다시</button>',
     'id="again">Retry</button>',
+  ],
+  [
+    'id="mode-90" aria-pressed="true">90초</button>',
+    'id="mode-90" aria-pressed="true">90s</button>',
+  ],
+  [
+    'id="mode-practice" aria-pressed="false">연습</button>',
+    'id="mode-practice" aria-pressed="false">Practice</button>',
   ],
   [
     'aria-label="봄날 숫자 행진 게임 화면. 좌우로 끌어서 지나갈 문을 고릅니다. 자판으로는 왼쪽·오른쪽 방향키로 움직입니다."',
@@ -75,12 +83,16 @@ export default [
     '<dt>Luck zone</dt><dd>On long runs, everything past <strong>1:30</strong> is a luck zone. Gate numbers show <strong>only as ranges (+5~19)</strong>, and you’ll meet <strong>? gates</strong> that could be anything, mid-bosses whose number shows only as a range, and a castle whose HP shows only as a range. Even the best choices can lose without some luck.</dd>',
   ],
   [
-    '<dt>전문가 모드</dt><dd>같은 길을 <strong>1.35배 빨리</strong> 걷고, 문 숫자와 통·중간 보스 숫자는 <strong>가까이 와야</strong> 보입니다. 걸린 시간을 잽니다. 보통·전문가 단계는 따로 이어 갑니다.</dd>',
-    '<dt>Expert mode</dt><dd>March the same roads <strong>1.35 times faster</strong>, and gate numbers, barrels and mid-boss numbers show <strong>only up close</strong>. Your time is measured. Normal and expert progress are kept separately.</dd>',
+    '<dt>90초 모드</dt><dd>메인 모드입니다. <strong>1단계부터 전체 90초</strong> 동안 단계를 연속으로 진행하고, 통과하면 바로 다음 단계로 갑니다. 전멸하면 같은 단계를 처음부터 다시 가지만 <strong>시계는 계속</strong> 갑니다. 점수는 <strong>도달 단계×1,000 + 길 진행 + 병사 수(로그) + 중간 보스 200점 + 성 함락 500점 − 전멸 300점</strong>입니다. 시간이 끝나면 부분 진행까지 점수에 들어갑니다.</dd>',
+    '<dt>90-second mode</dt><dd>The main mode. Clear levels back to back <strong>from level 1 for a total of 90 seconds</strong>; clearing one takes you straight to the next. If your squad is wiped out you restart the same level, but <strong>the clock keeps running</strong>. Score is <strong>level reached × 1,000 + road progress + squad size (log) + 200 per mid-boss + 500 per castle − 300 per wipe</strong>. Partial progress counts when time runs out.</dd>',
   ],
   [
-    '<dt>명예의 전당</dt><dd><strong>보통 리그와 전문가 리그</strong>가 따로입니다. 1단계부터 이어서 <strong>통과한 단계가 많을수록 위</strong>, 같으면 <strong>걸린 시간이 짧은 사람이 위</strong>입니다. 걸린 시간에는 실패하고 다시 한 시간도 들어가고, 다른 탭을 보던 시간은 빠집니다. 처음 순위에 들 때 이니셜을 한 번 남기면, 그 뒤로는 단계를 깰 때마다 같은 이니셜 기록이 저절로 바뀝니다. 링크로 건너뛴 단계는 세지 않습니다.</dd>',
-    '<dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link don’t count.</dd>',
+    '<dt>연습 모드</dt><dd>기존 보통 모드입니다. 시간 제한 없이 단계를 이어 가며, 순위는 매기지 않습니다. 다시 오면 지난번 단계부터 이어서 할 수 있어요.</dd>',
+    '<dt>Practice mode</dt><dd>The old normal mode. Play through levels with no time limit and no ranking. When you come back, you can continue from the level you reached.</dd>',
+  ],
+  [
+    '<dt>명예의 전당</dt><dd><strong>90초 리그</strong> 점수로 줄을 세웁니다. 90초가 끝나고 순위에 들면 이니셜을 남길 수 있고, 등록할 때마다 이니셜을 바꿀 수 있어요. 다른 탭을 보던 시간은 90초에서 빠집니다. 여유모드(+35% 시간)로 낸 점수는 글로벌 순위에 올리지 않습니다.</dd>',
+    '<dt>Hall of Fame</dt><dd>Ranked by <strong>90-second league</strong> score. If you make the board when time runs out, you can leave your initials, and you can change them each time you register. Time spent on other tabs doesn’t count toward the 90 seconds. Scores set in relaxed mode (+35% time) aren’t posted to the global board.</dd>',
   ],
   [
     '<dt>자판</dt><dd>← → (A D) 움직이기 · 엔터(스페이스) 출발·다음 · M 소리</dd>',
@@ -91,12 +103,12 @@ export default [
     '<li>Roads are <strong>generated in this browser</strong> from the level number. A level is the same road for everyone; only the numbers in the luck zone change from run to run.</li>',
   ],
   [
-    '<li>지금 단계·최고 기록·순위용 기록(단계와 걸린 시간)·모드는 <strong>이 브라우저에만</strong> 남습니다(보통·전문가 따로). <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 저장합니다. 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>',
-    '<li>Your level, best record, ranking record (levels and time taken) and mode are saved <strong>only in this browser</strong> (normal and expert separately). Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>',
+    '<li>연습 단계·최고 기록·90초 최고 점수·모드는 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다. 연습 모드에서는 다시 오면 지난번 단계부터 이어서 할지, 1단계부터 다시 할지 묻습니다(1단계부터 다시 해도 최고 기록은 남습니다).</li>',
+    '<li>Your practice level, best records, best 90-second score and mode are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, score and date stored on the ranking server. In practice mode, when you come back you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>',
   ],
   [
-    '<li>단계를 통과하고 \'기록 공유\'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>',
-    '<li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>',
+    '<li>90초가 끝나거나 연습 단계를 통과하고 \'기록 공유\'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>',
+    '<li>When the 90 seconds end, or when you clear a practice level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>',
   ],
   [
     '<li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·통과했다는 사실만 집계하며 <strong>단계나 조작은 보내지 않습니다.</strong></li>',

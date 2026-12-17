@@ -32,8 +32,6 @@ export default [
   ['<meta property="og:site_name" content="봄날 운세 오락실" />', '<meta property="og:site_name" content="Bomnal Arcade" />'],
   [' - 봄날 운세 오락실', ' - Bomnal Arcade'],
   ['<div class="modes" role="group" aria-label="모드">', '<div class="modes" role="group" aria-label="Mode">'],
-  ['id="mode-normal" aria-pressed="true">보통</button>', 'id="mode-normal" aria-pressed="true">Normal</button>'],
-  ['id="mode-expert" aria-pressed="false">전문가 ⏱</button>', 'id="mode-expert" aria-pressed="false">Expert ⏱</button>'],
   ['id="sound" aria-pressed="true">소리 켜짐</button>', 'id="sound" aria-pressed="true">Sound on</button>'],
   ['<h2 id="howto-title">놀이 방법</h2>', '<h2 id="howto-title">How to play</h2>'],
   ['<h2 id="notes-title">알려 드립니다</h2>', '<h2 id="notes-title">Good to know</h2>'],
