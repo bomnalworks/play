@@ -5,6 +5,7 @@ import {
   SPOTS, MAX_COLORS, WAIT_EASY, WAIT, WAIT_SMALL, WAIT_SMALL_FROM, rateBoard, settled, finish, levelSpec, encodeVs, decodeVs, compareVs, helpUsed, VS_MAX_TENTHS, generate, solve,
   createGame, restart, tap, undo, addSpot, useHint, hasMove, canTap, canRescue, frontOf, bayColor, nextColor,
   snapshot, freshSnapshot, restore, timeLimit, secondsPerCar, bonusSeconds, expire, TIME_PER_CAR, MIN_TIME_PER_CAR, MAX_LANE,
+  levelSpec90, generate90, createGame90, restart90, SCORE90, progress90, clearBonus90, total90,
 } from '../public/games/parking/logic.js'
 
 const LEVELS = Array.from({ length: 60 }, (_, i) => i + 1).concat([80, 99, 250, 1000, 9999])
@@ -272,6 +273,46 @@ test('친구 도전 링크: 도움을 덜 쓴 쪽이 이기고, 같으면 빨리
   tap(g, lane)
   undo(g)
   assert.equal(helpUsed(g), 1)
+})
+
+
+test('90초 곡선: 차 12→20→28→36대, 임시 주차 4자리 고정, 도움은 단계마다 같다', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => levelSpec90(n).colors * SPOTS), [12, 20, 28, 36, 36])
+  assert.deepEqual([1, 2, 3, 4].map((n) => levelSpec90(n).colors), [3, 5, 7, 9])
+  assert.deepEqual([1, 2, 3, 4].map((n) => levelSpec90(n).lanes), [2, 3, 4, 5])
+  for (const n of [1, 2, 3, 4, 10]) {
+    const spec = levelSpec90(n)
+    assert.equal(spec.wait, WAIT)
+    assert.deepEqual([spec.undos, spec.hints, spec.extra], [3, 1, 1])
+  }
+})
+
+test('90초 판: 전원 같은 판이고 정답 길로 풀리며, 연습 판과는 씨앗이 다르다', () => {
+  for (const stage of [1, 2, 3, 4]) {
+    const board = generate90(stage)
+    assert.deepEqual(generate90(stage).lanes, board.lanes)
+    const g = createGame90(stage)
+    assert.equal(g.total, levelSpec90(stage).colors * SPOTS)
+    for (const lane of board.path) assert.ok(tap(g, lane), `${stage}단계 정답 길이 막혔다`)
+    assert.ok(g.won)
+    assert.equal(progress90(g), g.total * SCORE90.car + levelSpec90(stage).colors * SCORE90.bay)
+  }
+  assert.notDeepEqual(generate90(1).lanes, generate(1).lanes)
+  const g = createGame90(2)
+  tap(g, generate90(2).path[0])
+  assert.deepEqual(restart90(g).board.lanes, generate90(2).lanes)
+})
+
+test('90초 점수: 부분 진행·칸 완성·통과 보너스·도움 벌점', () => {
+  const g = createGame90(1)
+  assert.equal(progress90(g), 0)
+  // 두 칸에 두 대씩 주차한 상태처럼 parked 만으로 칸 완성을 세면 안 된다
+  g.parked = 4
+  assert.equal(progress90(g), 4 * SCORE90.car)
+  assert.equal(clearBonus90(1, true), 300)
+  assert.equal(clearBonus90(3, false), 600)
+  assert.equal(total90(500, 50, g), 500 - 50 + progress90(g))
+  assert.equal(total90(0, 999, null), 0)
 })
 
 // 2026-12-11 사용자: 두 색만 남으면 어차피 끝 - 자동으로. 화면은 settled 가 되면 아무 줄이나 차례로 보낸다
