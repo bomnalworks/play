@@ -9,6 +9,10 @@
 //
 // 같은 단계는 누구에게나 같은 판이다 (단계 번호로 만든다). 판을 낼 때 끝까지 풀리는 순서가 있는지,
 // 아무렇게나 눌러서는 거의 못 깨는지 시험해 본다.
+//
+// 90초 모드(메인): 1단계부터 전체 90초 안에 단계를 이어 푼다. 난이도 곡선을 압축해
+// 나사/색이 12개/3색 → 18/5 → 24/6 → 30/8 로 오르고, 점수는 부분 진행까지 센다 (SCORE90).
+// 기존 보통 모드는 연습(순위 제외)으로 남는다. 판은 연습과 다른 씨앗으로 만들되 전원 같은 판이다.
 
 export const PER_BOX = 3 // 공구함 하나에 들어가는 나사
 export const BOXES = 2 // 위에 열려 있는 공구함 수
@@ -77,6 +81,52 @@ export function luckCap(level) {
   if (L < 20) return { random: 0.05, match: 0.25, think: 0.5 }
   return { random: 0.05, match: 0.2, think: 0.35 }
 }
+
+/* ---------- 90초 모드 단계·점수 ---------- */
+
+// 90초 곡선: 90초에 3~4판을 푸는 속도를 노린다. 5단계부터는 색은 그대로, 나사만 는다
+const COLORS90 = [3, 5, 6, 8]
+export function levelSpec90(stage) {
+  const L = Math.max(1, Math.min(MAX_LEVEL, Math.floor(stage) || 1))
+  const groups = Math.min(4 + (L - 1) * 2, 14)
+  return {
+    level: L,
+    groups,
+    colors: COLORS90[Math.min(L, COLORS90.length) - 1],
+    plates: Math.min(Math.max(3 + L, Math.ceil((groups * PER_BOX) / 2.6)), 18),
+    undos: 3,
+  }
+}
+
+function luckCap90(stage) {
+  if (stage < 2) return { random: 1, match: 1, think: 0 }
+  if (stage < 3) return { random: 0.3, match: 0.6, think: 0.7 }
+  if (stage < 4) return { random: 0.12, match: 0.4, think: 0.6 }
+  if (stage < 5) return { random: 0.05, match: 0.25, think: 0.5 }
+  return { random: 0.05, match: 0.2, think: 0.35 }
+}
+
+/** 90초 점수표. 시간 보너스는 없고, 공구함 완성이 그 몫(+50)을 한다 - 총 90초 상한 보장 */
+export const SCORE90 = { screw: 10, box: 50, clearPerStage: 200, perfect: 100, undo: 30, addSlot: 100 }
+
+/** 지금 판에서 번 점수 (뺀 나사 + 닫힌 공구함). 되돌리면 나사·공구함이 돌아와 저절로 줄어든다 */
+export function progress90(g) {
+  const out = g.screws.filter((sc) => sc.out).length
+  const closed = g.qi - g.boxes.filter(Boolean).length
+  return out * SCORE90.screw + Math.max(0, closed) * SCORE90.box
+}
+
+/** 단계 통과 보너스 (완벽 = 되돌리기·받침 더하기·재시작 없이 통과) */
+export const clearBonus90 = (stage, perfect) =>
+  SCORE90.clearPerStage * stage + (perfect ? SCORE90.perfect : 0)
+
+/**
+ * 90초 총점: 통과한 단계에서 확정된 점수(banked) - 도움 벌점 합(penalties, 양수)
+ * + 지금 판 부분 진행. 막혀서 같은 판을 다시 시작하면 부분 진행만 사라지고 벌점은 남는다
+ * (쉬운 나사만 빼고 다시 시작해 점수를 불릴 수 없다).
+ */
+export const total90 = (banked, penalties, g) =>
+  Math.max(0, banked - penalties + (g ? progress90(g) : 0))
 
 /* ---------- 판 모양 ---------- */
 // 판 하나: { kind: 'bar'|'disc'|'box', x, y (가운데), a (기울기), hl, ht (막대: 반 길이·반 두께) | r (원판) | hw, hh (네모판 반 폭·높이), tint }
@@ -494,8 +544,17 @@ const NODES = 600
 const SEEN = 3 // 화면에 보이는 다음 공구함 색 수 // 되짚어 풀 때 살펴보는 수의 한도 (넘으면 그 판은 버린다)
 export function generate(level) {
   const spec = levelSpec(level)
-  if (made.has(spec.level)) return made.get(spec.level)
-  const cap = luckCap(spec.level)
+  return buildBoard(spec, spec.level, luckCap(spec.level), `p${spec.level}`)
+}
+
+/** 90초 모드 판. 연습 판과 씨앗이 달라 같은 단계라도 다른 판이고, 전원에게는 같은 판이다 */
+export function generate90(stage) {
+  const spec = levelSpec90(stage)
+  return buildBoard(spec, 90000 + spec.level, luckCap90(spec.level), `90-${spec.level}`)
+}
+
+function buildBoard(spec, seedLevel, cap, cacheKey) {
+  if (made.has(cacheKey)) return made.get(cacheKey)
   let best = null
   let bestScore = Infinity
   for (let attempt = 0; attempt < ATTEMPTS + 400; attempt++) {
@@ -504,7 +563,7 @@ export function generate(level) {
     // 정해 둔 만큼 해 봤으면 그때까지 가장 어려운 판으로
     // (막 눌러 꽤 깨지는 판뿐이면 조금 더 찾아 본다)
     if (attempt >= ATTEMPTS && best && (bestScore <= 0.3 || attempt >= ATTEMPTS * 2)) break
-    const rnd = mulberry32(seedOf(spec.level, attempt))
+    const rnd = mulberry32(seedOf(seedLevel, attempt))
     const shape = layout(spec, rnd)
     if (!shape) continue
     // 처음부터 가린 나사가 적당히 있어야 판다운 판 (1단계는 몇 개만)
@@ -513,7 +572,7 @@ export function generate(level) {
     const want = Math.min(0.45, 0.15 + spec.level * 0.02) * shape.screws.length
     if (hidden < want && attempt < ATTEMPTS) continue
     const board = paint(spec, shape, rnd)
-    const trial = mulberry32(seedOf(spec.level, attempt) ^ 0x9e37)
+    const trial = mulberry32(seedOf(seedLevel, attempt) ^ 0x9e37)
     // 아무렇게나 몇 번 눌러 봐서 자꾸 깨지는 판은 바로 버린다 (더 따져 볼 것 없다)
     if (cap.random < 1 && attempt < ATTEMPTS) {
       let lucky = 0
@@ -546,13 +605,14 @@ export function generate(level) {
     if (score === 0) break
   }
   if (!best) throw new Error(`screws: level ${spec.level} board failed`)
-  made.set(spec.level, best)
+  made.set(cacheKey, best)
   if (made.size > 8) made.delete(made.keys().next().value)
   return best
 }
 
 /** 다음에 쓸 판을 미리 만들어 둔다 (화면이 쉴 때 부른다) */
 export const warm = (level) => void generate(level)
+export const warm90 = (stage) => void generate90(stage)
 
 /** 판을 아무렇게나 n번 눌러 봐서 깨진 비율 { random, match } (되돌리기·받침 더하기 없이) */
 export function luckOf(board, n, rnd, cap = null, trayLen = TRAY) {
@@ -750,6 +810,18 @@ function fromBoard(board, undos) {
 const hangs = new WeakMap()
 
 export const restart = (g) => createGame(g.level)
+
+/** 90초 모드 새 판. 받침 더하기는 판마다 하나씩 주고, 쓸 때마다 점수에서 깎는다 (SCORE90.addSlot) */
+export function createGame90(stage) {
+  const spec = levelSpec90(stage)
+  const g = fromBoard(generate90(spec.level), spec.undos)
+  g.level = spec.level
+  g.colors = spec.colors
+  g.extra = 1
+  return g
+}
+
+export const restart90 = (g) => createGame90(g.level)
 
 function nextBox(g) {
   if (g.qi >= g.queue.length) return null
