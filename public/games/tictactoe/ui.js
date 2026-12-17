@@ -184,8 +184,8 @@ function humanMove(i) {
   Sound.play('o')
   render()
   if (game.over) {
-    if (game.winner === HUMAN) popBadge(boardBox.parentElement, `🎉 ${t('승리')}`, { tone: 'gold' })
-    else if (game.winner === CPU) shakeEl(boardBox)
+    if (game.result === HUMAN) popBadge(boardBox.parentElement, `🎉 ${t('승리')}`, { tone: 'gold' })
+    else if (game.result === CPU) shakeEl(boardBox)
     finish()
   }
   else cpuTurn()
@@ -202,7 +202,7 @@ function cpuTurn() {
     Sound.play('x')
     render()
     if (game.over) {
-      if (game.winner === CPU) shakeEl(boardBox)
+      if (game.result === CPU) shakeEl(boardBox)
       finish()
     }
     else {
