@@ -9,6 +9,10 @@
 //
 // 단계마다 판은 정해져 있다 - 같은 단계는 누구에게나 같은 판이다 (단계 번호로 난수를 시작한다).
 // 판을 낼 때 풀이(solve)를 직접 찾아 보고, 풀리는 판만 낸다.
+//
+// 메인 모드는 90초: 1단계부터 전체 90초 안에 단계를 이어 풀고 점수로 겨룬다.
+// 기존 보통 모드는 연습(순위 제외)으로 남고, 친구 도전 링크도 연습 판으로 겨룬다.
+// 90초 판은 연습과 다른 씨앗이되 전원 같은 판이다.
 
 export const SPOTS = 4 // 주차 칸 하나의 자리 수
 export const MAX_COLORS = 10
@@ -56,6 +60,45 @@ export function levelSpec(level) {
     seed: (Math.imul(n, 2246822519) ^ 0x5a17c0de) >>> 0,
   }
 }
+
+/* ---------- 90초 모드 단계·점수 ---------- */
+
+// 90초 곡선: 차 12대/3색 → 20/5 → 28/7 → 36/9. 임시 주차는 4자리 고정이라 절벽이 없다.
+const COLORS90 = [3, 5, 7, 9]
+export function levelSpec90(stage) {
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(stage) || 1))
+  const colors = COLORS90[Math.min(n, COLORS90.length) - 1]
+  return {
+    level: n,
+    colors,
+    bays: colors,
+    lanes: [2, 3, 4, 5][Math.min(n, 4) - 1],
+    open: n <= 2 ? 2 : 3,
+    wait: WAIT,
+    undos: 3,
+    hints: 1,
+    extra: 1,
+    tries: n === 1 ? 3 : 12,
+    hard: [0, 0.3, 0.45, 0.55][Math.min(n, 4) - 1],
+    seed: (Math.imul(n, 2654435761) ^ 0x90ca12) >>> 0,
+  }
+}
+
+/** 90초 점수표. 시간 보너스는 없고 칸 완성이 그 몫을 한다 - 총 90초 상한 보장 */
+export const SCORE90 = { car: 10, bay: 50, clearPerStage: 200, perfect: 100, help: 50 }
+
+/** 지금 판에서 번 점수 (주차한 차 + 빠져나간 칸). 되돌리면 주차 수가 돌아가 저절로 줄어든다 */
+export function progress90(g) {
+  const remainingBays = g.board.queue.length - g.next + g.bays.filter(Boolean).length
+  const doneBays = g.board.queue.length - remainingBays
+  return g.parked * SCORE90.car + doneBays * SCORE90.bay
+}
+
+export const clearBonus90 = (stage, perfect) =>
+  SCORE90.clearPerStage * stage + (perfect ? SCORE90.perfect : 0)
+
+export const total90 = (banked, penalties, g) =>
+  Math.max(0, banked - penalties + (g ? progress90(g) : 0))
 
 // 같은 seed 면 어느 브라우저에서나 같은 순서로 나오는 난수 (mulberry32)
 function makeRand(seed) {
@@ -276,13 +319,14 @@ function playRun(board, spec, rand, how) {
 }
 
 /** 판 하나를 사람 흉내로 runs 번씩 두어 본다: 흉내마다 막힌 횟수 { dig, soon, dumb } */
-export function rateBoard(board, level, runs = PLAY_RUNS, seed = 1) {
-  const spec = levelSpec(level)
+function rateBoardFor(board, spec, runs = PLAY_RUNS, seed = 1) {
   const rand = makeRand(seed)
   const fails = { dig: 0, soon: 0, dumb: 0 }
   for (let r = 0; r < runs; r++) for (const how of Object.keys(fails)) if (!playRun(board, spec, rand, how)) fails[how] += 1
   return fails
 }
+
+export const rateBoard = (board, level, runs = PLAY_RUNS, seed = 1) => rateBoardFor(board, levelSpec(level), runs, seed)
 
 /* ---------- 판 만들기 ---------- */
 
@@ -367,34 +411,43 @@ function build(spec, rand) {
 const PLAY_RUNS = 16 // 판 고를 때 사람 흉내로 두어 보는 횟수
 const MAX_TRIES = 80 // 판을 만들어 보는 최대 횟수 (그래도 hard 에 못 미치면 그중 가장 까다로운 판)
 const cache = new Map() // 단계 → 판 (최근 몇 개만)
+const cache90 = new Map() // 90초 단계 → 판
 const CACHE_SIZE = 3
 const copyBoard = (b) => ({ lanes: b.lanes.map((l) => l.slice()), queue: b.queue.slice(), path: b.path.slice() })
 
-/** 단계 번호로 판을 만든다. 같은 단계는 언제나 같은 판 */
-export function generate(level) {
-  const spec = levelSpec(level)
-  const hit = cache.get(spec.level)
+function generateFor(spec, boards) {
+  const hit = boards.get(spec.level)
   if (hit) return copyBoard(hit)
   const rand = makeRand(spec.seed)
   let best = null // { board, score, gap }
   for (let k = 0; k < MAX_TRIES && (k < spec.tries || best.gap > 2); k++) {
     const board = build(spec, rand)
     // '요령'이 막히는 횟수가 목표(hard)에 가장 가까운 판 (같으면 막 두는 사람이 더 자주 막히는 판). 연습판은 가장 봐주는 판
-    const r = rateBoard(board, spec.level, PLAY_RUNS, spec.seed ^ (k + 1))
+    const r = rateBoardFor(board, spec, PLAY_RUNS, spec.seed ^ (k + 1))
     const smart = Math.min(r.dig, r.soon) // 두 요령 중 잘 두는 쪽도 막혀야 한다
     const gap = Math.abs(smart - spec.hard * PLAY_RUNS)
     const score = spec.level <= 2 ? -(smart * 100 + r.dumb) : -gap * 100 + r.dumb
     if (!best || score > best.score) best = { board, score, gap }
   }
   const board = best.board
-  cache.set(spec.level, board)
-  while (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value)
+  boards.set(spec.level, board)
+  while (boards.size > CACHE_SIZE) boards.delete(boards.keys().next().value)
   return copyBoard(board)
 }
+
+/** 단계 번호로 판을 만든다. 같은 단계는 언제나 같은 판 */
+export const generate = (level) => generateFor(levelSpec(level), cache)
+
+/** 90초 단계 판. 연습 판과 씨앗이 달라 같은 단계라도 다른 판이고, 전원에게는 같은 판이다 */
+export const generate90 = (stage) => generateFor(levelSpec90(stage), cache90)
 
 /** 다음 단계 판을 미리 만들어 둔다 (화면이 쉴 때) */
 export function prepare(level) {
   generate(level)
+}
+
+export function prepare90(stage) {
+  generate90(stage)
 }
 
 /* ---------- 한 판 ---------- */
@@ -402,6 +455,12 @@ export function prepare(level) {
 export function createGame(level) {
   const spec = levelSpec(level)
   return gameOf(spec, generate(spec.level))
+}
+
+/** 90초 모드 새 판 */
+export function createGame90(stage) {
+  const spec = levelSpec90(stage)
+  return gameOf(spec, generate90(spec.level))
 }
 
 // 단계 규칙과 판으로 처음 상태를 만든다 (판을 새로 만들지는 않는다 - restore 가 저장된 판으로도 쓴다)
@@ -439,6 +498,8 @@ function setState(game, s) {
 
 /** 같은 단계를 처음부터 */
 export const restart = (game) => createGame(game.level)
+
+export const restart90 = (game) => createGame90(game.level)
 
 /** i 번 줄 맨 앞 차의 색 (빈 줄이면 -1) */
 export const frontOf = (game, i) => (game.pos[i] < game.board.lanes[i].length ? game.board.lanes[i][game.pos[i]] : -1)
