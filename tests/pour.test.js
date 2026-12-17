@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CAP, MAX_COLORS, EMPTIES, HIDE_FROM, HIDE_ALL, levelSpec, generate, solve, isSolved, isDone, runOf, pourAmount,
-  createGame, restart, pour, undo, addTube, useHint, hasMove, snapshot, freshSnapshot, restore,
+  createGame, createGame90, restart, restart90, levelSpec90, generate90, SCORE90, progress90, clearBonus90, total90,
+  pour, undo, addTube, useHint, hasMove, snapshot, freshSnapshot, restore,
   timeLimit, secondsPerColor, bonusSeconds, expire, MIN_TIME_PER_COLOR, HIDDEN_TIME,
 } from '../public/games/pour/logic.js'
 
@@ -230,4 +231,26 @@ test('시간이 다 되면 더 못 붓고, 처음부터 다시 하면 새 판', 
   const again = restart(game)
   assert.equal(again.over, false)
   assert.deepEqual(again.tubes, generate(4).tubes)
+})
+
+
+test('90초: 곡선 압축, 같은 판, 점수는 부분 진행까지 센다', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => levelSpec90(n).colors), [3, 5, 7, 9, 9])
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((n) => levelSpec90(n).hidden), [false, false, false, true, false, true])
+  for (const stage of [1, 2, 3, 4, 5]) {
+    const spec = levelSpec90(stage)
+    const board = generate90(stage)
+    assert.equal(board.tubes.length, spec.colors + EMPTIES)
+    assert.ok(solve(board.tubes).ok, `90초 ${stage}단계가 안 풀린다`)
+    assert.deepEqual(createGame90(stage).tubes, board.tubes)
+    assert.deepEqual(restart90(createGame90(stage)).tubes, board.tubes)
+  }
+  assert.notDeepEqual(generate90(1).tubes, generate(1).tubes)
+  const game = createGame90(1)
+  game.tubes = [[0, 0, 0, 0], [1, 1], [], []]
+  game.moves = 10
+  assert.equal(progress90(game), SCORE90.tube - 10 * SCORE90.pour)
+  assert.equal(clearBonus90(2, true), 700)
+  assert.equal(total90(1000, 50, game), 1000 - 50 + progress90(game))
+  assert.equal(total90(0, 999, null), 0)
 })
