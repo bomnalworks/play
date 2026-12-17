@@ -24,7 +24,7 @@ const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert
 const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }
 const MODE_KEY = 'bomnal-march-mode-v1'
 const SOUND_KEY = 'bomnal-march-sound-v1'
-const END_MS = 900 // 끝나고 이만큼 지나면 결과 화면이 뜨고, 그때부터 눌러서 넘어간다
+const END_MS = 1400 // 끝나고 이만큼 지나면 결과 화면이 뜨고, 그때부터 눌러서 넘어간다
 const AGAIN_MS = 2500
 const STEP = 1 / 120 // 놀이는 이 간격으로 잘게 나눠 돌린다
 const DRAG = 1.25 // 손가락을 옮긴 거리보다 부대가 조금 더 움직인다 (폰에서 덜 끌어도 되게)
@@ -161,7 +161,6 @@ function begin() {
   acc = 0
   Sound.play('go')
   logEvent('start')
-  announce()
   say(t('출발! 손가락을 좌우로 끌어 문을 고르세요'))
   dirty = true
 }
@@ -343,11 +342,6 @@ function news(level) {
   return changes.join(' · ')
 }
 
-function announce() {
-  const sub = news(game.level)
-  if (sub) fx.push({ kind: 'banner', t0: performance.now() + 150, dur: 2200, text: t('{n}단계', { n: game.level }), sub })
-}
-
 function nextLevel() {
   start(createGame(game.level + 1, mode))
   sayLevel()
@@ -520,7 +514,8 @@ window.addEventListener('blur', () => keys.clear())
 
 let shownBar = ''
 function showBar() {
-  const level = t('{n}단계', { n: game.level })
+  const pct = Math.min(100, Math.max(0, Math.floor((game.d / game.length) * 100)))
+  const level = `${t('{n}단계', { n: game.level })} · ${pct}%`
   const count = t('병사 {n}', { n: Math.max(0, game.n) })
   if (level + count === shownBar) return
   shownBar = level + count
