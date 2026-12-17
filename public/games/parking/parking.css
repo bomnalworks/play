@@ -11,6 +11,10 @@
 .pk-level { font-size: 1.4rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pk-left { font-size: 0.95rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* 90초 카운트다운 막대 (공용 .ninety) - 연습·친구 도전에서는 감춘다 */
+.parking .ninety { margin-bottom: 10px; }
+.parking .ninety[hidden] { display: none; }
+
 .parking .tools button:disabled { opacity: 0.45; cursor: default; }
 .parking .tools button[aria-pressed="true"] { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand-2); font-weight: 600; }
 
