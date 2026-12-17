@@ -111,10 +111,10 @@ function drainEvents() {
   for (const name of game.events) {
     const event = EVENTS[name]
     if (!event) continue
-    if (name === 'fruit') {
+    if (name === 'pick') {
       spawnFx(px, py - 4, '#f6c667', 8, 35, 110)
-      addPopup(`+${SCORE.fruit}`, px, py - 14, '#f6c667')
-    } else if (name === 'pot') {
+      addPopup(`+${game.lastPick ?? 0}`, px, py - 14, '#f6c667')
+    } else if (name === 'potBonus') {
       spawnFx(px, py - 4, '#de5b33', 14, 45, 140)
       addPopup(`+${SCORE.pot}`, px, py - 16, '#f0805c')
     } else if (name === 'jump') {
