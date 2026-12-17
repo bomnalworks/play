@@ -29,6 +29,13 @@ export function splitStageTime(score) {
 const dailyOk = (board) => [-1, 0, 1].some((d) => board === `d${kstDay(Date.now(), d)}`)
 const range = (n) => Array.from({ length: n }, (_, i) => String(i + 1))
 
+// 90초 리그: 모든 게임 공통 '90s' 판. 한 판 최대 90초, 부분 진행까지 세는 포인트제(단위 '점', 클수록 위).
+// 기존 판과 단위가 다른 게임은 points90 에 90초 점수 범위를 따로 적는다. 단위·방향 자체가 다른
+// 짝맞추기(시간 오름차순)·종이비행기(m)는 memory90·plane90 새 열쇠로 분리한다.
+// 이 파일을 고치면 순위표 서버(worker/)도 다시 올려야 한다 (npx wrangler deploy) - 서버가 같은 파일을 쓴다.
+export const BOARD_90 = '90s'
+const label90 = (b, rest) => (b === BOARD_90 ? ['90초 리그'] : rest(b))
+
 // better: 'high' 는 클수록, 'low' 는 작을수록(걸린 시간) 위
 // min·max: 말이 안 되는 점수를 거른다 (브라우저가 보내는 값이라 조작할 수 있다 - 범위로만 막는다)
 // label(board): 순위표에 붙는 판 이름 [원문, 자리 값]. 판이 하나뿐인 게임은 없다. name·unit·label 원문은 화면 글자라 js/strings.js 에 번역이 있다 (scores.js 가 옮긴다)
@@ -37,32 +44,34 @@ export const GAMES = {
   // daily: 오늘의 판 순위표도 받는다 (boards 의 'all' 과 따로)
   snake: {
     // 순위: 통과한 단계 → 같으면 걸린 시간 (stageTimeScore). 보통 리그(all)·전문가 리그(expert)·오늘의 판 따로
-    name: '봄날 뱀 게임', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], daily: true,
-    label: (b) => (b.startsWith('d') ? ['오늘의 판 · {m}월 {d}일', { m: Number(b.slice(5, 7)), d: Number(b.slice(7, 9)) }] : [b === 'expert' ? '전문가 리그' : '보통 리그']),
+    name: '봄날 뱀 게임', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], daily: true, points90: { min: 10, max: 999990 },
+    label: (b) => label90(b, (x) => (x.startsWith('d') ? ['오늘의 판 · {m}월 {d}일', { m: Number(x.slice(5, 7)), d: Number(x.slice(7, 9)) }] : [x === 'expert' ? '전문가 리그' : '보통 리그'])),
     // 1단계는 사과 5개 - 아무리 빨라도 한 단계에 3초는 걸린다
     min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   // 화살·물감·나사: 1단계부터 이어 온 통과 단계 → 같으면 걸린 시간. 단계를 깰 때마다 같은 이니셜 기록을 고쳐 쓴다 (onePerName)
   arrows: {
-    name: '봄날 화살 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    name: '봄날 화살 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], onePerName: true, points90: { min: 10, max: 999999 },
+    label: (b) => label90(b, (x) => [x === 'expert' ? '전문가 리그' : '보통 리그']), min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   pour: {
-    name: '봄날 물감 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    name: '봄날 물감 퍼즐', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], onePerName: true, points90: { min: 10, max: 999999 },
+    label: (b) => label90(b, (x) => [x === 'expert' ? '전문가 리그' : '보통 리그']), min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   screws: {
-    name: '봄날 나사 풀기', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    name: '봄날 나사 풀기', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], onePerName: true, points90: { min: 10, max: 999999 },
+    label: (b) => label90(b, (x) => [x === 'expert' ? '전문가 리그' : '보통 리그']), min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   march: {
-    name: '봄날 숫자 행진', better: 'high', unit: 'stage-time', boards: ['all', 'expert'], onePerName: true,
-    label: (b) => [b === 'expert' ? '전문가 리그' : '보통 리그'], min: () => SPAN, max: () => stageTimeScore(9999, 0),
+    name: '봄날 숫자 행진', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], onePerName: true, points90: { min: 10, max: 999999 },
+    label: (b) => label90(b, (x) => [x === 'expert' ? '전문가 리그' : '보통 리그']), min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
-  neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all'], min: () => 10, max: () => 999990 },
+  // 종이비행기 90초: 거리(m)에 아슬아슬·완주 보너스를 더한 점수라 판을 분리한다
+  plane90: { name: '봄날 종이비행기', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 999990 },
+  neoguri: { name: '봄날 너구리', better: 'high', unit: '점', boards: ['all', '90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 999990 },
   // 블록 퍼즐: 조각 하나만 놓아도 1점. 줄 점수에 콤보가 곱해져 커질 수 있어 위는 넉넉히
-  blocks: { name: '봄날 블록 퍼즐', better: 'high', unit: '점', boards: ['all'], min: () => 1, max: () => 99_999_999 },
+  blocks: { name: '봄날 블록 퍼즐', better: 'high', unit: '점', boards: ['all', '90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 99_999_999 },
   // 스도쿠는 레벨마다 따로. 아무리 빨라도 15초 안에는 못 푼다.
   // 10 은 sudoku/logic.js 의 MAX_LEVEL (생성기가 커서 가져오지 않는다 - 맞는지는 tests/scores.test.js 가 본다)
   sudoku: {
@@ -74,6 +83,11 @@ export const GAMES = {
     name: '봄날 짝맞추기', better: 'low', unit: 'time', boards: range(MAX_STAGE), label: (b) => ['{n}단계', { n: b }],
     min: (board) => pairsOf(Number(board)) * 2 * 200, max: () => sec(24 * 3600),
   },
+  // 짝맞추기 90초: 시간 오름차순인 기존 판과 방향이 반대라 열쇠를 분리한다
+  memory90: { name: '봄날 짝맞추기', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 100, max: () => 999990 },
+  // 주차장·틱택토는 90초 리그부터 순위표가 생긴다 (기존 보통·전문가는 순위 제외)
+  parking: { name: '봄날 주차장', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 999990 },
+  tictactoe: { name: '봄날 틱택토', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 99990 },
 }
 
 // 이니셜에 쓰면 안 되는 낱말 (영어 욕설·혐오 표현 몇 가지). 다 막지는 못한다
@@ -96,8 +110,13 @@ export const boardOk = (game, board) =>
 export function scoreOk(game, board, score) {
   if (!boardOk(game, board) || !Number.isInteger(score)) return false
   const g = GAMES[game]
+  // 90초 판은 단위가 '점'이라 범위가 다르다 (points90 이 없으면 게임 기본 범위)
+  if (String(board) === BOARD_90 && g.points90) return score >= g.points90.min && score <= g.points90.max
   return score >= g.min(String(board)) && score <= g.max(String(board))
 }
+
+/** 이 판의 점수 단위. 90초 판은 게임 기본 단위와 달라도 항상 '점'이다 */
+export const unitOf = (game, board) => (String(board) === BOARD_90 ? '점' : GAMES[game]?.unit)
 
 const beats = (better, a, b) => (better === 'high' ? a > b : a < b)
 
