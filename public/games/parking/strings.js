@@ -4,24 +4,34 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export const en = {
   '봄날 주차장': 'Bomnal Parking',
-  '전문가': 'Expert',
+  // 90초 모드
+  '90초 게임': '90-Second Game',
+  '90초 게임. 화면을 누르면 시작': '90-second game. Tap the board to start',
+  '1단계부터 · 차 12대 · 점수로 겨뤄요': 'From level 1 · 12 cars · Play for points',
+  '여유모드': 'Relaxed mode',
+  '시작! {s}초 동안 차를 주차해 점수를 모으세요': 'Go! Park cars and score for {s} seconds',
+  '✈ +{n}점': '✈ +{n} pts',
+  '✈ 출차': '✈ Bay cleared',
+  '{n}점': '{n} pts',
+  '{n}단계 통과! +{bonus}점': 'Level {n} cleared! +{bonus} pts',
+  '{n}단계 통과! 다음 단계로 갑니다': 'Level {n} cleared! On to the next level',
+  '막혔어요. 같은 판을 처음부터 다시 합니다': 'Stuck. Restarting the same board',
+  '90초 끝 · {n}단계까지': 'Time’s up · Reached level {n}',
+  '90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더': ({ score, n }) => `Time’s up! ${score} pts, reached level ${n}. Tap to play again`,
+  '눌러서 한 번 더': 'Tap to play again',
+  '지난번 {n}단계까지 했어요': 'Last time you reached level {n}',
 
   // 판 위 글자 (캔버스)
-  '+{s}초': '+{s}s',
   '완벽해요!': 'Perfect!',
-  '출차 완료!': 'Bay cleared!',
   '통과!': 'Cleared!',
   '{n}단계': 'Level {n}',
   '{n}단계 통과': 'Level {n} cleared',
-  '시간이 다 됐어요': 'Time’s up',
   '막혔어요': 'Stuck',
   '같은 판을 처음부터 다시 합니다': 'Same board, from the start',
   '눌러서 다시': 'Tap to retry',
   '눌러서 다음 단계 →': 'Tap for the next level →',
   '눌러서 시작': 'Tap to start',
   '차 {n}대': ({ n }) => s(n, 'car', 'cars'),
-  '{s}초 안에': '{s}s limit',
-  '이 단계부터: {rules}': 'From this level: {rules}',
   '갈 곳이 없어요 · 되돌리기나 자리 더하기': 'Nowhere to go · Undo or add a spot',
   '줄 맨 앞 차를 누르세요': 'Tap the front car in a lane',
   '길을 못 찾았어요': 'Couldn’t find a way',
@@ -64,7 +74,6 @@ export const en = {
   // 통과 한 줄 (통과 화면·공유 카드)
   '도움 없이': 'no help',
   '자리 더하기': 'extra spot',
-  '{s}초 남기고': '{s}s left',
 
   // 위 줄·버튼
   '남은 차 {n}': '{n} left',
@@ -76,12 +85,10 @@ export const en = {
   '⏱ {s}초': '⏱ {s}s',
 
   // 이어서 할까요?
-  '{mode}지난번 {n}단계까지 했어요': ({ mode, n }) => `Last time you reached ${mode ? 'expert ' : ''}level ${n}`,
   '지금까지 최고 {n}단계 통과': 'Best so far: level {n} cleared',
   '{n}단계부터 이어서': 'Continue from level {n}',
 
   // 화면 읽기 프로그램에 읽어 주는 말
-  '시작! {s}초 안에 차 {n}대를 주차하세요': 'Go! Park {n} cars in {s} seconds',
   '갈 곳이 없어요. 되돌리거나 자리를 더하세요': 'Nowhere to go. Undo or add a spot',
   '주차했어요': 'Parked',
   '임시 주차에 세웠어요': 'Sent to a waiting spot',
@@ -95,9 +102,7 @@ export const en = {
   '{text}. 처음부터 다시 해 보세요 (힌트는 줄지 않았어요)': '{text}. Try again from the start (your hint wasn’t used)',
   '{n}번 줄 맨 앞 차를 보내 보세요': 'Try sending the front car of lane {n}',
   '{n}단계 통과! 화면을 누르면 다음 단계': 'Level {n} cleared. Tap for the next level',
-  '시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터': 'Time’s up. Tap to restart this level',
   '막혔어요. 화면을 누르면 이 단계를 처음부터': 'Stuck. Tap to restart this level',
-  '화면을 누르면 시작': 'Tap the board to start',
   '{n}단계 처음부터': 'Level {n} from the start',
   '지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요': 'You got to level {n} last time. Continue, or start over from level 1?',
   '1단계부터 다시 합니다': 'Starting over from level 1',
