@@ -10,6 +10,9 @@
 // 화살을 빼면 자리가 비기만 하므로, 지금 빠질 수 있는 화살은 나중에도 빠질 수 있다.
 // 그래서 "빠질 수 있는 것부터 아무거나 뺀다"를 되풀이해 다 빠지면 풀리는 판이다 (solveOrder).
 // 단계마다 판은 정해져 있다 - 같은 단계는 누구에게나 같은 판이다 (단계 번호로 난수를 시작한다).
+//
+// 메인 모드는 90초: 1단계부터 전체 90초 안에 단계를 이어 풀고 점수로 겨룬다.
+// 기존 보통 모드는 연습(순위 제외)으로 남는다. 90초 판은 연습과 다른 씨앗이되 전원 같은 판이다.
 
 export const HEARTS = 3 // 한 단계에서 부딪혀도 되는 횟수 (30단계부터 2, 60단계부터 1 - levelSpec)
 export const HINTS = 1 // 한 단계에서 쓸 수 있는 힌트 (40단계부터 0)
@@ -130,6 +133,40 @@ export function levelSpec(level) {
     seed: (Math.imul(n, 2654435761) ^ 0x5bd1e995) >>> 0,
   }
 }
+
+/* ---------- 90초 모드 단계·점수 ---------- */
+
+// 90초 곡선: 판 크기는 연습과 같은 속도로 커지되 화살 수는 min(40, 8+단계)로 묶어
+// 단계가 오를 때 화살 수가 출렁이지 않게 한다. 하트 3·힌트 1·색 5가지는 고정이라 절벽이 없다.
+export function levelSpec90(stage) {
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(stage) || 1))
+  const base = levelSpec(n)
+  // 판은 11칸 너비에서 멈춘다 - 90초 안에 손가락으로 누를 수 있는 칸 크기를 지킨다
+  const cols = Math.min(11, base.cols)
+  return {
+    ...base,
+    cols,
+    rows: Math.min(MAX_ROWS, Math.round(cols * 1.34)),
+    maxArrows: Math.min(40, 8 + n),
+    hearts: HEARTS,
+    hints: HINTS,
+    colors: 5,
+    tries: Math.min(base.tries, 4),
+    seed: (Math.imul(n, 2654435761) ^ 0x90a770) >>> 0,
+  }
+}
+
+/** 90초 점수표. 시간 보너스는 없고 화살·통과 점수가 그 몫을 한다 - 총 90초 상한 보장 */
+export const SCORE90 = { arrow: 10, clearPerStage: 100, perfect: 100, mistake: 30, hint: 50 }
+
+/** 지금 판에서 번 점수 (뺀 화살 수) */
+export const progress90 = (g) => (g.arrows.length - g.left) * SCORE90.arrow
+
+export const clearBonus90 = (stage, perfect) =>
+  SCORE90.clearPerStage * stage + (perfect ? SCORE90.perfect : 0)
+
+export const total90 = (banked, penalties, g) =>
+  Math.max(0, banked - penalties + (g ? progress90(g) : 0))
 
 // 같은 seed 면 어느 브라우저에서나 같은 순서로 나오는 난수 (mulberry32)
 function makeRand(seed) {
@@ -275,7 +312,7 @@ function candidates(path, cols) {
 }
 
 function build(spec, mask, rand) {
-  const { rows, cols, maxLen, seg, tangle } = spec
+  const { rows, cols, maxLen, seg, tangle, maxArrows = Infinity } = spec
   const minLen = Math.max(3, Math.floor(maxLen / 3)) // 막히지 않으면 이만큼은 길게 걷는다
   const owner = new Int16Array(rows * cols).fill(-1)
   for (let i = 0; i < owner.length; i++) if (!mask[i]) owner[i] = -2 // 모양 밖 - 화살을 놓지 않는다 (걷기·시작 칸에서 빠진다)
@@ -285,6 +322,7 @@ function build(spec, mask, rand) {
   }
   const cover = new Int16Array(rows * cols) // 칸마다 그 칸을 머리 앞 줄로 지나는 "지금 빠질 수 있는" 화살 수
   for (const start of shuffle(Array.from({ length: rows * cols }, (_, i) => i), rand)) {
+    if (arrows.length >= maxArrows) break
     if (owner[start] !== -1) continue
     const cands = []
     for (let t = 0; t < 3; t++) cands.push(...candidates(walk(rows, cols, owner, start, minLen + Math.floor(rand() * (maxLen - minLen + 1)), seg, rand), cols))
@@ -361,24 +399,33 @@ export function difficulty(rows, cols, arrows) {
 
 // 만든 판을 몇 개 기억해 둔다 (판은 단계 번호로 정해지고, 만든 뒤에는 아무도 고치지 않는다)
 const made = new Map()
+const made90 = new Map()
 const MADE_KEEP = 3
 
-/** 이 단계의 판. 여러 번 만들어 보고 가장 어려운 것을 낸다 - 같은 난수를 이어 쓰므로 같은 단계면 늘 같은 판이다 */
-export function generate(level) {
-  if (!made.has(level)) {
-    made.set(level, makeBoard(level))
-    if (made.size > MADE_KEEP) made.delete(made.keys().next().value)
+function generateFor(level, spec, cache) {
+  if (!cache.has(level)) {
+    cache.set(level, makeBoard(spec))
+    if (cache.size > MADE_KEEP) cache.delete(cache.keys().next().value)
   }
-  return made.get(level)
+  return cache.get(level)
 }
+
+/** 이 단계의 판. 여러 번 만들어 보고 가장 어려운 것을 낸다 - 같은 난수를 이어 쓰므로 같은 단계면 늘 같은 판이다 */
+export const generate = (level) => generateFor(level, levelSpec(level), made)
+
+/** 90초 단계 판. 연습 판과 씨앗이 달라 같은 단계라도 다른 판이고, 전원에게는 같은 판이다 */
+export const generate90 = (stage) => generateFor(stage, levelSpec90(stage), made90)
 
 /** 다음에 쓸 판을 미리 만들어 둔다 (화면이 쉬는 동안 부르면 단계를 넘길 때 멈칫하지 않는다) */
 export const prepare = (level) => {
   if (level >= 1 && level <= MAX_LEVEL) generate(level)
 }
 
-function makeBoard(level) {
-  const spec = levelSpec(level)
+export const prepare90 = (stage) => {
+  if (stage >= 1 && stage <= MAX_LEVEL) generate90(stage)
+}
+
+function makeBoard(spec) {
   const rand = makeRand(spec.seed)
   const mask = maskOf(spec.rows, spec.cols, spec.shape)
   const room = mask.reduce((n, v) => n + v, 0)
@@ -397,11 +444,11 @@ function makeBoard(level) {
 
 /* ---------- 한 판 ---------- */
 
-function fresh(level, layout = generate(level)) {
+function fresh(level, layout = generate(level), spec = levelSpec(level)) {
   const { rows, cols, arrows, mask, shape } = layout
-  const { hearts, hints, colors } = levelSpec(level)
+  const { hearts, hints, colors } = spec
   return {
-    level, rows, cols, arrows, mask, shape, colors, maxHearts: hearts, maxHints: hints,
+    level, rows, cols, arrows, mask, shape, colors, maxHearts: hearts, maxHints: hints, is90: spec.maxArrows !== undefined,
     owner: ownerOf(rows, cols, arrows),
     gone: arrows.map(() => false),
     left: arrows.length,
@@ -412,8 +459,16 @@ function fresh(level, layout = generate(level)) {
 
 export const createGame = (level = 1) => fresh(Math.min(MAX_LEVEL, Math.max(1, Math.floor(level) || 1)))
 
+/** 90초 모드 새 판 */
+export const createGame90 = (stage = 1) => {
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(stage) || 1))
+  return fresh(n, generate90(n), levelSpec90(n))
+}
+
 /** 같은 단계를 처음부터 (판은 다시 만들지 않는다) */
-export const restart = (game) => fresh(game.level, game)
+export const restart = (game) => fresh(game.level, game, game.is90 ? levelSpec90(game.level) : levelSpec(game.level))
+
+export const restart90 = (game) => fresh(game.level, game, levelSpec90(game.level))
 
 /** (r, c) 칸을 차지한 남은 화살 번호, 없으면 -1 */
 export const arrowAt = (game, r, c) => (inBoard(game.rows, game.cols, r, c) ? game.owner[r * game.cols + c] : -1)

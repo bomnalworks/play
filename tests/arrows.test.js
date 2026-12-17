@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  HEARTS, HINTS, TIMER_FROM, START_SECONDS, TIME_DROP, MIN_SECONDS, TIME_BONUS, secondsPerArrow, bonusSeconds, MAX_COLS, MAX_ROWS, DR, DC, levelSpec, generate, solveOrder, difficulty, bendsOf, shapeOf, maskOf, SHAPES, SHAPE_FROM, rayOf, createGame, restart, arrowAt, blocker, freeArrows, tap, useHint, restore, snapshot, freshSnapshot, timeLimit, expire,
+  HEARTS, HINTS, TIMER_FROM, START_SECONDS, TIME_DROP, MIN_SECONDS, TIME_BONUS, secondsPerArrow, bonusSeconds, MAX_COLS, MAX_ROWS, DR, DC, levelSpec, levelSpec90, generate, generate90, solveOrder, difficulty, bendsOf, shapeOf, maskOf, SHAPES, SHAPE_FROM, rayOf, createGame, createGame90, restart, restart90, arrowAt, blocker, freeArrows, tap, useHint, restore, snapshot, freshSnapshot, timeLimit, expire, SCORE90, progress90, clearBonus90, total90,
 } from '../public/games/arrows/logic.js'
 
 const LEVELS = Array.from({ length: 40 }, (_, i) => i + 1).concat([60, 99, 250, 1000, 9999])
@@ -238,4 +238,40 @@ test('저장한 판을 되살린다, 맞지 않는 값은 버린다', () => {
   assert.equal(restore({ ...good, gone: [order[0], order[0]] }), null)
   assert.equal(restore({ ...good, gone: [999] }), null)
   assert.equal(restore({ ...good, gone: game.arrows.map((_, i) => i) }), null, '다 뺀 판은 되살리지 않는다')
+})
+
+test('90초 곡선: 화살 수 상한 min(40, 8+단계), 판 너비 11칸 상한, 하트·힌트·색 고정', () => {
+  for (const stage of [1, 2, 3, 5, 8, 13, 21, 32, 50]) {
+    const spec = levelSpec90(stage)
+    assert.equal(spec.maxArrows, Math.min(40, 8 + stage))
+    assert.ok(spec.cols <= 11, `${stage}단계 판이 너무 넓다`)
+    assert.deepEqual([spec.hearts, spec.hints, spec.colors], [HEARTS, HINTS, 5])
+    const g = createGame90(stage)
+    assert.ok(g.arrows.length <= spec.maxArrows, `${stage}단계 화살 ${g.arrows.length}개`)
+    assert.ok(solveOrder(g.rows, g.cols, g.arrows), `${stage}단계 90초 판을 못 푼다`)
+  }
+})
+
+test('90초 판: 전원 같은 판이고 풀이 순서로 통과하며, 연습 판과는 씨앗이 다르다', () => {
+  assert.deepEqual(generate90(7), generate90(7))
+  assert.notDeepEqual(generate90(7).arrows, generate(7).arrows)
+  const g = createGame90(7)
+  for (const i of solveOrder(g.rows, g.cols, g.arrows)) assert.equal(tap(g, i).ok, true)
+  assert.ok(g.won)
+  assert.equal(progress90(g), g.arrows.length * SCORE90.arrow)
+  const again = restart90(g)
+  assert.deepEqual(again.arrows, g.arrows)
+  assert.equal(again.left, again.arrows.length)
+  assert.equal(again.is90, true)
+})
+
+test('90초 점수: 부분 진행·통과 보너스·벌점', () => {
+  const g = createGame90(1)
+  assert.equal(progress90(g), 0)
+  tap(g, freeArrows(g)[0])
+  assert.equal(progress90(g), SCORE90.arrow)
+  assert.equal(clearBonus90(1, true), 200)
+  assert.equal(clearBonus90(4, false), 400)
+  assert.equal(total90(500, SCORE90.mistake + SCORE90.hint, g), 500 - 80 + SCORE90.arrow)
+  assert.equal(total90(0, 999, null), 0)
 })

@@ -13,7 +13,11 @@
 .ar-hearts { font-size: 1.05rem; color: #b3261e; letter-spacing: 0.06em; white-space: nowrap; }
 /* 영어는 글자가 길어 모양 이름(· Heart)까지 넣으면 버튼이 두 줄로 꺾인다 - 위 줄에서는 뺀다 (판 모양과 시작 알림으로 보인다) */
 :lang(en) .ar-shape { display: none; }
-@media (prefers-color-scheme: dark) { .ar-hearts { color: #f0786e; } }
+:root.dark .ar-hearts { color: #f0786e; }
+
+/* 90초 카운트다운 막대 (공용 .ninety) - 연습 모드에서는 감춘다 */
+.arrows .ninety { margin-bottom: 10px; }
+.arrows .ninety[hidden] { display: none; }
 
 /* 판 상자. 폭죽 캔버스(.confetti)가 위에 겹친다 */
 .ar-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }

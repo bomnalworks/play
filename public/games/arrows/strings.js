@@ -4,7 +4,22 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export const en = {
   '봄날 화살 퍼즐': 'Bomnal Arrow Puzzle',
-  '전문가': 'Expert',
+  // 90초 모드
+  '90초 게임': '90-Second Game',
+  '90초 게임. 화면을 누르면 시작': '90-second game. Tap the board to start',
+  '1단계부터 · 화살을 빼 점수로 겨뤄요': 'From level 1 · Pull arrows out and play for points',
+  '여유모드': 'Relaxed mode',
+  '시작! {s}초 동안 화살을 빼 점수를 모으세요': 'Go! Pull arrows out and score for {s} seconds',
+  '✈ +{n}점': '✈ +{n} pts',
+  '✈ {n}연속!': '✈ {n}x streak!',
+  '{n}점': '{n} pts',
+  '{n}단계 통과! +{bonus}점': 'Level {n} cleared! +{bonus} pts',
+  '{n}단계 통과! 다음 단계로 갑니다': 'Level {n} cleared! On to the next level',
+  '하트를 다 썼어요. 같은 판을 처음부터 다시 합니다': 'Out of hearts. Restarting the same board',
+  '90초 끝 · {n}단계까지': 'Time’s up · Reached level {n}',
+  '90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더': ({ score, n }) => `Time’s up! ${score} pts, reached level ${n}. Tap to play again`,
+  '눌러서 한 번 더': 'Tap to play again',
+  '지난번 {n}단계까지 했어요': 'Last time you reached level {n}',
 
   // 모양 판 이름 (logic.js SHAPES)
   '하트': 'Heart',
@@ -19,7 +34,6 @@ export const en = {
   // 판 위 글자 (캔버스)
   '+{s}초': '+{s}s',
   '완벽해요!': 'Perfect!',
-  '🔥 {n}연속!': '🔥 {n}x streak!',
   '통과!': 'Cleared!',
   '{n}단계': ({ n, short }) => (short ? `Lv ${n}` : `Level ${n}`), // short: 위 줄 칸 (좁다)
   '{n}단계 통과': 'Level {n} cleared',
@@ -55,7 +69,6 @@ export const en = {
   '⏱ {s}초': '⏱ {s}s',
 
   // 이어서 할까요?
-  '{mode}지난번 {n}단계까지 했어요': ({ mode, n }) => `Last time you reached ${mode ? 'expert ' : ''}level ${n}`,
   '지금까지 최고 {n}단계 통과': 'Best so far: level {n} cleared',
   '{n}단계부터 이어서': 'Continue from level {n}',
 

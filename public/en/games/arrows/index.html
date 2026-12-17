@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Arrow Puzzle - Bomnal Arcade</title>
-<meta name="description" content="A free puzzle where you pull tangled arrows out one by one. Tap an arrow with a clear path to send it flying off the board. Tap a blocked one and you lose a heart. The board grows every level." />
+<meta name="description" content="A free 90-second puzzle where you pull tangled arrows out one by one. Clear levels from level 1 and score points. Tap a blocked arrow and you lose a heart." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/arrows/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Arrow Puzzle - Bomnal Arcade" />
-<meta property="og:description" content="Pull the tangled arrows out in the right order. Tap a blocked one and you lose a heart." />
+<meta property="og:description" content="Pull the tangled arrows out in the right order for 90 seconds and score points. Tap a blocked one and you lose a heart." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/arrows/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -131,7 +131,7 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Arrow Puzzle</h1>
-  <p class="lead intro"><strong>Tap an arrow and it flies toward its head.</strong> Start with arrows that have a clear path and empty the board one by one. Tap a blocked arrow and you lose a heart.</p>
+  <p class="lead intro"><strong>For 90 seconds, tap an arrow and it flies toward its head.</strong> Clear levels from level 1 and score points. Tap a blocked arrow and you lose a heart.</p>
 
   <div class="arrows play">
     <div class="ar-bar">
@@ -144,11 +144,12 @@
     </div>
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
       </div>
       <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
     <div class="fit">
       <div class="ar-wrap fit-board">
         <canvas id="board" class="ar-canvas" width="360" height="468" tabindex="0"
@@ -176,15 +177,16 @@
     <dl>
       <dt>Pulling out</dt><dd><strong>Tap an arrow and it slides the way its head (the triangle) points</strong>, body and all, right off the board. Bent arrows follow their head out, segment by segment.</dd>
       <dt>Blocked</dt><dd>Look straight ahead from the head to the edge of the board. If <strong>any other arrow is in the way</strong>, the arrow bumps into it, comes back, and you lose a heart. Lose all three hearts and you replay the level from the start.</dd>
-      <dt>Clearing a level</dt><dd>Pull out every arrow to move on. It starts on a 5×7 board; as you climb, the board grows (15×20 from level 21) and the arrows get longer and more tangled. A level is the same board for everyone.</dd>
+      <dt>Clearing a level</dt><dd>Pull out every arrow to move on. In 90-second mode the board starts at 5×7 and grows up to 11 columns wide, and the arrow count rises each level but never passes 40. Practice boards grow to 15×20 from level 21. A level is the same board for everyone.</dd>
       <dt>Shape boards</dt><dd>From level 6, even levels put the arrows only inside a <strong>heart, tree, star, donut, house, moon or diamond</strong>. Arrows pass straight over the empty cells outside the shape, so look all the way across any gaps.</dd>
-      <dt>Time</dt><dd><strong>From level 21 there’s a time limit.</strong> You start with 2 seconds per arrow, and that drops 3% every level (about 1 second by level 44, never below 0.5 seconds). <strong>Each arrow you pull out adds 10% of that back</strong> (+0.1s when it’s 1 second). The clock starts when you tap ‘Tap to start’; if time runs out, you replay the level from the start.</dd>
-      <dt>Higher levels</dt><dd>Arrows come in 4 colors from level 25, 2 from level 35, and just one from level 50. You get 2 hearts from level 30 and 1 from level 60, and no hints from level 40.</dd>
+      <dt>Practice time</dt><dd>Practice has a <strong>time limit from level 21</strong>. You start with 2 seconds per arrow, and that drops 3% every level (about 1 second by level 44, never below 0.5 seconds). <strong>Each arrow you pull out adds 10% of that back</strong> (+0.1s when it’s 1 second). The clock starts when you tap ‘Tap to start’; if time runs out, you replay the level from the start.</dd>
+      <dt>Higher practice levels</dt><dd>In practice, arrows come in 4 colors from level 25, 2 from level 35, and just one from level 50. You get 2 hearts from level 30 and 1 from level 60, and no hints from level 40. In 90-second mode you always have 3 hearts, 1 hint and 5 colors.</dd>
       <dt>Zooming</dt><dd>On a big board, <strong>spread two fingers to zoom in</strong> and pinch to zoom out. While zoomed, drag with one finger to move around, and tap ‘Show all’ at the top right to go back. On a computer: Ctrl + mouse wheel (or spread two fingers on a touchpad), and scroll to move while zoomed.</dd>
-      <dt>Expert</dt><dd><strong>A time limit from level 1.</strong> You start with 2 seconds per arrow, and that drops 3% every level (about 1 second by level 24). The time you earn back per arrow works the same as in normal mode. Normal and expert levels are counted separately.</dd>
-      <dt>Hint</dt><dd>Once per level. One arrow you can pull out right now blinks; it picks the one that frees up the most other arrows.</dd>
+      <dt>90-second mode</dt><dd>The main mode. Clear levels from <strong>level 1 within one 90-second clock</strong>. Clearing a level moves you <strong>straight to the next board</strong>. Scoring: +10 per arrow, 100×level for clearing, +100 perfect bonus with no mistakes or hints, −30 per mistake and −50 per hint. When time ends, <strong>partial progress counts</strong>. If you run out of hearts, the same board restarts while the clock keeps running. The clock starts when you tap to start and pauses on another tab. Relaxed mode gives 35% more time but is not ranked globally.</dd>
+      <dt>Practice mode</dt><dd>The former normal mode. Play through levels in order; when you return, you can continue from your last level. Practice records are not ranked.</dd>
+      <dt>Hint</dt><dd>Once per level. One arrow you can pull out right now blinks; it picks the one that frees up the most other arrows. In 90-second mode, using a hint costs 50 points.</dd>
       <dt>Tips</dt><dd>Look first for arrows at the edge of the board that point outward. Pulling one out frees the arrows that were stuck behind it. Scan the line ahead of the head all the way before you tap and you’ll save hearts.</dd>
-      <dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link, or played before this feature existed, don’t count, so start again from level 1 to get ranked.</dd>
+      <dt>Hall of fame</dt><dd>There is one <strong>90-second league</strong>. Higher scores rank higher, and you can leave initials if you place. <strong>Practice mode is not ranked</strong>, and relaxed-mode records do not enter the global ranking.</dd>
       <dt>Keyboard</dt><dd>Arrow keys choose an arrow · Enter (Space) pulls it out · H hint · + − zoom in and out · 0 show all · M sound</dd>
     </dl>
   </section>
@@ -193,9 +195,9 @@
     <h2 id="notes-title">Good to know</h2>
     <ul>
       <li>Boards are <strong>generated in this browser</strong> from the level number. Nothing is downloaded.</li>
-      <li>Your level, board in progress, best record and ranking record (levels and time taken) are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way). On timed boards (expert mode, and from level 21) only the level is saved, and the board starts over.</li>
-      <li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
-      <li>We use Google Analytics cookies to count visits. Only the fact that a game started, was cleared or ended (normal or expert) is counted; <strong>your level and moves are not sent.</strong></li>
+      <li>Your practice level, board in progress, best record, best 90-second score and mode setting are saved <strong>only in this browser</strong>. Only when you leave initials in the <strong>hall of fame</strong> are your initials, score and date saved on the ranking server. When you return to practice, you’re asked whether to continue or start over from level 1 (your best record stays either way). On timed practice boards (from level 21) only the level is saved, and the board starts over.</li>
+      <li>When you clear a practice level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that a game started, was cleared or ended is counted; <strong>your level and moves are not sent.</strong></li>
     </ul>
   </section>
 </main>
