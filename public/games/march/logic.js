@@ -74,21 +74,21 @@ export function levelSpec(level) {
   const k = Math.min(L, 60) - 1
   const speed = 150 + 3 * Math.min(L - 1, 40)
   const gap = Math.max(360, 420 - 3 * (L - 1))
-  // 한 판 길이(초): 20초에서 시작해 단계마다 6초씩, 1분 55초까지. 90초가 넘는 판부터 뒤쪽에 운 구간이 생긴다
-  const sec = Math.min(115, 20 + 6 * (L - 1))
+  // 한 판 길이(초): 20초에서 시작해 단계마다 4초씩, 1분 55초까지. 90초가 넘는 판부터 뒤쪽에 운 구간이 생긴다
+  const sec = Math.min(115, 20 + 4 * (L - 1))
   return {
     level: L,
     rows: Math.max(5, Math.round((sec * speed - FIRST - gap) / gap)),
     speed,
     gap,
-    crowd: L === 1 ? 0.5 : Math.min(0.4, 0.25 + 0.01 * L), // 중간 보스 (앞 중간 보스에서 세 줄 넘게 떨어져야 나온다)
+    crowd: L === 1 ? 0.25 : Math.min(0.4, 0.25 + 0.01 * L), // 중간 보스 (앞 중간 보스에서 세 줄 넘게 떨어져야 나온다)
     guard: L < 3 ? 0 : Math.min(0.45, 0.14 + 0.03 * (L - 3)),
     three: L < 6 ? 0 : Math.min(0.4, 0.1 + 0.03 * (L - 6)),
     trap: Math.min(0.5, 0.2 + 0.03 * k),
     easy: Math.max(0.12, 0.55 - 0.035 * k),
     slack: 0.08, // 가장 잘 골랐을 때도 이만큼은 남게 (대장 성 체력의 위쪽 한계)
-    // 대장 성 체력: 열에 아홉 번 맞게 고르는 사람이 이 비율쯤 이기게 맞춘다 (1단계 65% → 15단계부터 20%)
-    pass: Math.max(0.2, 0.65 - 0.032 * k),
+    // 대장 성 체력: 열에 아홉 번 맞게 고르는 사람이 이 비율쯤 이기게 맞춘다 (1단계 65% → 12단계부터 30%)
+    pass: Math.max(0.3, 0.65 - 0.032 * k),
     target: 20 + 6 * Math.min(L, 40), // 병사 수가 이 근처에 머물게 길을 낸다
   }
 }
@@ -184,8 +184,8 @@ function lesserPair(n, rng) {
 // 운 구간 칸: 숫자가 범위로만 보인다 (+·− 만). 가끔 '?' 문
 function luckify(cell, n, rng) {
   if (cell.op === '+' || cell.op === '-') {
-    const lo = Math.max(1, Math.round(cell.v * 0.4))
-    const hi = Math.max(lo + 2, Math.round(cell.v * 1.6))
+    const lo = Math.max(1, Math.round(cell.v * 0.6))
+    const hi = Math.max(lo + 2, Math.round(cell.v * 1.4))
     return { op: cell.op, lo, hi, v: Math.round((lo + hi) / 2), ...(cell.guard ? { guard: cell.guard } : {}) }
   }
   return cell
@@ -261,7 +261,7 @@ function gateRow(n, spec, rng, luck) {
   }
   if (luck) {
     cells = cells.map((c) => (rng() < 0.6 ? luckify(c, n, rng) : c))
-    if (rng() < 0.3) cells[Math.floor(rng() * cells.length)] = mystery(n, rng)
+    if (rng() < 0.15) cells[Math.floor(rng() * cells.length)] = mystery(n, rng)
   }
   // 같은 결과가 나오는 칸이 둘이면 하나를 조금 바꾼다 (고르는 맛이 없으니까)
   const means = cells.map((c) => cellMean(n, c))
