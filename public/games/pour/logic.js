@@ -7,6 +7,9 @@
 // 관 하나는 바닥 → 위 순서의 색 번호 배열이다. 색 번호는 0 부터, 색마다 정확히 CAP 칸이 있다.
 // 단계마다 판은 정해져 있다 - 같은 단계는 누구에게나 같은 판이다 (단계 번호로 난수를 시작한다).
 // 판을 낼 때 풀이(solve)를 직접 찾아 보고, 풀리는 판만 낸다.
+//
+// 메인 모드는 90초: 1단계부터 전체 90초 안에 단계를 이어 풀고 점수로 겨룬다.
+// 기존 보통 모드는 연습(순위 제외)으로 남는다. 90초 판은 연습과 다른 씨앗이되 전원 같은 판이다.
 
 export const CAP = 4 // 관 하나에 드는 칸
 export const MAX_COLORS = 12
@@ -46,6 +49,46 @@ export function levelSpec(level) {
     seed: (Math.imul(n, 2654435761) ^ 0x2f6b1c3d) >>> 0,
   }
 }
+
+/* ---------- 90초 모드 단계·점수 ---------- */
+
+// 90초 곡선: 색 3→5→7→9가지로 압축한다. 4단계부터 짝수 단계는 가린 판이다.
+const COLORS90 = [3, 5, 7, 9]
+export function levelSpec90(stage) {
+  const n = Math.min(MAX_LEVEL, Math.max(1, Math.floor(stage) || 1))
+  const colors = COLORS90[Math.min(n, COLORS90.length) - 1]
+  return {
+    level: n,
+    colors,
+    empties: EMPTIES,
+    hidden: n >= 4 && n % 2 === 0,
+    undos: 3,
+    hints: 1,
+    extra: 1,
+    tries: colors <= 5 ? 1 : colors <= 7 ? 2 : 4,
+    seed: (Math.imul(n, 2246822519) ^ 0x90c0ffee) >>> 0,
+  }
+}
+
+/** 90초 점수표. 시간 보너스는 없고 관 완성이 그 몫을 한다 - 총 90초 상한 보장 */
+export const SCORE90 = { tube: 100, clearPerStage: 300, perfect: 100, pour: 2, help: 50 }
+
+/** 지금 판에서 번 점수 (완성한 관 - 붓기). 되돌리면 완성 관이 풀려 저절로 줄어든다 */
+export function progress90(g) {
+  const done = g.tubes.filter((t) => isDone(t)).length
+  return done * SCORE90.tube - g.moves * SCORE90.pour
+}
+
+/** 단계 통과 보너스 (완벽 = 도움·재시작 없이 통과) */
+export const clearBonus90 = (stage, perfect) =>
+  SCORE90.clearPerStage * stage + (perfect ? SCORE90.perfect : 0)
+
+/**
+ * 90초 총점: 통과 단계에서 확정된 점수(banked) - 도움 벌점 합(penalties, 양수)
+ * + 지금 판 부분 진행. 막혀서 같은 판을 다시 시작하면 부분 진행만 사라지고 벌점은 남는다.
+ */
+export const total90 = (banked, penalties, g) =>
+  Math.max(0, banked - penalties + (g ? progress90(g) : 0))
 
 // 같은 seed 면 어느 브라우저에서나 같은 순서로 나오는 난수 (mulberry32)
 function makeRand(seed) {
@@ -190,12 +233,11 @@ function deal(spec, rand) {
 }
 
 const cache = new Map() // 단계 → 판 (최근 몇 개만)
+const cache90 = new Map() // 90초 단계 → 판
 const CACHE_SIZE = 3
 
-/** 단계 번호로 판을 만든다. 같은 단계는 언제나 같은 판 */
-export function generate(level) {
-  const spec = levelSpec(level)
-  const hit = cache.get(spec.level)
+function generateFor(spec, boards) {
+  const hit = boards.get(spec.level)
   if (hit) return { ...hit, tubes: hit.tubes.map((t) => t.slice()) }
   const rand = makeRand(spec.seed)
   let best = null
@@ -208,14 +250,25 @@ export function generate(level) {
     if (!best || score > best.score) best = { tubes, score, steps: res.moves.length }
   }
   const board = { level: spec.level, tubes: best.tubes, steps: best.steps }
-  cache.set(spec.level, board)
-  while (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value)
+  boards.set(spec.level, board)
+  while (boards.size > CACHE_SIZE) boards.delete(boards.keys().next().value)
   return { ...board, tubes: board.tubes.map((t) => t.slice()) }
 }
+
+/** 단계 번호로 판을 만든다. 같은 단계는 언제나 같은 판 */
+export const generate = (level) => generateFor(levelSpec(level), cache)
+
+/** 90초 단계 판. 연습 판과 씨앗이 달라 같은 단계라도 다른 판이고, 전원에게는 같은 판이다 */
+export const generate90 = (stage) => generateFor(levelSpec90(stage), cache90)
 
 /** 다음 단계 판을 미리 만들어 둔다 (화면이 쉴 때) */
 export function prepare(level) {
   generate(level)
+}
+
+/** 다음 90초 단계 판을 미리 만들어 둔다 */
+export function prepare90(stage) {
+  generate90(stage)
 }
 
 /* ---------- 한 판 ---------- */
@@ -223,6 +276,12 @@ export function prepare(level) {
 export function createGame(level) {
   const spec = levelSpec(level)
   return gameOf(spec, generate(spec.level).tubes)
+}
+
+/** 90초 모드 새 판 */
+export function createGame90(stage) {
+  const spec = levelSpec90(stage)
+  return gameOf(spec, generate90(spec.level).tubes)
 }
 
 // 단계 규칙과 관으로 처음 상태의 판을 만든다 (판을 새로 만들지는 않는다 - restore 가 저장된 관으로도 쓴다)
@@ -272,6 +331,9 @@ export function expire(game) {
 
 /** 같은 단계를 처음부터 */
 export const restart = (game) => createGame(game.level)
+
+/** 90초 같은 단계를 처음부터 */
+export const restart90 = (game) => createGame90(game.level)
 
 /** 이 관이 지금 더 손댈 일 없이 끝났나 */
 export const tubeDone = (game, i) => isDone(game.tubes[i])
