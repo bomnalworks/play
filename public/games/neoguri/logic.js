@@ -443,6 +443,7 @@ function collect(g) {
     if (fruit.taken || !hits(pb, fruit.box)) continue
     fruit.taken = true
     g.score += fruit.score
+    g.lastPick = fruit.score // 화면 팝업이 얼마를 받았는지 알 수 있게
     g.hunger = Math.min(1, g.hunger + FRUIT_FEED)
     emit(g, 'pick')
   }
