@@ -40,12 +40,12 @@ const label90 = (b, rest) => (b === BOARD_90 ? ['90초 리그'] : rest(b))
 // min·max: 말이 안 되는 점수를 거른다 (브라우저가 보내는 값이라 조작할 수 있다 - 범위로만 막는다)
 // label(board): 순위표에 붙는 판 이름 [원문, 자리 값]. 판이 하나뿐인 게임은 없다. name·unit·label 원문은 화면 글자라 js/strings.js 에 번역이 있다 (scores.js 가 옮긴다)
 export const GAMES = {
-  // 뱀 게임: 사과 하나 10점 + 단계 보너스. 1단계부터 한 판만 올라온다
-  // daily: 오늘의 판 순위표도 받는다 (boards 의 'all' 과 따로)
+  // 뱀 게임: 메인 모드는 90초(사과·콤보·단계 통과·남은 하트 점수). 연습은 순위 제외
+  // daily: 오늘의 90초 순위표도 받는다 (boards 의 '90s' 와 따로, 점수 단위도 '점' - scoreOk·unitOf)
+  // all·expert 는 90초 전환 전 보통·전문가 리그 기록을 읽기 위해 남겨 둔다
   snake: {
-    // 순위: 통과한 단계 → 같으면 걸린 시간 (stageTimeScore). 보통 리그(all)·전문가 리그(expert)·오늘의 판 따로
     name: '봄날 뱀 게임', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], daily: true, points90: { min: 10, max: 999990 },
-    label: (b) => label90(b, (x) => (x.startsWith('d') ? ['오늘의 판 · {m}월 {d}일', { m: Number(x.slice(5, 7)), d: Number(x.slice(7, 9)) }] : [x === 'expert' ? '전문가 리그' : '보통 리그'])),
+    label: (b) => label90(b, (x) => (x.startsWith('d') ? ['오늘의 90초 · {m}월 {d}일', { m: Number(x.slice(5, 7)), d: Number(x.slice(7, 9)) }] : [x === 'expert' ? '전문가 리그' : '보통 리그'])),
     // 1단계는 사과 5개 - 아무리 빨라도 한 단계에 3초는 걸린다
     min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
@@ -106,17 +106,21 @@ export function cleanName(raw) {
 export const boardOk = (game, board) =>
   Boolean(GAMES[game]?.boards.includes(String(board)) || (GAMES[game]?.daily && dailyOk(String(board))))
 
+// 오늘의 90초 날짜 판인가 (뱀 게임만 daily - 그 판도 90초 점수 단위다)
+const isDailyBoard = (g, board) => Boolean(g?.daily && /^d\d{8}$/.test(String(board)))
+
 /** 이 게임·판에 올릴 수 있는 점수인가 (정수, 범위 안) */
 export function scoreOk(game, board, score) {
   if (!boardOk(game, board) || !Number.isInteger(score)) return false
   const g = GAMES[game]
-  // 90초 판은 단위가 '점'이라 범위가 다르다 (points90 이 없으면 게임 기본 범위)
-  if (String(board) === BOARD_90 && g.points90) return score >= g.points90.min && score <= g.points90.max
+  // 90초 판(오늘의 90초 날짜 판 포함)은 단위가 '점'이라 범위가 다르다 (points90 이 없으면 게임 기본 범위)
+  if ((String(board) === BOARD_90 || isDailyBoard(g, board)) && g.points90) return score >= g.points90.min && score <= g.points90.max
   return score >= g.min(String(board)) && score <= g.max(String(board))
 }
 
-/** 이 판의 점수 단위. 90초 판은 게임 기본 단위와 달라도 항상 '점'이다 */
-export const unitOf = (game, board) => (String(board) === BOARD_90 ? '점' : GAMES[game]?.unit)
+/** 이 판의 점수 단위. 90초 판(오늘의 90초 포함)은 게임 기본 단위와 달라도 항상 '점'이다 */
+export const unitOf = (game, board) =>
+  String(board) === BOARD_90 || isDailyBoard(GAMES[game], board) ? '점' : GAMES[game]?.unit
 
 const beats = (better, a, b) => (better === 'high' ? a > b : a < b)
 

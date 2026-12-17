@@ -3,8 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import {
-  STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, createGame, flip, hideMiss, isFaceUp,
-  expertLimitMs, expertPairSeconds, EXPERT_MIN_PAIR_SECONDS,
+  STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, peekSeconds, createGame, createGame90, flip, hideMiss, isFaceUp,
+  SCORE90, streakBonus90, clearBonus90, nextStage90, createRun90, scoreFlip90, finalScore90,
 } from '../public/games/memory/logic.js'
 
 test('테마마다 적어 둔 그림 수가 실제 카드 파일 수와 같고, 5단계에 모자라지 않다', () => {
@@ -106,11 +106,69 @@ test('짝을 다 찾으면 끝난다', () => {
   }
 })
 
-test('전문가 시간: 짝 하나에 5초, 깰 때마다 2%씩 줄고 2.5초에서 멈춘다', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map((s) => expertLimitMs(s) / 1000), [10, 30, 50, 75, 105])
-  assert.equal(expertPairSeconds(0), 5)
-  for (let n = 1; n < 100; n++) assert.ok(expertPairSeconds(n) <= expertPairSeconds(n - 1))
-  assert.equal(expertPairSeconds(9999), EXPERT_MIN_PAIR_SECONDS)
-  assert.equal(expertLimitMs(5, 9999), Math.ceil(pairsOf(5) * EXPERT_MIN_PAIR_SECONDS) * 1000)
-  assert.equal(expertLimitMs(1, 1), Math.ceil(2 * 5 * 0.98) * 1000)
+test('미리 보기는 단계마다 2~6초로 늘어난다', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(peekSeconds), [2, 3, 4, 5, 6])
+  assert.equal(peekSeconds(99), 6)
+})
+
+test('90초 배치는 씨앗 고정이라 전원에게 같고, 그림 번호는 0부터 쌍 수만큼만 쓴다', () => {
+  for (let stage = 1; stage <= MAX_STAGE; stage++) {
+    const a = createGame90(stage)
+    const b = createGame90(stage)
+    assert.deepEqual(a.cards, b.cards, `${stage}단계 배치가 다르다`)
+    assert.equal(a.cards.length, pairsOf(stage) * 2)
+    const counts = new Map()
+    for (const f of a.cards) counts.set(f, (counts.get(f) ?? 0) + 1)
+    assert.deepEqual([...counts.keys()].sort((x, y) => x - y), [...Array(pairsOf(stage)).keys()])
+    for (const n of counts.values()) assert.equal(n, 2)
+  }
+  // 단계가 다르면 배치도 다르고, 5단계 재배열(lap)도 새 배치다
+  assert.notDeepEqual(createGame90(5, 0).cards, createGame90(5, 1).cards)
+  assert.deepEqual(createGame90(5, 1).cards, createGame90(5, 1).cards)
+  assert.equal(createGame90(99).stage, MAX_STAGE)
+})
+
+test('90초 점수: 짝 100 + 연속 보너스(25씩, 상한 100) + 클리어 200×단계 − 틀림 15', () => {
+  assert.equal(streakBonus90(1), 0)
+  assert.equal(streakBonus90(2), 25)
+  assert.equal(streakBonus90(5), 100)
+  assert.equal(streakBonus90(99), SCORE90.streakMax)
+  assert.equal(clearBonus90(3), 600)
+
+  const run = createRun90()
+  assert.equal(scoreFlip90(run, 1, 'match'), 100) // 첫 짝
+  assert.equal(scoreFlip90(run, 1, 'match', true), 100 + 25 + 200) // 2연속 + 1단계 클리어
+  assert.equal(run.cleared, 1)
+  assert.equal(scoreFlip90(run, 2, 'miss'), -15)
+  assert.equal(run.streak, 0) // 틀리면 연속이 끊긴다
+  assert.equal(scoreFlip90(run, 2, 'match'), 100) // 보너스 없이 다시 시작
+  assert.equal(run.score, 100 + 325 - 15 + 100)
+  assert.equal(scoreFlip90(run, 2, 'first'), 0) // 첫 장은 점수 없음
+})
+
+test('90초 최종 점수는 부분 진행까지 세되 0 아래로 안 내려간다', () => {
+  const run = createRun90()
+  scoreFlip90(run, 1, 'miss')
+  scoreFlip90(run, 1, 'miss')
+  assert.equal(finalScore90(run), 0)
+  scoreFlip90(run, 1, 'match')
+  assert.equal(finalScore90(run), 100 - 30)
+})
+
+test('90초 단계 진행: 1→5단계 뒤에는 5단계를 반복한다', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(nextStage90), [2, 3, 4, 5, 5])
+})
+
+test('90초 판을 실제로 뒤집어 깨면 클리어 점수까지 쌓인다', () => {
+  const g = createGame90(1)
+  const run = createRun90()
+  for (const face of [0, 1]) {
+    const [a, b] = pairOf(g, face)
+    assert.equal(flip(g, a), 'first')
+    const res = flip(g, b)
+    assert.equal(res, 'match')
+    scoreFlip90(run, g.stage, res, g.done)
+  }
+  assert.equal(g.done, true)
+  assert.equal(run.score, 100 + 125 + 200)
 })

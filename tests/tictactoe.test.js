@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {
   EMPTY, O, X, other, emptyBoard, openCells, winLine, outcome, createGame, play, chooseMove, LEVELS,
   moveSeconds, timeOut, EXPERT_START_SECONDS, EXPERT_MIN_SECONDS,
+  SPRINT, SCORE90, createRun90, applyResult90,
 } from '../public/games/tictactoe/logic.js'
 
 const parse = (s) => s.replace(/\s/g, '').split('').map((ch) => (ch === 'O' ? O : ch === 'X' ? X : EMPTY))
@@ -105,4 +106,44 @@ test('전문가: 시간이 다 되면 그 판은 지고, 더 둘 수 없다', ()
   assert.equal(g.timeUp, true)
   assert.equal(play(g, 0), false)
   assert.equal(timeOut(g, X), false) // 두 번 끝나지 않는다
+})
+
+test('90초 연전: 판 간격 0.6초 · 컴퓨터 대기 180ms · 한 수 6초', () => {
+  assert.deepEqual(SPRINT, { moveMs: 6000, cpuMs: 180, gapMs: 600 })
+})
+
+test('90초 점수: 승 100 · 무 40(고급 120) · 패 -20, 총점은 0 아래로 안 간다', () => {
+  const run = createRun90()
+  assert.equal(applyResult90(run, 'w', 'easy'), 100)
+  assert.equal(applyResult90(run, 'd', 'normal'), 40)
+  assert.equal(applyResult90(run, 'd', 'hard'), 120) // 고급은 지지 않으니 무가 천장
+  assert.equal(applyResult90(run, 'l', 'hard'), -20)
+  assert.equal(run.score, 240)
+  assert.deepEqual([run.w, run.d, run.l, run.games], [1, 2, 1, 4])
+  const poor = createRun90()
+  assert.equal(applyResult90(poor, 'l', 'easy'), -20)
+  assert.equal(poor.score, 0) // 음수로 내려가지 않는다
+})
+
+test('90초 연승 보너스: 2연승부터 +20씩, 최대 +100, 무·패면 끊긴다', () => {
+  const run = createRun90()
+  const gains = Array.from({ length: 8 }, () => applyResult90(run, 'w', 'normal'))
+  assert.deepEqual(gains, [100, 120, 140, 160, 180, 200, 200, 200]) // 6연승부터 상한
+  assert.equal(run.streak, 8)
+  assert.equal(run.bestStreak, 8)
+  applyResult90(run, 'd', 'normal')
+  assert.equal(run.streak, 0)
+  assert.equal(applyResult90(run, 'w', 'normal'), 100) // 보너스 없이 다시 시작
+  applyResult90(run, 'l', 'normal')
+  assert.equal(run.streak, 0)
+  assert.equal(run.bestStreak, 8)
+})
+
+test('90초 선공 교대: 첫 판은 사람, 판마다 바뀐다', () => {
+  const run = createRun90()
+  assert.equal(run.first, O)
+  applyResult90(run, 'w', 'easy')
+  assert.equal(run.first, X)
+  applyResult90(run, 'l', 'easy')
+  assert.equal(run.first, O)
 })

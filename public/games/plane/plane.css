@@ -10,7 +10,7 @@
 
 .pl-sky {
   display: block; width: 100%; height: auto; aspect-ratio: var(--aspect); margin: 0 auto;
-  background: #1c1714; border: 1px solid var(--line); border-radius: 12px;
+  background: #2F4A3C; /* 짙은 초록 새벽 (아침 동굴) */ border: 1px solid var(--line); border-radius: 12px;
   touch-action: none; /* 누르고 있어도 화면이 밀리거나 확대되지 않게 */
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   cursor: pointer;
@@ -23,3 +23,8 @@
 @media (max-width: 600px) {
   .pl-bar { margin-top: 8px; }
 }
+
+/* 90초 카운트다운 막대 (공용 .ninety) - 연습 모드에서는 감추고, 채움은 테라코타 */
+.plane .ninety { margin-bottom: 10px; }
+.plane .ninety[hidden] { display: none; }
+.plane .ninety-fill { background: var(--bom-terracotta, #C46A4A); }

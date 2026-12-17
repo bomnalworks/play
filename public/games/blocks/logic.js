@@ -4,6 +4,11 @@
 // 가로 한 줄이나 세로 한 줄이 다 차면 그 줄이 지워진다 (가로·세로가 같이 차면 같이 지워진다).
 // 세 개를 다 놓으면 새 세 개가 나오고, 남은 조각 어느 것도 놓을 데가 없으면 끝이다. 조각은 돌릴 수 없다.
 //
+// 메인 모드는 90초: 첫 조각을 놓는 순간부터 90초 카운트다운(ui.js, js/ninety.js) 안에 점수를 모은다.
+// 조각 순서는 고정 씨앗이라 전원에게 같다 (createGame90). 하나도 안 들어가는 묶음은 기존처럼 다시 뽑으므로
+// 그 구제를 받은 판부터는 순서가 갈릴 수 있다 - 죽지 않게 하는 쪽을 택했다.
+// 기존 보통 모드는 연습(순위 제외)으로 남고, 연습 조각은 판마다 새로 뽑는다.
+//
 // 판은 길이 64 배열(왼쪽 위부터 가로로), -1 빈칸 · 0~COLORS-1 그 칸 블록의 색 번호.
 // 조각은 { shape: SHAPES 번호, color: 색 번호 }. 놓고 나면 그 자리는 null 이다.
 
@@ -12,18 +17,23 @@ export const TRAY = 3 // 한 번에 나오는 조각 수
 export const COLORS = 7 // 조각 색 가짓수 (색 자체는 ui.js)
 export const EMPTY = -1
 export const COMBO_GRACE = 3 // 이만큼 연달아 한 줄도 못 지우면 콤보가 끊긴다
-export const PERFECT_BONUS = 300 // 판을 싹 비우면 더 주는 점수
+export const PERFECT_BONUS = 150 // 판을 싹 비우면 더 주는 점수 (90초 전환 때 300에서 낮춤 - 한 번의 운으로 순위가 갈리지 않게)
 const DEAL_TRIES = 30 // 새 세 개가 하나도 안 들어가면 다시 뽑는 횟수
 
-// 전문가 모드: 조각 하나를 놓는 제한 시간. 처음 PIECE_SECONDS 초, 새 조각 세 개(한 묶음)가 나올 때마다
-// PIECE_TIME_DROP 만큼 줄고 MIN_PIECE_SECONDS 에서 멈춘다 (2% 면 49묶음 - 조각 150개쯤 - 에서 바닥).
-// 조각을 하나 놓을 때마다 시계를 다시 채운다. 첫 조각을 놓기 전에는 시계가 돌지 않는다 (ui.js)
-export const PIECE_SECONDS = 8
-export const PIECE_TIME_DROP = 0.02
-export const MIN_PIECE_SECONDS = 3
+// 90초 모드 조각 씨앗. 고정이라 전원에게 같은 순서로 조각이 나온다
+export const SEED90 = 0x90b10c
 
-/** 지금까지 새로 나온 조각 묶음 수(dealt)일 때 조각 하나에 주는 시간(초) */
-export const pieceSeconds = (dealt) => Math.max(MIN_PIECE_SECONDS, PIECE_SECONDS * (1 - PIECE_TIME_DROP) ** Math.max(0, dealt))
+// 같은 seed 면 어느 브라우저에서나 같은 순서로 나오는 난수 (mulberry32 - arrows 와 같은 식)
+export function makeRand(seed) {
+  let s = seed >>> 0
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 
 // 기본 모양 - '#' 칸, '.' 빈 곳, '/' 줄바꿈. 돌린 모양(mirror 면 뒤집은 모양까지)은 아래에서 만든다.
 // weight 는 그 모양이 나올 몫이고, 돌린 모양끼리 똑같이 나눠 갖는다
@@ -175,8 +185,16 @@ const checkOver = (game) => !game.tray.some((p) => p && fitsAnywhere(game.board,
 
 export function createGame(rand = Math.random) {
   // dealt: 처음 세 개 뒤로 새로 나온 묶음 수 · lines: 지운 줄 합 · bestCombo: 이 판 가장 큰 콤보 (공유 카드에 쓴다)
-  const game = { board: emptyBoard(), tray: [], score: 0, combo: 0, idle: 0, moves: 0, dealt: 0, lines: 0, bestCombo: 0, over: false, timeUp: false }
+  const game = { board: emptyBoard(), tray: [], score: 0, combo: 0, idle: 0, moves: 0, dealt: 0, lines: 0, bestCombo: 0, over: false, timeUp: false, is90: false }
   deal(game, rand)
+  game.over = checkOver(game)
+  return game
+}
+
+/** 90초 모드 새 판. 조각 순서는 씨앗으로 정해져 전원에게 같고, place 가 game.rand 를 이어 쓴다 */
+export function createGame90(seed = SEED90) {
+  const game = { board: emptyBoard(), tray: [], score: 0, combo: 0, idle: 0, moves: 0, dealt: 0, lines: 0, bestCombo: 0, over: false, timeUp: false, is90: true, rand: makeRand(seed) }
+  deal(game, game.rand)
   game.over = checkOver(game)
   return game
 }
@@ -185,7 +203,8 @@ export function createGame(rand = Math.random) {
  * 아래 줄 slot 번째 조각을 (r, c) 를 왼쪽 위로 해서 놓는다. 못 놓으면 null.
  * 돌려주는 것: 얻은 점수, 놓인 칸, 지운 줄과 칸(지우기 전 색 포함), 콤보, 판을 비웠는지, 새 세 개가 나왔는지
  */
-export function place(game, slot, r, c, rand = Math.random) {
+export function place(game, slot, r, c, rand) {
+  const rng = rand ?? game.rand ?? Math.random // 90초 판은 씨앗 난수를 이어 쓴다
   const piece = game.tray[slot]
   if (game.over || !piece || !canPlace(game.board, piece.shape, r, c)) return null
   const shape = SHAPES[piece.shape]
@@ -218,7 +237,7 @@ export function place(game, slot, r, c, rand = Math.random) {
   game.moves += 1
   const dealt = game.tray.every((p) => !p)
   if (dealt) {
-    deal(game, rand)
+    deal(game, rng)
     game.dealt += 1
   }
   game.over = checkOver(game)
@@ -241,7 +260,7 @@ export function restore(saved) {
   const game = {
     board: board.slice(),
     tray: tray.map((p) => (p ? { shape: p.shape, color: p.color } : null)),
-    score, combo, idle, moves, dealt, lines, bestCombo, over: false, timeUp: false,
+    score, combo, idle, moves, dealt, lines, bestCombo, over: false, timeUp: false, is90: false,
   }
   game.over = checkOver(game)
   return game
@@ -250,7 +269,7 @@ export function restore(saved) {
 /** 저장할 몫만 (over 는 되살릴 때 다시 센다) */
 export const snapshot = ({ board, tray, score, combo, idle, moves, dealt, lines, bestCombo }) => ({ board, tray, score, combo, idle, moves, dealt, lines, bestCombo })
 
-/** 전문가 모드에서 시간이 다 됐다. 이미 끝난 판이면 false */
+/** 90초가 다 됐다. 이미 끝난 판이면 false */
 export function expire(game) {
   if (game.over) return false
   game.over = true

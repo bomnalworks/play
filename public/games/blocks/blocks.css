@@ -2,18 +2,24 @@
 
 .blocks {
   --aspect: calc(360 / 466); /* 게임 화면 모양 - 폰에서 남는 높이에 맞출 때 쓴다 (game.css .fit) */
+  --bom-cream: #FAF3E3; --bom-green: #2F4A3C; --bom-terracotta: #C46A4A; /* 봄날웍스 브랜드 3색 */
   max-width: 420px; margin: 0 auto 18px;
 }
+
+/* 90초 카운트다운 막대 (공용 .ninety) - 연습 모드에서는 감춘다 */
+.blocks .ninety { margin-bottom: 10px; }
+.blocks .ninety[hidden] { display: none; }
 
 .bk-bar { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .bk-bar .spacer { flex: 1; }
 .bk-bar button { padding: 7px 12px; font-size: 0.85rem; align-self: center; }
-.bk-score { font-size: 1.5rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; }
+.bk-score { font-size: 1.5rem; font-weight: 800; color: var(--bom-green); font-variant-numeric: tabular-nums; }
+:root.dark .bk-score { color: var(--bom-cream); }
 .bk-best { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
 /* 콤보 "콤보 ×3 ●●○" - 콤보가 오르면 한 번 튄다 */
 .bk-combo {
-  font-size: 0.8rem; font-weight: 800; color: var(--on-brand-2); background: var(--brand-2);
+  font-size: 0.8rem; font-weight: 800; color: var(--bom-cream); background: var(--bom-terracotta);
   padding: 2px 8px; border-radius: 999px; white-space: nowrap; letter-spacing: 0.02em;
 }
 .bk-combo.pop { animation: bk-pop 0.32s ease-out; }
@@ -24,13 +30,15 @@
 .bk-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
 .bk-canvas {
   display: block; width: 100%; height: 100%;
-  background: var(--paper-up); border: 1px solid var(--line); border-radius: 14px;
+  background: var(--bom-cream); border: 1px solid var(--bom-green); border-radius: 14px;
   touch-action: none; /* 끄는 동안 화면이 밀리거나 확대되지 않게 */
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.bk-canvas:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+.bk-canvas:focus-visible { outline: 2px solid var(--bom-terracotta); outline-offset: 2px; }
 
 @media (max-width: 600px) {
   .bk-bar { margin-bottom: 6px; }
   .bk-score { font-size: 1.3rem; }
 }
+
+:root.dark .bk-canvas { background: #22332a; }

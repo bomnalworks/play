@@ -1,40 +1,46 @@
 // 봄날 뱀 게임 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 최고 기록·가장 멀리 간 단계(모드별)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 1단계부터 한 판만)
-// 기록 = 통과한 단계 수, 같으면 걸린 시간(뱀이 움직인 시간만 - 멈춤·단계 사이 쉬는 때는 안 센다)
-// 모드: 보통 · 전문가(1.25배) · 오늘의 판(보통 빠르기, 날짜로 사과 자리가 정해져 모두 같은 판)
+// 메인 모드는 90초: 1단계부터 전체 90초 카운트다운(js/ninety.js) 안에 단계를 이어 가며 점수로 겨룬다.
+// 사과 자리는 고정 씨앗이라 전원에게 같고, 통과·충돌 뒤에는 잠깐 쉬고 저절로 다음 판이 출발한다(시계는 계속 간다).
+// 오늘의 90초는 날짜 씨앗으로 그날만 모두 같은 판. 기존 보통 모드는 연습(순위 제외)으로 남는다.
+// 최고 기록·가장 멀리 간 단계(연습)와 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js, 90초 리그·오늘의 90초만)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
+import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } from '../../js/ninety.js'
 import { stageTimeScore, splitStageTime, dailyBoard, kstDay } from '../../js/scores-rules.js'
 import { formatTime } from '../../js/timer.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
 import { celebrate } from '../../js/celebrate.js'
-import { makeT, monthDay } from '../../js/lang.js'
+import { makeT, monthDay, num } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import {
   N, FLOOR, HOLE, LAP, createGame, turn, go, tick, nextStage, retryStage, tickOf, speedOf, hasTrap, holeCells,
-  applesLeft, daySeed,
+  applesLeft, daySeed, isTimedMode, clearBonus90, finalScore90, expire90,
 } from './logic.js'
 
-// 최고 기록 (stageTimeScore 값). 오늘의 판은 { day, best } 로 그날 것만
-const BEST_KEYS = { normal: 'bomnal-snake-best-v2', expert: 'bomnal-snake-expert-best-v2', daily: 'bomnal-snake-daily-best-v1' }
-const MODES = ['normal', 'expert', 'daily']
-const BOARD = { normal: 'all', expert: 'expert' } // 명예의 전당 리그 (오늘의 판은 날짜 판)
-const boardOf = (m) => BOARD[m] ?? dailyBoard()
+// 최고 기록 - 90초·오늘의 90초는 점수, 연습은 예전 보통 키 그대로 stageTimeScore 값 (지금까지의 기록을 잇는다)
+// 오늘의 90초는 { day, best } 로 그날 것만 (예전 오늘의 판 기록과는 단위가 달라 키를 새로 쓴다)
+const BEST_KEYS = { '90s': 'bomnal-snake-90-best-v1', daily: 'bomnal-snake-daily90-best-v1', practice: 'bomnal-snake-best-v2' }
+const MODES = ['90s', 'daily', 'practice']
+// 명예의 전당: 90초 리그와 오늘의 90초(날짜 판)만. 연습에서도 90초 리그를 보여 준다
+const boardOf = (m) => (m === 'daily' ? dailyBoard() : '90s')
+const timed = () => isTimedMode(mode)
 const speedX = () => speedOf(game.stage, mode).toFixed(2) // 화면에 쓰는 빠르기 (×1.25)
 const t = makeT(dicts)
 function dayLabel() {
   const day = kstDay()
   return monthDay(Number(day.slice(4, 6)), Number(day.slice(6)))
 }
-const REACH_KEY = 'bomnal-snake-reach-v1' // 모드별로 가장 멀리 간 단계 { normal, expert } - 이어하기
+const REACH_KEY = 'bomnal-snake-reach-v1' // 연습에서 가장 멀리 간 단계 { practice } - 이어하기 (예전 normal 값도 읽는다)
 const MODE_KEY = 'bomnal-snake-mode-v1'
 const SOUND_KEY = 'bomnal-snake-sound-v1'
 const HOLD_MS = 550 // 부딪히거나 깬 직후 누르고 있던 손 때문에 바로 넘어가지 않게
+const CLEAR_HOLD_MS = 650 // 90초: 통과 뒤 다음 단계가 저절로 출발하기까지 (시계는 계속 간다)
+const DEAD_HOLD_MS = 950 // 90초: 부딪힌 뒤 같은 단계가 저절로 다시 출발하기까지
 const SWIPE_PX = 22 // 이만큼 밀면 방향으로 친다
 
 const CELL = 20
@@ -52,28 +58,28 @@ const TUNES = {
 }
 
 const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
-// 봄날웍스 색(brand/BRAND.md) 기준. 판은 종이색, 뱀은 세이지
+// 봄날웍스 브랜드 3색: 바깥 짙은 초록, 바닥 크림, 사과 테라코타, 몸통 짙은 초록 계열
 const COLORS = {
-  bg: '#1c1714',
-  floorA: '#efe6d5',
-  floorB: '#e6dac4',
-  hole: '#120e0b',
-  holeRim: '#6b5240',
-  body: '#87977b',
-  bodyEdge: '#5e6d52',
-  head: '#5e6d52',
-  eye: '#fbf7f0',
-  pupil: '#2a231e',
-  apple: '#c8553d',
+  bg: '#2F4A3C',
+  floorA: '#FAF3E3',
+  floorB: '#f0e3c8',
+  hole: '#16241c',
+  holeRim: '#C46A4A',
+  body: '#5f8266',
+  bodyEdge: '#2F4A3C',
+  head: '#2F4A3C',
+  eye: '#FAF3E3',
+  pupil: '#1d2f26',
+  apple: '#C46A4A',
   appleShine: 'rgba(255, 255, 255, 0.4)',
-  leaf: '#6f8a57',
+  leaf: '#4a6b57',
   stem: '#514238',
-  hud: '#f3ece2',
-  hudSoft: 'rgba(243, 236, 226, 0.7)',
-  heart: '#e06a5a',
-  heartLost: 'rgba(243, 236, 226, 0.22)',
-  gold: '#e0b35a',
-  shade: 'rgba(20, 16, 13, 0.66)',
+  hud: '#FAF3E3',
+  hudSoft: 'rgba(250, 243, 227, 0.72)',
+  heart: '#e08a6d',
+  heartLost: 'rgba(250, 243, 227, 0.22)',
+  gold: '#e8b98a',
+  shade: 'rgba(29, 47, 38, 0.72)',
 }
 
 const $ = (sel) => document.querySelector(sel)
@@ -85,14 +91,16 @@ const resumeBtn = $('#resume')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
 const clockBox = $('#clock')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert'), daily: $('#mode-daily') }
+const modeBtns = { '90s': $('#mode-90'), daily: $('#mode-daily'), practice: $('#mode-practice') }
+const ninetyBox = $('#ninety')
+const ninetyBar = mountNinetyBar(ninetyBox)
 
 const Sound = createSound(SOUND_KEY, TUNES)
 const hall = createHall('snake')
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 뱀 게임'), path: '/games/snake/' })
-const shell = createShell({ gameId: 'snake' })
 
-let mode = MODES.includes(store.read(MODE_KEY, 'normal')) ? store.read(MODE_KEY, 'normal') : 'normal'
+// 예전 보통·전문가 저장은 메인인 90초로 연다
+let mode = MODES.includes(store.read(MODE_KEY, '90s')) ? store.read(MODE_KEY, '90s') : '90s'
 function readBest() {
   if (mode !== 'daily') return store.read(BEST_KEYS[mode], 0) || 0
   const saved = store.read(BEST_KEYS.daily, null)
@@ -104,16 +112,21 @@ function writeBest(value) {
 let best = readBest()
 function bestText(v) {
   if (!v) return t('아직 없음')
+  if (timed()) return t('{n}점', { n: num(v) })
   const { stages, ms } = splitStageTime(v)
   return t('{n}단계 · {time}', { n: stages, time: formatTime(ms) })
 }
-const reachOf = () => (store.read(REACH_KEY, {}) ?? {})[mode] ?? 1
-function saveReach(stage) {
+const reachOf = () => {
   const all = store.read(REACH_KEY, {}) ?? {}
-  if ((all[mode] ?? 1) < stage) store.write(REACH_KEY, { ...all, [mode]: stage })
+  return all.practice ?? all.normal ?? 1
 }
-// 방문 통계 이름 - 보통은 snake_start/snake_over, 전문가는 snake_expert_*, 오늘의 판은 snake_daily_*
-const eventName = (name) => (mode === 'normal' ? `snake_${name}` : `snake_${mode}_${name}`)
+function saveReach(stage) {
+  if (mode !== 'practice') return
+  const all = store.read(REACH_KEY, {}) ?? {}
+  if (reachOf() < stage) store.write(REACH_KEY, { ...all, practice: stage })
+}
+// 방문 통계 이름 - 연습은 snake_start/snake_over, 90초는 snake_90_*, 오늘의 90초는 snake_daily_*
+const eventName = (name) => (mode === 'practice' ? `snake_${name}` : mode === '90s' ? `snake_90_${name}` : `snake_daily_${name}`)
 const makeGame = (stage) => createGame({ stage, mode, seed: mode === 'daily' ? daySeed(kstDay()) : null })
 
 let game = makeGame(1)
@@ -121,11 +134,13 @@ let runMs = 0 // 이 판에서 뱀이 움직인 시간
 let started = false // 이 판(게임)에서 한 번이라도 출발했나
 let paused = false
 let phaseAt = 0 // 깨거나 부딪힌 때
-let eatAt = -Infinity // 마지막으로 사과를 먹은 시각 (기쁜 표정·연속 먹기 콤보)
-let eatCombo = 0
+let eatAt = -Infinity // 마지막으로 사과를 먹은 시각 (기쁜 표정) - 콤보는 logic.js 가 센다
+let run90 = { easy: false, extended: false, finished: false } // 90초 한 판 상태 (newRun 에서 새로 만든다)
+let ninety = createNinety()
+let finalScore = 0 // 끝난 판의 최종 점수 (남은 하트 점수 포함)
 let shakeMs = 0
 const fxParts = [] // 사과 과즙·충돌 파티클
-const fxPopups = [] // "🔥 3연속!" 떠오르는 글자
+const fxPopups = [] // "✈ 3연속!" 떠오르는 글자
 
 function spawnBurst(x, y, color, count = 10) {
   for (let i = 0; i < count; i++) {
@@ -135,13 +150,24 @@ function spawnBurst(x, y, color, count = 10) {
   }
 }
 
-function addPopup(text, x, y, color = '#e0b35a') {
+function addPopup(text, x, y, color = '#e8b98a') {
   fxPopups.push({ text, x, y, color, t0: performance.now(), dur: 900 })
 }
 let newRecord = false
 let runId = 0
 let prevBody = clone(game.body) // 한 칸 가기 전 자리 - 칸 사이를 부드럽게 그린다
 let acc = 0
+
+const shell = createShell({
+  gameId: 'snake',
+  onAccessibilityChange: (state) => {
+    // 도는 중에 여유모드를 켜면 남은 전체를 35% 늘리고, 그 판은 글로벌 순위에서 뺀다 (arrows·blocks 와 같은 방식)
+    if (!state.easyMode || !timed() || !started || run90.finished || run90.extended || game.phase === 'over') return
+    ninety.durationMs = Math.round(ninety.durationMs * 1.35)
+    run90.easy = true
+    run90.extended = true
+  },
+})
 
 function clone(body) {
   return body.map((p) => ({ x: p.x, y: p.y }))
@@ -157,6 +183,9 @@ function newRun(stage = 1) {
   started = false
   paused = false
   newRecord = false
+  run90 = { easy: false, extended: false, finished: false }
+  ninety = createNinety()
+  finalScore = 0
   prevBody = clone(game.body)
   acc = 0
   showButtons()
@@ -165,15 +194,35 @@ function newRun(stage = 1) {
 
 // 뱀이 막 움직이기 시작했을 때
 function onGo() {
-  if (!started) {
+  const first = !started
+  if (first) {
     started = true
     track(eventName('start'))
+    if (timed()) {
+      // 출발하는 순간 90초 시계 시작 (여유모드면 35% 길게, 대신 글로벌 순위 제외)
+      run90.easy = shell.isEasy()
+      run90.extended = run90.easy
+      ninety = createNinety(run90.easy ? Math.round(90_000 * 1.35) : 90_000)
+    }
   }
+  if (timed() && !run90.finished && !paused) startNinety(ninety, performance.now())
   acc = 0
   Sound.play('start')
   canvas.focus({ preventScroll: true })
   showButtons()
-  say(t('{n}단계 출발', { n: game.stage }))
+  say(first && timed()
+    ? t('시작! {s}초 동안 사과를 먹어 점수를 모으세요', { s: Math.round(ninety.durationMs / 1000) })
+    : t('{n}단계 출발', { n: game.stage }))
+}
+
+// 잠깐 멈춤 - 90초 시계도 같이 멈춘다 (멈춘 동안 시간이 줄지 않게)
+function setPaused(next) {
+  if (paused === next) return
+  paused = next
+  if (timed() && started && !run90.finished) {
+    if (paused) pauseNinety(ninety, performance.now())
+    else startNinety(ninety, performance.now())
+  }
 }
 
 const held = () => performance.now() - phaseAt > HOLD_MS
@@ -192,17 +241,20 @@ function advance() {
 
 /** 방향 넣기 (방향키·밀기·방향 단추) */
 function steer(dir) {
-  if (paused) paused = false
+  if (paused) setPaused(false)
   const p = game.phase
   if (p === 'playing') return void turn(game, dir)
   if ((p === 'cleared' || p === 'dead') && held()) advance()
-  if (game.phase === 'ready' && turn(game, dir)) onGo()
+  if (game.phase === 'ready') {
+    if (turn(game, dir)) onGo()
+    else if (timed() && started && go(game)) onGo() // 90초는 기다리지 않고 곧장 출발
+  }
 }
 
 /** 톡 누르기 (화면·스페이스) - 출발, 다음 단계, 다시 */
 function tap() {
   if (paused) {
-    paused = false
+    setPaused(false)
     return
   }
   const p = game.phase
@@ -222,9 +274,14 @@ const clearedOf = () => game.stage - 1 // 끝난 단계는 못 깬 단계
 function finish() {
   phaseAt = performance.now()
   const cleared = clearedOf()
-  const value = cleared > 0 ? stageTimeScore(cleared, runMs) : 0
-  const fair = game.fromStage === 1 // 이어하기 판은 중간부터라 기록·순위에서 뺀다
-  newRecord = fair && value > best
+  const fair = game.fromStage === 1 // 이어하기 판은 중간부터라 기록·순위에서 뺀다 (연습만 해당)
+  if (timed()) {
+    run90.finished = true
+    pauseNinety(ninety, phaseAt)
+    finalScore = finalScore90(game)
+  }
+  const value = timed() ? finalScore : cleared > 0 ? stageTimeScore(cleared, runMs) : 0
+  newRecord = fair && value > 0 && value > best
   if (newRecord) {
     best = value
     writeBest(best)
@@ -241,24 +298,38 @@ function finish() {
   const record = {
     mode,
     best: newRecord,
-    headline: t('{n}단계 통과', { n: cleared }),
+    headline: timed() ? t('{n}점', { n: num(finalScore) }) : t('{n}단계 통과', { n: cleared }),
     detail: [
-      formatTime(runMs),
+      timed() ? t('{n}단계 통과', { n: cleared }) : formatTime(runMs),
       t('사과 {n}개', { n: game.eaten }),
-      mode === 'daily' && t('{day} 판', { day: dayLabel() }),
-      mode === 'expert' && t('속도 ×{x}', { x: speedX() }),
+      mode === 'daily' && t('오늘의 90초 · {day}', { day: dayLabel() }),
+      timed() && run90.easy && t('여유모드'),
     ].filter(Boolean).join(' · '),
-    // 오늘의 판은 모두 같은 판이라 그 점을 찌른다
+    // 오늘의 90초는 모두 같은 판이라 그 점을 찌른다
     taunt: mode === 'daily' ? t(newRecord ? '오늘의 판, 나 여기까지 왔다. 따라와 봐' : '오늘의 판은 모두 같은 판. 나보다 잘할 수 있어?') : undefined,
     shot,
   }
-  // 명예의 전당: 리그별(보통·전문가)·오늘의 판, 1단계부터 한 판만
+  // 명예의 전당: 90초 리그·오늘의 90초만, 연습은 순위 제외.
+  // 여유모드로 늘린 판은 내 기기 기록만 (arrows·blocks 와 같은 방식 - 켜진 채면 hall.offer 가 알아서 뺀다)
   const run = runId
-  const offered = fair && value > 0 ? hall.offer(boardOf(mode), value) : Promise.resolve()
+  let offered = Promise.resolve()
+  if (timed() && finalScore >= 10) {
+    if (run90.easy && !shell.isEasy()) {
+      shell.saveLocalRank(boardOf(mode), { score: finalScore, display: t('{n}점', { n: num(finalScore) }), label: t('여유모드') })
+    } else {
+      offered = hall.offer(boardOf(mode), finalScore)
+    }
+  }
   offered.then(() => {
     if (run === runId && game.phase === 'over') share.show(record)
   })
-  say(newRecord ? t('{n}단계 통과, 최고 기록입니다', { n: cleared }) : t('끝. {n}단계 통과, {time}. 최고 {best}', { n: cleared, time: formatTime(runMs), best: bestText(best) }))
+  if (timed()) {
+    say(newRecord
+      ? t('{why} {score}점, 최고 기록입니다', { why: t(game.timeUp ? '90초 끝!' : '하트를 다 썼어요'), score: num(finalScore) })
+      : t('{why} {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더', { why: t(game.timeUp ? '90초 끝!' : '하트를 다 썼어요'), score: num(finalScore), n: cleared }))
+  } else {
+    say(newRecord ? t('{n}단계 통과, 최고 기록입니다', { n: cleared }) : t('끝. {n}단계 통과, {time}. 최고 {best}', { n: cleared, time: formatTime(runMs), best: bestText(best) }))
+  }
 }
 
 const CRASH = { wall: t('벽에 부딪혔어요'), hole: t('구멍에 빠졌어요'), self: t('몸에 부딪혔어요') }
@@ -266,36 +337,35 @@ const heartsLeft = () => t('하트 {n}개 남았어요', { n: game.hearts })
 
 function step() {
   prevBody = clone(game.body)
-  const r = tick(game)
+  const r = tick(game, runMs)
   const head = game.body[0]
   const hx = cx(head.x)
   const hy = cy(head.y)
   const now = performance.now()
   if (r === 'eat' || r === 'clear') {
-    eatCombo = now - eatAt < 2800 ? eatCombo + 1 : 1
     eatAt = now
     spawnBurst(hx, hy, COLORS.apple, 9)
     spawnBurst(hx, hy, COLORS.gold, 5)
-    if (eatCombo >= 2) addPopup(t('🔥 {n}연속!', { n: eatCombo }), hx, hy - 14, COLORS.gold)
+    if (timed() && game.combo >= 2) addPopup(t('✈ {n}연속!', { n: game.combo }), hx, hy - 14, COLORS.gold)
   }
   if (r === 'eat') Sound.play('eat')
   else if (r === 'clear') {
     phaseAt = now
     saveReach(game.stage + 1)
     Sound.play('clear')
-    celebrate(confetti, { duration: game.stage % 5 === 0 ? 1800 : 1000 })
-    say(t('{n}단계 통과. {time}', { n: game.stage, time: formatTime(runMs) }))
+    celebrate(confetti, { duration: timed() ? 700 : game.stage % 5 === 0 ? 1800 : 1000 })
+    say(timed()
+      ? t('{n}단계 통과! +{bonus}점', { n: game.stage, bonus: clearBonus90(game.stage) })
+      : t('{n}단계 통과. {time}', { n: game.stage, time: formatTime(runMs) }))
   } else if (r === 'die') {
     phaseAt = now
     shakeMs = 280
-    eatCombo = 0
-    spawnBurst(hx, hy, '#e07b5a', 14)
+    spawnBurst(hx, hy, '#C46A4A', 14)
     Sound.play('die')
     say(`${CRASH[game.crash]}. ${heartsLeft()}`)
   } else if (r === 'over') {
     shakeMs = 340
-    eatCombo = 0
-    spawnBurst(hx, hy, '#e07b5a', 18)
+    spawnBurst(hx, hy, '#C46A4A', 18)
     finish()
   }
   if (game.phase !== 'playing') prevBody = clone(game.body)
@@ -321,7 +391,7 @@ window.addEventListener('keydown', (e) => {
     if (!e.repeat) tap()
   }
   if (e.code === 'KeyP' && !e.repeat && game.phase === 'playing') {
-    paused = !paused
+    setPaused(!paused)
     say(t(paused ? '잠깐 멈춤' : '계속'))
   }
   if (e.code === 'KeyM' && !e.repeat) soundBtn.click()
@@ -376,7 +446,7 @@ startBtn.addEventListener('click', () => {
   if (go(game)) onGo()
 })
 resumeBtn.addEventListener('click', () => {
-  if (mode === 'daily') return
+  if (mode !== 'practice') return
   newRun(reachOf())
   if (go(game)) onGo()
 })
@@ -391,25 +461,27 @@ function setMode(next) {
   newRun(1)
   showMode()
   hall.show(boardOf(mode))
-  say(t({ expert: '전문가 리그. 처음부터 1.25배 빠릅니다', daily: '오늘의 판. 오늘은 모두 같은 사과 자리입니다' }[mode] ?? '보통 리그'))
+  say(t({ '90s': '90초 모드. 출발하면 90초 시계가 돕니다', daily: '오늘의 90초. 오늘은 모두 같은 사과 자리입니다', practice: '연습 모드. 순위에 오르지 않아요' }[mode]))
 }
-modeBtns.normal.addEventListener('click', () => setMode('normal'))
-modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns['90s'].addEventListener('click', () => setMode('90s'))
 modeBtns.daily.addEventListener('click', () => setMode('daily'))
+modeBtns.practice.addEventListener('click', () => setMode('practice'))
 
-// 다른 탭으로 가면 잠깐 멈춘다
+// 다른 탭으로 가면 잠깐 멈춘다 (90초 시계도 같이)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game.phase === 'playing') paused = true
+  if (document.hidden && started && game.phase !== 'over' && game.phase !== 'ready') setPaused(true)
   last = 0
 })
 window.addEventListener('blur', () => {
-  if (game.phase === 'playing') paused = true
+  if (started && game.phase !== 'over' && game.phase !== 'ready') setPaused(true)
 })
 
 /* ---------- 글자·버튼 ---------- */
 
 function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
+  ninetyBox.hidden = !timed()
+  if (timed()) ninetyBar.update(ninety, performance.now(), t('{n}점', { n: num(game.score) }))
   showSpeed()
   showButtons()
 }
@@ -424,8 +496,8 @@ function showButtons() {
   const fresh = !started && game.fromStage === 1
   startBtn.textContent = t(game.phase === 'over' ? '다시' : fresh ? '시작' : '처음부터')
   const reach = reachOf()
-  // 이어하기는 판이 돌고 있지 않을 때만 (시작 전·끝난 뒤)
-  resumeBtn.hidden = mode === 'daily' || !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
+  // 이어하기는 연습에서만, 판이 돌고 있지 않을 때만 (시작 전·끝난 뒤)
+  resumeBtn.hidden = mode !== 'practice' || !(reach > 1 && (game.phase === 'over' || (!started && game.fromStage === 1)))
   resumeBtn.textContent = t('이어하기 ({n}단계)', { n: reach })
 }
 function say(text = '') {
@@ -478,7 +550,7 @@ function drawBoard() {
     ctx.save()
     ctx.translate(left + mid, top + mid)
     ctx.rotate(rot)
-    ctx.strokeStyle = 'rgba(224, 179, 90, 0.32)'
+    ctx.strokeStyle = 'rgba(196, 106, 74, 0.4)'
     ctx.lineWidth = 1.6
     for (let k = 0; k < 2; k++) {
       ctx.beginPath()
@@ -667,11 +739,11 @@ function drawHud() {
   ctx.textAlign = 'right'
   ctx.font = `700 15px ${FONT}`
   ctx.fillStyle = COLORS.hud
-  ctx.fillText(formatTime(runMs), W - 10, 5)
+  ctx.fillText(timed() ? t('{n}점', { n: num(game.score) }) : formatTime(runMs), W - 10, 5)
   for (let i = 0; i < 3; i++) heart(W - 16 - i * 17, 23, 13, i < game.hearts ? COLORS.heart : COLORS.heartLost)
   ctx.font = `12px ${FONT}`
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(best ? t('최고 {n}단계', { n: splitStageTime(best).stages }) : '', W - 66, 24)
+  ctx.fillText(best ? (timed() ? t('최고 {n}점', { n: num(best) }) : t('최고 {n}단계', { n: splitStageTime(best).stages })) : '', W - 66, 24)
 }
 
 function drawCenter(lines) {
@@ -733,23 +805,37 @@ function overlay() {
   if (paused) return drawCenter([[t('잠깐 멈춤'), 22, COLORS.hud], [t('방향키나 화면을 누르면 계속'), 14]])
   if (p === 'ready') {
     const first = !started && game.fromStage === 1 && game.stage === 1
-    const faster = game.stage > 1 && (game.stage - 1) % LAP === 0
+    const faster = !timed() && game.stage > 1 && (game.stage - 1) % LAP === 0
+    const title = first
+      ? mode === 'daily' ? t('오늘의 90초 · {day}', { day: dayLabel() }) : timed() ? t('90초 게임') : t('봄날 뱀 게임')
+      : stageTitle()
     return drawCenter([
-      [first ? (mode === 'daily' ? t('오늘의 판 · {day}', { day: dayLabel() }) : t('봄날 뱀 게임')) : stageTitle(), 22, COLORS.hud],
-      [first && mode === 'daily' ? t('오늘은 모두 같은 판. 누가 더 멀리 갈까?') : '', 14, COLORS.gold],
+      [title, 22, COLORS.hud],
+      [first && mode === 'daily' ? t('오늘은 모두 같은 판. 누가 더 많이 모을까?') : first && timed() ? t('1단계부터 · 사과를 먹어 점수로 겨뤄요') : '', 14, COLORS.gold],
       [t('사과 {n}개를 다 먹으면 통과', { n: game.goal }), 14],
       [hasTrap(game.stage) ? t('가운데 구멍 조심!') : '', 14, COLORS.gold],
       [faster ? t('빨라져요 ×{x}', { x: speedX() }) : '', 15, COLORS.gold],
-      [t('방향키나 화면을 밀어서 출발'), 14],
+      [first && timed() ? t('방향키나 화면을 밀어서 출발하면 시계가 돕니다') : t('방향키나 화면을 밀어서 출발'), 14],
     ])
   }
   if (p === 'cleared') {
-    return drawCenter([[t('{n}단계 통과!', { n: game.stage }), 24, COLORS.hud], [formatTime(runMs), 14, COLORS.gold], [again, 14]])
+    return drawCenter(timed()
+      ? [[t('{n}단계 통과! +{bonus}점', { n: game.stage, bonus: clearBonus90(game.stage) }), 24, COLORS.hud], [t('{n}점', { n: num(game.score) }), 14, COLORS.gold]]
+      : [[t('{n}단계 통과!', { n: game.stage }), 24, COLORS.hud], [formatTime(runMs), 14, COLORS.gold], [again, 14]])
   }
   if (p === 'dead') {
-    return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [heartsLeft(), 14], [held() ? t('눌러서 이 단계 다시') : '', 14]])
+    return drawCenter([[CRASH[game.crash], 22, COLORS.hud], [heartsLeft(), 14], [timed() ? t('같은 단계 다시 합니다') : held() ? t('눌러서 이 단계 다시') : '', 14]])
   }
   if (p === 'over') {
+    if (timed()) {
+      return drawCenter([
+        [t('{n}점', { n: num(finalScore) }), 28, COLORS.hud],
+        [t(game.timeUp ? '90초 끝!' : '하트를 다 썼어요'), 14, COLORS.gold],
+        [newRecord ? t('최고 기록!') : t('최고 {best}', { best: bestText(best) }), 14, newRecord ? COLORS.gold : COLORS.hudSoft],
+        [`${t('{n}단계 통과', { n: clearedOf() })} · ${t('사과 {n}개', { n: game.eaten })}`, 14],
+        [held() ? t('눌러서 다시') : '', 14],
+      ])
+    }
     return drawCenter([
       [t('{n}단계 통과', { n: clearedOf() }), 28, COLORS.hud],
       [newRecord ? t('최고 기록!') : t('최고 {best}', { best: bestText(best) }), 14, newRecord ? COLORS.gold : COLORS.hudSoft],
@@ -775,7 +861,18 @@ function frame(ts) {
     if (p.life <= 0) fxParts.splice(i, 1)
   }
   while (fxPopups.length && ts - fxPopups[0].t0 > fxPopups[0].dur) fxPopups.shift()
-  const len = tickOf(game.stage, mode) * (shell.isEasy() ? 1.35 : 1)
+  // 여유모드: 연습은 뱀이 느려지고, 90초는 시간이 35% 늘어난다 (둘 다 겹치지 않게)
+  const len = tickOf(game.stage, mode) * (!timed() && shell.isEasy() ? 1.35 : 1)
+  if (timed() && started && !paused && !run90.finished) {
+    if (remainingMs(ninety, ts) <= 0) {
+      // 90초 끝 - 부분 진행까지 점수로 센다
+      if (expire90(game)) finish()
+    } else if ((game.phase === 'cleared' || game.phase === 'dead') && ts - phaseAt > (game.phase === 'cleared' ? CLEAR_HOLD_MS : DEAD_HOLD_MS)) {
+      // 통과·충돌 뒤 저절로 다음 판 출발 (시계는 계속 간다)
+      advance()
+      if (go(game)) onGo()
+    }
+  }
   if (game.phase === 'playing' && !paused) {
     acc += dt
     runMs += dt * 1000
@@ -786,6 +883,7 @@ function frame(ts) {
     if (game.phase !== 'playing') acc = 0
   }
   showSpeed()
+  if (timed()) ninetyBar.update(ninety, ts, t('{n}점', { n: num(run90.finished ? finalScore : game.score) }))
   drawScene(game.phase === 'playing' ? Math.min(acc / len, 1) : 1)
   overlay()
   requestAnimationFrame(frame)

@@ -1,11 +1,11 @@
 /* 봄날 틱택토 전용. 이 게임 말고는 아무 데서도 안 읽는다 (이름은 ttt- 로 시작) */
 
 .ttt {
-  --ttt-o: var(--brand-2);
-  --ttt-x: #4a6b8a;
+  /* 봄날웍스 브랜드 3색: ○ 짙은 초록 · ✕ 테라코타 · 크림 바탕 (어두운 판에서는 토큰이 밝아진다) */
+  --ttt-o: var(--bom-green, #2F4A3C);
+  --ttt-x: var(--bom-terracotta, #C46A4A);
   max-width: 380px; margin: 0 auto 18px;
 }
-@media (prefers-color-scheme: dark) { .ttt { --ttt-x: #8fb3d4; } }
 
 .ttt-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .ttt-levels, .ttt-sides { display: flex; gap: 4px; }
@@ -34,10 +34,12 @@
 .ttt-cell:disabled { cursor: default; }
 .ttt-cell:hover:not(:disabled) { background: var(--brand-soft); }
 .ttt-cell:focus-visible { outline: 3px solid var(--brand-2); outline-offset: -3px; }
+/* 승리 칸: 이긴 쪽 색으로 옅게 물든다 (○ 초록 · ✕ 테라코타), 나머지 칸 표시는 흐려진다 */
 .ttt-cell.win {
-  background: color-mix(in srgb, var(--brand-soft) 75%, #f6c667);
+  background: color-mix(in srgb, var(--bom-terracotta, #C46A4A) 16%, var(--paper-up));
   animation: ttt-win-glow 0.55s ease-out;
 }
+.ttt-board.win-o .ttt-cell.win { background: color-mix(in srgb, var(--bom-green, #2F4A3C) 16%, var(--paper-up)); }
 @keyframes ttt-win-glow { 0% { transform: scale(0.92); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
 .ttt-board.over .ttt-cell:not(.win) svg { opacity: 0.35; }
 

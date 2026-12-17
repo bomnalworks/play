@@ -3,8 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   SIZE, TRAY, COLORS, EMPTY, COMBO_GRACE, PERFECT_BONUS, SHAPES,
-  emptyBoard, comboLeft, canPlace, findSpot, fullLines, linesIf, lineScore, deal, createGame, place, restore, snapshot,
-  pieceSeconds, expire, PIECE_SECONDS, MIN_PIECE_SECONDS,
+  emptyBoard, comboLeft, canPlace, findSpot, fullLines, linesIf, lineScore, deal, createGame, createGame90, place, restore, snapshot,
+  expire, SEED90, makeRand,
 } from '../public/games/blocks/logic.js'
 
 // 늘 같은 순서로 나오는 난수 (테스트가 매번 같게 돌도록 - plane·reversi 테스트와 같은 식)
@@ -197,12 +197,47 @@ test('지운 줄과 가장 큰 콤보, 새로 나온 묶음 수를 센다', () =
   assert.equal(g.dealt, Math.floor(g.moves / TRAY))
 })
 
-test('전문가 시간: 조각 하나에 8초, 묶음마다 2%씩 줄고 3초에서 멈춘다', () => {
-  assert.equal(pieceSeconds(0), PIECE_SECONDS)
-  assert.ok(Math.abs(pieceSeconds(1) - PIECE_SECONDS * 0.98) < 1e-9)
-  for (let n = 1; n < 300; n++) assert.ok(pieceSeconds(n) <= pieceSeconds(n - 1), `${n}묶음에서 시간이 늘었다`)
-  assert.equal(pieceSeconds(1000), MIN_PIECE_SECONDS)
-  assert.ok(pieceSeconds(48) > MIN_PIECE_SECONDS && pieceSeconds(49) === MIN_PIECE_SECONDS)
+test('판 비움 보너스는 150점이다', () => {
+  assert.equal(PERFECT_BONUS, 150)
+})
+
+test('90초 판: 전원 같은 조각 순서로 나오고, 같은 수순이면 점수도 같다', () => {
+  const play = () => {
+    const g = createGame90()
+    const trays = [g.tray.map((p) => [p.shape, p.color])]
+    while (!g.over && g.moves < 60) {
+      // 줄을 가장 많이 지우고 판을 가장 비우는 자리 (아무 데나 놓으면 금방 죽는다)
+      let best = null
+      for (let slot = 0; slot < TRAY; slot++) {
+        const piece = g.tray[slot]
+        if (!piece) continue
+        for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+          if (!canPlace(g.board, piece.shape, r, c)) continue
+          const { rows, cols } = linesIf(g.board, piece.shape, r, c)
+          const v = (rows.length + cols.length) * 100 - g.board.filter((x) => x !== EMPTY).length
+          if (!best || v > best.v) best = { slot, r, c, v }
+        }
+      }
+      assert.ok(best)
+      const res = place(g, best.slot, best.r, best.c) // rand 를 안 넘겨도 씨앗 난수를 이어 쓴다
+      assert.ok(res)
+      if (res.dealt) trays.push(g.tray.map((p) => [p.shape, p.color]))
+    }
+    return { trays, score: g.score, moves: g.moves, board: g.board }
+  }
+  const a = play()
+  const b = play()
+  assert.deepEqual(a, b)
+  assert.ok(a.trays.length >= 5, `조각 묶음이 ${a.trays.length}개뿐이다`)
+  assert.equal(createGame90().is90, true)
+  assert.deepEqual(createGame90(SEED90).tray, createGame90().tray)
+})
+
+test('90초 씨앗 난수는 같은 씨앗이면 같은 순서다', () => {
+  const seq = (seed) => Array.from({ length: 20 }, makeRand(seed))
+  assert.deepEqual(seq(SEED90), seq(SEED90))
+  assert.notDeepEqual(seq(SEED90), seq(SEED90 + 1))
+  for (const v of seq(SEED90)) assert.ok(v >= 0 && v < 1)
 })
 
 test('시간이 다 되면 끝나고 더 못 놓는다', () => {

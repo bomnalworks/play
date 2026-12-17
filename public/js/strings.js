@@ -24,6 +24,8 @@ export const en = {
   '보통': 'Normal',
   '전문가': 'Expert',
   '오늘의 판': 'Daily',
+  '90초': '90 seconds',
+  '연습': 'Practice',
   '봄날 운세 오락실': 'Bomnal Arcade',
   '봄날웍스 · 놀이': 'Bomnal Works · Play',
   '설치 없이 바로 한 판 · 내 기록 넘어 보기': 'No install. Just play · Beat my score',
@@ -91,7 +93,7 @@ export const en = {
   '보통 리그': 'Normal league',
   '전문가 리그': 'Expert league',
   '90초 리그': '90-second league',
-  '오늘의 판 · {m}월 {d}일': ({ m, d }) => `Daily · ${monthDay(m, d, 'en')}`,
+  '오늘의 90초 · {m}월 {d}일': ({ m, d }) => `Daily 90 · ${monthDay(m, d, 'en')}`,
   '명예의 전당': 'Hall of Fame',
   '순위에 들면 이니셜 3글자를 남길 수 있습니다. 이니셜·점수·날짜만 서버에 저장합니다.':
     'Make the top 5 and you can leave your initials. Only the initials, score and date are stored on the server.',

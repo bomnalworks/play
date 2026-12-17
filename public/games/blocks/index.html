@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>봄날 블록 퍼즐 - 봄날 운세 오락실</title>
-<meta name="description" content="떨어지지 않는 블록 퍼즐. 아래 조각 세 개를 끌어다 8×8 판에 놓고, 가로·세로 줄을 채워 지우세요. 콤보, 판 비움 보너스, 최고 기록." />
+<meta name="description" content="90초 블록 퍼즐. 아래 조각 세 개를 끌어다 8×8 판에 놓고, 가로·세로 줄을 채워 지우며 점수를 모으세요. 조각 순서는 모두에게 같습니다." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/games/blocks/" />
@@ -74,7 +74,7 @@
 <meta property="og:site_name" content="봄날 운세 오락실" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:title" content="봄날 블록 퍼즐 - 봄날 운세 오락실" />
-<meta property="og:description" content="조각을 끌어다 놓고 줄을 채워 지우는 블록 퍼즐. 서두를 필요 없습니다." />
+<meta property="og:description" content="90초 동안 조각을 끌어다 놓고 줄을 채워 지우며 점수를 모으는 블록 퍼즐." />
 <meta property="og:url" content="https://play.bomnalworks.com/games/blocks/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -134,7 +134,7 @@
     <a href="/tojeong/">2027 토정비결</a>
   </nav>
   <h1>봄날 블록 퍼즐</h1>
-  <p class="lead intro">아래 조각을 <strong>끌어다 판에 놓으세요.</strong> 가로나 세로 한 줄이 다 차면 지워집니다. 위에서 떨어지지 않으니 천천히 생각해도 됩니다.</p>
+  <p class="lead intro"><strong>90초 동안 아래 조각을 끌어다 판에 놓으세요.</strong> 가로나 세로 한 줄이 다 차면 지워집니다. 첫 조각을 놓는 순간 시계가 돕니다.</p>
 
   <div class="blocks play">
     <div class="bk-bar">
@@ -147,11 +147,11 @@
     </div>
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="모드">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90초</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">연습</button>
       </div>
-      <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
     <div class="fit">
       <div class="bk-wrap fit-board">
         <canvas id="board" class="bk-canvas" width="360" height="466" tabindex="0"
@@ -162,7 +162,7 @@
     <p id="status" class="sr" role="status" aria-live="polite"></p>
   </div>
 
-  <!-- 명예의 전당 (1~5등). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <!-- 명예의 전당 (90초 리그 1~5등). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
   <div id="hall-here"></div>
 
   <!-- 광고 자리. 페이지를 열면 바로 쿠팡 광고가 들어온다 (/js/ad.js) -->
@@ -174,8 +174,10 @@
       <dt>놓기</dt><dd>판 아래 조각 세 개 중 하나를 <strong>손가락(마우스)으로 끌어다</strong> 판 빈 곳에 놓습니다. 들어갈 자리면 판에 옅은 그림자가 보입니다. 폰에서는 손가락에 가리지 않게 조각이 손가락보다 조금 위에 뜹니다.</dd>
       <dt>지우기</dt><dd><strong>가로 한 줄이나 세로 한 줄이 다 차면</strong> 그 줄이 지워집니다. 가로·세로가 함께 차면 함께 지워집니다. 놓기 전에 지워질 줄이 밝게 보입니다.</dd>
       <dt>새 조각</dt><dd>세 개를 다 놓으면 새 세 개가 나옵니다. 조각은 돌릴 수 없습니다. <strong>남은 조각 중 어느 것도 놓을 데가 없으면 끝</strong>입니다. 놓을 데가 없는 조각은 흐리게 보입니다.</dd>
-      <dt>점수</dt><dd>놓은 칸 수만큼 1점씩. 한 번에 지운 줄 수에 따라 1줄 10 · 2줄 30 · 3줄 60 · 4줄 100점…. <strong>연달아 지우면 콤보</strong>가 붙어 줄 점수가 2배, 3배로 커집니다. 세 번 연달아 못 지우면 콤보가 끊깁니다. 판을 싹 비우면 300점을 더 줍니다.</dd>
-      <dt>전문가 모드</dt><dd>조각 하나를 <strong>정해진 시간 안에</strong> 놓아야 합니다. 처음엔 8초, 새 조각 세 개가 나올 때마다 2%씩 줄어 3초까지 줄어듭니다. 조각을 놓을 때마다 시간이 다시 채워지고, 첫 조각을 놓기 전에는 시계가 돌지 않습니다. 판과 조각 줄 사이 막대가 남은 시간이고, 다 되면 그 판은 끝입니다. 다른 탭을 보는 동안은 멈춥니다.</dd>
+      <dt>점수</dt><dd>놓은 칸 수만큼 1점씩. 한 번에 지운 줄 수에 따라 1줄 10 · 2줄 30 · 3줄 60 · 4줄 100점…. <strong>연달아 지우면 콤보</strong>가 붙어 줄 점수가 2배, 3배로 커집니다. 세 번 연달아 못 지우면 콤보가 끊깁니다. 판을 싹 비우면 150점을 더 줍니다.</dd>
+      <dt>90초 모드</dt><dd>메인 모드입니다. <strong>첫 조각을 놓는 순간부터 90초</strong> 동안 점수를 모읍니다. 시간이 끝나면 <strong>부분 진행까지</strong> 점수로 셉니다. 조각 순서는 <strong>모두에게 같습니다</strong>(하나도 들어가지 않는 묶음은 다시 뽑습니다). 놓을 곳이 없어지면 그 자리에서 끝납니다. 다른 탭을 보는 동안은 시계가 멈춥니다. 여유모드에서는 시간이 35% 늘어나지만 글로벌 순위에는 오르지 않습니다.</dd>
+      <dt>연습 모드</dt><dd>기존 보통 모드입니다. 시간 제한 없이 천천히 두고, 하던 판은 창을 닫았다 와도 이어집니다. 연습 기록은 순위에 오르지 않습니다.</dd>
+      <dt>명예의 전당</dt><dd><strong>90초 리그</strong> 하나입니다. 90초 점수가 높을수록 위입니다. 순위에 들면 이니셜을 남길 수 있습니다. <strong>연습 모드는 순위에서 빠지고</strong>, 여유모드 기록도 글로벌 순위에 오르지 않습니다.</dd>
       <dt>요령</dt><dd>큰 조각(3×3 네모, 1×5 막대)이 들어갈 자리를 늘 하나쯤 비워 두세요. 가운데보다 가장자리부터 채우면 오래 버팁니다.</dd>
       <dt>자판</dt><dd>1·2·3 조각 고르기 · 방향키 옮기기 · 엔터(스페이스) 놓기 · Esc 내려놓기 · M 소리</dd>
     </dl>
@@ -184,8 +186,8 @@
   <section class="card notes" aria-labelledby="notes-title">
     <h2 id="notes-title">알려 드립니다</h2>
     <ul>
-      <li>조각은 판마다 <strong>이 브라우저에서 새로 뽑습니다.</strong></li>
-      <li>하던 판과 최고 점수, 고른 모드는 <strong>이 브라우저에만</strong> 남아, 창을 닫았다 와도 이어서 할 수 있습니다. 최고 점수는 보통·전문가 따로 남고, 전문가 모드는 하던 판을 저장하지 않습니다. <strong>명예의 전당</strong>(보통 모드만)에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다.</li>
+      <li>90초 모드 조각 순서는 정해져 있어 <strong>모두에게 같은 순서</strong>로 나옵니다. 연습 조각은 판마다 이 브라우저에서 새로 뽑습니다.</li>
+      <li>연습 하던 판과 최고 점수, 고른 모드는 <strong>이 브라우저에만</strong> 남습니다. 최고 점수는 90초·연습 따로 남고, 90초 모드는 하던 판을 저장하지 않습니다. <strong>명예의 전당</strong>(90초 리그)에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다.</li>
       <li>'기록 공유'를 누르면 기록 이미지를 <strong>이 브라우저에서 만들어</strong> 고르신 앱(인스타그램·틱톡·스레드 등)으로 바로 보냅니다. 봄날웍스 서버로는 보내지 않습니다.</li>
       <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·끝났다는 사실만 집계하며 <strong>점수나 조작은 보내지 않습니다.</strong></li>
     </ul>

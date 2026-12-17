@@ -1,8 +1,11 @@
 // 봄날 짝맞추기 - 화면·입력 (규칙은 logic.js)
 //
-// 기록과 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드만)
-// 전문가 모드: 단계마다 제한 시간(logic.js expertLimitMs). '눌러서 시작' → 3초 미리 보기 → 시계. 시간이 다 되면 같은 단계 처음부터.
+// 메인 모드는 90초 단계 러시: '눌러서 시작' → 1단계 미리 보기부터 전체 90초 카운트다운(js/ninety.js).
+// 단계를 깨면 저절로 다음 단계(시간 이월, 미리 보기도 시계 안), 5단계 뒤에는 5단계를 재배열해 반복한다.
+// 카드 배치는 고정 씨앗이라 전원에게 같고, 끝나면 memory90 '90s' 리그에 점수를 올린다.
+// 여유모드는 시간이 35% 늘어나고 글로벌 순위에서는 빠진다 (기존 정책).
+// 연습 모드(기존 보통)는 순위 제외: 단계 골라 무제한으로, 단계별 최고 시간·최소 횟수만 이 브라우저에 남는다.
+// 기록과 설정은 이 브라우저(localStorage)에만 남는다. (명예의 전당에 이니셜을 남길 때만 서버로 보낸다 - /js/scores.js)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE, GO, TIME_UP } from '../../js/sound.js'
 import { celebrate } from '../../js/celebrate.js'
@@ -11,21 +14,24 @@ import { createHall } from '../../js/scores.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
 import { popBadge, shakeEl } from '../../js/fx.js'
-import { makeT } from '../../js/lang.js'
+import { makeT, num } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import { createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime } from '../../js/timer.js'
-import { STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, createGame, flip, hideMiss, isFaceUp, expertLimitMs } from './logic.js'
+import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } from '../../js/ninety.js'
+import {
+  STAGES, MAX_STAGE, THEMES, clampStage, pairsOf, peekSeconds, createGame, createGame90, flip, hideMiss, isFaceUp,
+  SCORE90, clearBonus90, nextStage90, createRun90, scoreFlip90, finalScore90,
+} from './logic.js'
 
-const BEST_KEY = 'bomnal-memory-best-v1' // 보통 모드 단계별 최고 기록 (예전부터 쓰던 키 그대로)
+const BEST_KEY = 'bomnal-memory-best-v1' // 연습 단계별 최고 기록 (예전 보통 모드 키 그대로)
+const BEST90_KEY = 'bomnal-memory-90-best-v1' // 90초 최고 점수
 const PREF_KEY = 'bomnal-memory-pref-v1'
 const SOUND_KEY = 'bomnal-memory-sound-v1'
-const MODE_KEY = 'bomnal-memory-mode-v1'
-const EXPERT_KEY = 'bomnal-memory-expert-v1' // 전문가 모드 { stage, clears: 깬 단계 수, best: { 단계: { ms, tries } } }
+const MODE_KEY = 'bomnal-memory-mode-v1' // '90s' | 'practice' (예전 normal·expert 값은 90초로 연다)
 const HIDE_AFTER_MS = 900 // 틀린 두 장을 보여 주는 시간
-const PEEK_SECONDS = 3 // 판을 깔면 모든 카드를 이만큼 보여 준 뒤 덮는다
 const CELEBRATE_MS = 2600
-const NEXT_AFTER_MS = 5000 // '기록 공유'를 누를 틈을 둔다. 누르면 넘어가지 않는다
-const LOW_MS = 10000 // 남은 시간이 이보다 적으면 시계가 빨개진다
+const CLEAR90_MS = 700 // 90초에서 단계를 깨고 다음 판을 까는 사이 (시계는 계속 간다)
+const NEXT_AFTER_MS = 5000 // 연습: '기록 공유'를 누를 틈을 둔다. 누르면 넘어가지 않는다
 
 // 이 모듈 자리 기준 주소 - 영어 페이지(/en/games/memory/)도 같은 그림을 쓴다
 const faceUrl = (theme, face) => new URL(`cards/${theme.key}/${String(face + 1).padStart(2, '0')}.webp`, import.meta.url).href
@@ -61,52 +67,63 @@ const pauseBtn = $('#pause')
 const newBtn = $('#new')
 const soundBtn = $('#sound')
 const confetti = $('#confetti')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
-const clockBox = $('#clock')
+const modeBtns = { '90s': $('#mode-90'), practice: $('#mode-practice') }
+const ninetyBox = $('#ninety')
+const ninetyBar = mountNinetyBar(ninetyBox)
 const coverBox = $('#cover')
 const coverGo = $('#cover-go')
 const hallHere = $('#hall-here')
 
 const Sound = createSound(SOUND_KEY, TUNES)
-const hall = createHall('memory')
+// 명예의 전당은 90초 리그(memory90 '90s' 판)만 쓴다. 연습은 글로벌 순위 제외,
+// 예전 단계별 시간 판(memory)은 과거 기록용으로 scores-rules 에만 남긴다
+const hall = createHall('memory90')
 const share = createShare({ wrap: wrapBox, game: t('봄날 짝맞추기'), path: '/games/memory/', onOpen: () => holdForShare() })
-const shell = createShell({ gameId: 'memory' })
-const peekSecs = () => (shell.isEasy() ? 4.5 : PEEK_SECONDS)
-const limitMs = (st, cl) => Math.round(expertLimitMs(st, cl) * (shell.isEasy() ? 1.35 : 1))
+let mode = store.read(MODE_KEY, '90s') === 'practice' ? 'practice' : '90s'
+const is90 = () => mode === '90s'
+const shell = createShell({
+  gameId: 'memory',
+  onAccessibilityChange: (state) => {
+    // 90초 도중에 여유모드를 켜면 남은 판 전체를 35% 늘리고 순위에서는 뺀다 (arrows·snake 와 같은 방식)
+    if (!state.easyMode || !is90() || !view.started || view.finished || view.run90?.extended) return
+    view.ninety.durationMs = Math.round(view.ninety.durationMs * 1.35)
+    view.run90.easy = true
+    view.run90.extended = true
+  },
+})
+// 미리 보기 초 - 단계별 2~6초, 여유모드는 35% 길게
+const peekSecs = (stage) => Math.round(peekSeconds(stage) * (shell.isEasy() ? 1.35 : 1))
 
 const pref = { stage: 1, theme: THEMES[0].key, ...store.read(PREF_KEY, {}) }
 pref.stage = clampStage(pref.stage)
 if (!THEMES.some((th) => th.key === pref.theme)) pref.theme = THEMES[0].key
 const themeOf = () => THEMES.find((th) => th.key === pref.theme)
-const bests = store.read(BEST_KEY, {}) // { 단계: { ms, tries } } - 시간과 횟수는 따로 가장 좋은 값
-const expert = { stage: 1, clears: 0, best: {}, ...store.read(EXPERT_KEY, {}) }
-expert.stage = clampStage(expert.stage)
-if (!Number.isInteger(expert.clears) || expert.clears < 0) expert.clears = 0
-if (!expert.best || typeof expert.best !== 'object') expert.best = {}
-let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-const isExpert = () => mode === 'expert'
-// 지금 모드의 단계 - 보통·전문가는 단계를 따로 기억한다
-const stage = () => (isExpert() ? expert.stage : pref.stage)
-// 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (memory_start / memory_expert_start …)
-const logEvent = (name) => track(isExpert() ? `memory_expert_${name}` : `memory_${name}`)
+const bests = store.read(BEST_KEY, {}) // 연습 { 단계: { ms, tries } } - 시간과 횟수는 따로 가장 좋은 값
+const logEvent = (name) => track(is90() ? `memory_90_${name}` : `memory_${name}`)
 
 const view = {
   game: null,
-  timer: createTimer(),
+  timer: createTimer(), // 연습 시계
+  ninety: createNinety(), // 90초 카운트다운
+  run90: null, // 90초 점수 상태 (logic.js createRun90 + easy·extended)
+  stage90: 1,
+  lap: 0, // 5단계를 몇 번째로 다시 까는가
+  finalScore: 0,
   paused: false,
-  peeking: false, // 처음 몇 초 모든 카드를 보여 주는 중 - 이때는 누를 수 없고 시계도 안 간다
+  peeking: false, // 처음 몇 초 모든 카드를 보여 주는 중 - 이때는 누를 수 없다 (90초는 시계가 간다)
+  peekLeft: 0,
   peekTimer: 0,
-  started: false, // 이번 판에 카드를 한 장이라도 뒤집었는지
+  started: false, // 90초: 시작을 눌렀다 · 연습: 카드를 한 장이라도 뒤집었다
   hideTimer: 0, // 틀린 두 장을 덮으려고 걸어 둔 예약
-  nextTimer: 0, // 다 찾은 뒤 다음 단계로 넘어가려고 걸어 둔 예약
-  holdNext: false, // '기록 공유'를 눌렀다 - 자동으로 넘어가지 않는다
-  waiting: false, // 전문가 모드에서 '눌러서 시작'을 기다리는 중
-  over: false, // 전문가 모드에서 시간이 다 됐다
-  limit: 0, // 전문가 모드 제한 시간 (ms)
+  nextTimer: 0, // 다음 단계로 넘어가려고 걸어 둔 예약
+  pendingAdvance: false, // 90초 단계 통과 뒤 멈춰 있어 다음 판을 미뤄 둔 상태
+  holdNext: false, // 연습에서 '기록 공유'를 눌렀다 - 자동으로 넘어가지 않는다
+  waiting: false, // 90초 '눌러서 시작'을 기다리는 중
+  finished: false, // 90초가 끝났다
   cards: [], // 지금 판의 카드 버튼들
 }
 
-/* ---------- 단계 버튼 (한 번만) ---------- */
+/* ---------- 단계·그림 버튼 (한 번만) ---------- */
 
 const stageButtons = STAGES.map(({ cols, rows }, k) => {
   const btn = document.createElement('button')
@@ -114,7 +131,7 @@ const stageButtons = STAGES.map(({ cols, rows }, k) => {
   btn.className = 'opt mm-lv'
   btn.innerHTML = `${t('{n}단계', { n: k + 1 })}<small>${cols}×${rows}</small>`
   btn.setAttribute('aria-label', `${t('{n}단계', { n: k + 1 })} ${cols}×${rows}`)
-  btn.addEventListener('click', () => newGame(k + 1))
+  btn.addEventListener('click', () => newPractice(k + 1))
   stageBox.appendChild(btn)
   return btn
 })
@@ -125,8 +142,11 @@ const themeButtons = THEMES.map((theme) => {
   btn.className = 'opt mm-theme'
   btn.innerHTML = `<img src="${faceUrl(theme, 0)}" alt="" width="20" height="30" />${t(theme.name)}`
   btn.addEventListener('click', () => {
+    if (is90() && view.started && !view.finished) return // 도는 판은 그림을 바꾸지 않는다 (배치가 같아도 판이 끊긴다)
     pref.theme = theme.key
-    newGame(stage())
+    store.write(PREF_KEY, pref)
+    if (is90()) newRun90()
+    else newPractice(pref.stage)
   })
   themeBox.appendChild(btn)
   return btn
@@ -134,37 +154,21 @@ const themeButtons = THEMES.map((theme) => {
 
 /* ---------- 판 깔기 ---------- */
 
-// go: 전문가 모드에서 '눌러서 다시'로 온 것 - '눌러서 시작' 없이 바로 미리 보기부터
-function newGame(n, { go = false } = {}) {
+function clearTimers() {
   clearTimeout(view.hideTimer)
   clearTimeout(view.nextTimer)
   clearTimeout(view.peekTimer)
-  if (isExpert()) {
-    expert.stage = clampStage(n)
-    store.write(EXPERT_KEY, expert)
-  }
-  else pref.stage = clampStage(n)
-  store.write(PREF_KEY, pref) // 그림 고르기는 두 모드가 같이 쓴다
-  const theme = themeOf()
-  view.game = createGame(stage(), theme.count)
-  view.timer = createTimer()
-  view.paused = false
-  view.started = false
-  view.holdNext = false
-  view.over = false
-  view.waiting = isExpert() && !go
-  view.limit = isExpert() ? limitMs(stage(), expert.clears) : 0
-  share.hide()
-  coverBox.hidden = true
-  if (!isExpert()) hall.show(stage())
+}
 
-  const look = LOOK[stage() - 1]
+// 지금 view.game 을 화면에 깐다. 앞면 그림은 뒷면에 가려 있어도 바로 받는다 - 뒤집는 순간 빈 카드가 보이지 않게
+function deal() {
+  const theme = themeOf()
+  const look = LOOK[view.game.stage - 1]
   boardBox.style.setProperty('--cols', String(view.game.cols))
   boardBox.style.setProperty('--rows', String(view.game.rows))
   boardBox.style.setProperty('--max', look.max)
   boardBox.style.setProperty('--gap', look.gap)
   boardBox.replaceChildren()
-  // 앞면 그림은 뒷면에 가려 있어도 판을 깔 때 바로 받는다 - 뒤집는 순간 빈 카드가 보이지 않게
   view.cards = view.game.cards.map((face, i) => {
     const card = document.createElement('button')
     card.type = 'button'
@@ -174,56 +178,98 @@ function newGame(n, { go = false } = {}) {
     boardBox.appendChild(card)
     return card
   })
-
-  render()
-  if (view.waiting) showCover('start')
-  else {
-    if (isExpert()) begin()
-    else peek(peekSecs())
-  }
 }
 
-// 모든 카드를 앞면으로 보여 주며 초를 센다. 다 세면 덮고 시작 (전문가 모드는 이때부터 시계가 돈다)
+// 연습 판 하나를 새로 깔고 미리 보기부터
+function newPractice(n) {
+  clearTimers()
+  pref.stage = clampStage(n)
+  store.write(PREF_KEY, pref)
+  view.game = createGame(pref.stage, themeOf().count)
+  view.timer = createTimer()
+  view.paused = false
+  view.started = false
+  view.holdNext = false
+  view.waiting = false
+  view.finished = false
+  matchStreak = 0
+  share.hide()
+  coverBox.hidden = true
+  deal()
+  peek(peekSecs(pref.stage))
+}
+
+// 90초 한 판을 새로 연다 (아직 시작 전 - 눌러야 시계가 간다)
+function newRun90() {
+  clearTimers()
+  view.stage90 = 1
+  view.lap = 0
+  view.run90 = { ...createRun90(), easy: false, extended: false }
+  view.ninety = createNinety()
+  view.finalScore = 0
+  view.game = createGame90(1, 0)
+  view.paused = false
+  view.peeking = false
+  view.started = false
+  view.pendingAdvance = false
+  view.waiting = true
+  view.finished = false
+  share.hide()
+  deal()
+  showCover('start')
+}
+
+function begin90() {
+  coverBox.hidden = true
+  view.waiting = false
+  view.started = true
+  view.run90.easy = shell.isEasy()
+  view.run90.extended = view.run90.easy
+  view.ninety = createNinety(view.run90.easy ? Math.round(90_000 * 1.35) : 90_000)
+  startNinety(view.ninety, performance.now())
+  logEvent('start')
+  Sound.play('go')
+  peek(peekSecs(view.stage90)) // 미리 보기도 시계 안 - 총 90초 상한을 지킨다
+}
+
+// 모든 카드를 앞면으로 보여 주며 초를 센다. 다 세면 덮는다
 function peek(left) {
+  view.peekLeft = left
   view.peeking = left > 0
   if (view.peeking) {
     note(t('잘 봐 두세요 - {n}초 뒤에 덮습니다', { n: left }))
     view.peekTimer = setTimeout(() => peek(left - 1), 1000)
   } else {
-    if (isExpert()) startTimer(view.timer, Date.now())
     note(hintLine())
-    // 미리 보기 동안 다른 탭으로 갔으면 시계를 켠 채 바로 멈춘다 (가린 탭에서 시간이 흐르지 않게)
-    if (isExpert() && document.hidden) togglePause()
   }
   render()
 }
 
 const hintLine = () => {
-  if (isExpert()) {
-    const best = expert.best[stage()]
-    const parts = [t('전문가 {n}단계', { n: stage() }), t('{time} 안에', { time: formatTime(view.limit) }), best && t('최고 {time}', { time: formatTime(best.ms) })]
-    return parts.filter(Boolean).join(' · ')
-  }
-  const best = bests[stage()]
+  if (is90()) return t('{n}단계 - 같은 그림 두 장을 찾으세요', { n: view.stage90 })
+  const best = bests[pref.stage]
   return best
-    ? t('{n}단계 최고 기록 {time} · 최소 {tries}번', { n: stage(), time: formatTime(best.ms), tries: best.tries })
-    : t('{n}단계 - 첫 기록을 남겨 보세요', { n: stage() })
+    ? t('{n}단계 최고 기록 {time} · 최소 {tries}번', { n: pref.stage, time: formatTime(best.ms), tries: best.tries })
+    : t('{n}단계 - 첫 기록을 남겨 보세요', { n: pref.stage })
 }
 
-/* ---------- 전문가 모드: 눌러서 시작 · 시간 끝 ---------- */
+/* ---------- 90초 덮개: 눌러서 시작 · 끝 ---------- */
 
-// 판을 가리는 덮개. kind 'start' 눌러서 시작 · 'over' 시간이 다 됐다
+// 판을 가리는 덮개. kind 'start' 눌러서 시작 · 'over' 90초 끝
 function showCover(kind) {
   coverBox.dataset.kind = kind
   if (kind === 'start') {
-    $('#cover-title').textContent = t('전문가 {n}단계', { n: stage() })
-    $('#cover-sub').textContent = t('짝 {pairs}개 · {s}초 안에 (미리 보기 {peek}초 뒤부터)', { pairs: pairsOf(stage()), s: Math.round(view.limit / 1000), peek: peekSecs() })
+    const best = store.read(BEST90_KEY, 0)
+    $('#cover-title').textContent = t('90초 게임')
+    $('#cover-sub').textContent = best
+      ? `${t('1단계부터 90초 동안 짝을 찾아 점수를 모으세요')} · ${t('최고 {n}점', { n: num(best) })}`
+      : t('1단계부터 90초 동안 짝을 찾아 점수를 모으세요')
     coverGo.textContent = t('눌러서 시작')
-    note(t('전문가 {n}단계 - 누르면 미리 보기 뒤 시계가 돕니다', { n: stage() }))
+    note(t('90초 게임 - 누르면 미리 보기부터 시계가 돕니다'))
   } else {
-    $('#cover-title').textContent = t('시간이 다 됐어요')
-    $('#cover-sub').textContent = t('짝 {found}/{pairs} · {n}단계를 처음부터 다시 합니다', { found: view.game.found, pairs: pairsOf(stage()), n: stage() })
-    coverGo.textContent = t('눌러서 다시')
+    $('#cover-title').textContent = t('90초 끝!')
+    $('#cover-sub').textContent = t('{score}점 · {n}단계까지 갔어요', { score: num(view.finalScore), n: view.stage90 })
+    coverGo.textContent = t('한 번 더')
   }
   coverBox.hidden = false
   coverGo.focus({ preventScroll: true })
@@ -232,58 +278,85 @@ function showCover(kind) {
 
 function coverAction() {
   if (coverBox.hidden) return
-  if (coverBox.dataset.kind === 'start') begin()
-  else newGame(stage(), { go: true })
+  if (coverBox.dataset.kind === 'start') begin90()
+  else {
+    newRun90()
+    begin90()
+  }
 }
 
-function begin() {
-  coverBox.hidden = true
-  view.waiting = false
-  logEvent('start')
-  Sound.play('go')
-  peek(peekSecs())
-}
-
-function expire() {
-  view.over = true
-  clearTimeout(view.hideTimer)
-  pauseTimer(view.timer, Date.now())
-  logEvent('over')
+// 90초가 끝났다. 부분 진행까지 점수로 세고 90초 리그에 올린다 (여유모드는 글로벌 제외)
+function finish90() {
+  if (!view.run90 || view.finished) return
+  view.finished = true
+  view.pendingAdvance = false
+  clearTimers()
+  pauseNinety(view.ninety, performance.now())
+  view.finalScore = finalScore90(view.run90)
+  logEvent('finish')
   Sound.play('over')
-  note(t('시간이 다 됐어요. 누르면 {n}단계를 처음부터 다시 합니다', { n: stage() }))
+  if (Sound.on) navigator.vibrate?.([60, 40, 60])
+  if (view.finalScore > 0) celebrate(confetti, { duration: 1200 })
+  const best = store.read(BEST90_KEY, 0)
+  const isBest = view.finalScore > best
+  if (isBest) store.write(BEST90_KEY, view.finalScore)
+  note(
+    t('90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더', {
+      score: num(view.finalScore),
+      n: view.stage90,
+    }) + (isBest ? ` - ${t('최고 기록')}` : ''),
+  )
+  share.show({
+    mode: '90s',
+    headline: t('{n}점', { n: num(view.finalScore) }),
+    detail: t('{n}단계까지 · 짝 {m}개', { n: view.stage90, m: view.run90.matches }),
+    shot: () => cardsShot(view.game),
+  })
+  if (view.finalScore >= SCORE90.pair) {
+    // 여유모드로 늘린 판은 내 기기 기록만 (arrows·snake 와 같은 방식 - 켜진 채면 hall.offer 가 알아서 뺀다)
+    if (view.run90.easy && !shell.isEasy()) {
+      shell.saveLocalRank('90s', { score: view.finalScore, display: t('{n}점', { n: num(view.finalScore) }), label: t('여유모드') })
+    } else hall.offer('90s', view.finalScore)
+  }
   showCover('over')
 }
 
-// 남은 시간 (ms). 전문가 모드가 아니면 0
-const timeLeft = () => (isExpert() ? Math.max(0, view.limit - timerMs(view.timer, Date.now())) : 0)
-
 /* ---------- 뒤집기 ---------- */
 
-let matchStreak = 0
+let matchStreak = 0 // 연습 연속 짝 (90초는 run90.streak)
 
 function pickCard(i) {
   const game = view.game
-  if (!game || view.paused || view.peeking || view.waiting || view.over) return
+  if (!game || view.paused || view.peeking || view.waiting || view.finished) return
+  if (is90() && remainingMs(view.ninety, performance.now()) <= 0) {
+    finish90()
+    return
+  }
   clearTimeout(view.hideTimer) // 틀린 두 장이 열려 있으면 flip() 이 먼저 덮는다
   const res = flip(game, i)
   if (res === 'none') return
 
-  if (!view.started) {
-    view.started = true
-    matchStreak = 0
-    if (!isExpert()) logEvent('start') // 전문가 모드는 '눌러서 시작' 때 센다
+  if (!is90()) {
+    if (!view.started) {
+      view.started = true
+      matchStreak = 0
+      logEvent('start')
+    }
+    startTimer(view.timer, Date.now()) // 이미 가고 있으면 그대로
   }
-  startTimer(view.timer, Date.now()) // 이미 가고 있으면 그대로
 
   if (res === 'match') {
-    matchStreak += 1
     Sound.play('match')
-    if (matchStreak >= 2) {
-      popBadge(wrapBox, t('🔥 {n}연속 짝!', { n: matchStreak }), { tone: matchStreak >= 4 ? 'coral' : 'gold' })
-      shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.18, 1 + matchStreak * 0.04))
+    const streak = is90() ? view.run90.streak + 1 : matchStreak + 1
+    if (is90()) scoreFlip90(view.run90, view.stage90, 'match', game.done)
+    else matchStreak = streak
+    if (streak >= 2) {
+      popBadge(wrapBox, t('✈ {n}연속 짝!', { n: streak }), { tone: streak >= 4 ? 'coral' : 'gold' })
+      shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.18, 1 + streak * 0.04))
     }
   } else if (res === 'miss') {
-    matchStreak = 0
+    if (is90()) scoreFlip90(view.run90, view.stage90, 'miss')
+    else matchStreak = 0
     shell.setTempo(shell.isEasy() ? 0.84 : 1)
     Sound.play('miss')
     shakeEl(boardBox)
@@ -293,62 +366,75 @@ function pickCard(i) {
   } else Sound.play('flip')
 
   render()
-  if (game.done) finish()
+  if (game.done) {
+    if (is90()) stageClear90()
+    else finishPractice()
+  }
 }
 
-function finish() {
+// 90초 단계 클리어 - 잠깐 보여 주고 저절로 다음 단계 (5단계 뒤에는 5단계 재배열 반복)
+function stageClear90() {
+  logEvent('clear')
+  celebrate(confetti, { duration: 900 })
+  note(t('{n}단계 통과! +{bonus}점', { n: view.stage90, bonus: num(clearBonus90(view.stage90)) }))
+  view.nextTimer = setTimeout(advance90, CLEAR90_MS)
+}
+
+function advance90() {
+  if (view.finished) return
+  if (view.paused) {
+    view.pendingAdvance = true // 멈춘 동안 다음 판 미리 보기가 흘러가지 않게
+    return
+  }
+  view.pendingAdvance = false
+  if (view.stage90 >= MAX_STAGE) view.lap += 1
+  else view.stage90 = nextStage90(view.stage90)
+  view.game = createGame90(view.stage90, view.lap)
+  deal()
+  peek(peekSecs(view.stage90))
+}
+
+function finishPractice() {
   const game = view.game
   pauseTimer(view.timer, Date.now())
   const ms = timerMs(view.timer, Date.now())
-  const n = stage()
+  const n = pref.stage
   const next = Math.min(n + 1, MAX_STAGE)
-  let detail = t('{n}번 뒤집어서', { n: game.tries })
-  const found = t('다 찾았어요! {time}', { time: formatTime(ms) })
-  const nextUp = t('곧 {n}단계', { n: next })
-  if (isExpert()) {
-    const left = timeLeft()
-    expert.clears += 1
-    const old = expert.best[n]
-    const fastest = !old || ms < old.ms
-    const fewest = !old || game.tries < old.tries
-    if (fastest || fewest) expert.best[n] = { ms: fastest ? ms : old.ms, tries: fewest ? game.tries : old.tries }
-    store.write(EXPERT_KEY, expert)
-    const leftText = t('{s}초 남기고', { s: (left / 1000).toFixed(1) })
-    detail = `${leftText} · ${detail}`
-    note([found, t('{n}번', { n: game.tries }), fastest ? `${leftText} - ${t('최고 기록')}` : leftText, nextUp].join(' · '))
-  } else {
-    const old = bests[n]
-    const fastest = !old || ms < old.ms
-    const fewest = !old || game.tries < old.tries
-    if (fastest || fewest) {
-      bests[n] = { ms: fastest ? ms : old.ms, tries: fewest ? game.tries : old.tries }
-      store.write(BEST_KEY, bests)
-    }
-    const praise = fastest && fewest ? t('시간·횟수 모두 최고 기록') : fastest ? t('최고 기록') : fewest ? t('최소 횟수 기록') : ''
-    const count = t('{n}번', { n: game.tries })
-    note([found, praise ? `${count} - ${praise}` : count, nextUp].join(' · '))
+  const old = bests[n]
+  const fastest = !old || ms < old.ms
+  const fewest = !old || game.tries < old.tries
+  if (fastest || fewest) {
+    bests[n] = { ms: fastest ? ms : old.ms, tries: fewest ? game.tries : old.tries }
+    store.write(BEST_KEY, bests)
   }
+  const praise = fastest && fewest ? t('시간·횟수 모두 최고 기록') : fastest ? t('최고 기록') : fewest ? t('최소 횟수 기록') : ''
+  const count = t('{n}번', { n: game.tries })
+  note([t('다 찾았어요! {time}', { time: formatTime(ms) }), praise ? `${count} - ${praise}` : count, t('곧 {n}단계', { n: next })].join(' · '))
   logEvent('clear')
   Sound.play('fanfare')
   celebrate(confetti, { duration: CELEBRATE_MS })
-  share.show({ mode, headline: t('{n}단계 {time}', { n, time: formatTime(ms) }), detail, shot: () => cardsShot(game) })
-  // 1~5등에 들면 이니셜을 받고(보통 모드만), 창을 닫은 뒤에 다음 단계로 넘어간다
-  // (그사이 다른 판을 골랐거나 '기록 공유'를 눌렀으면 넘기지 않는다)
-  const offered = isExpert() ? Promise.resolve() : hall.offer(n, ms)
-  offered.then(() => {
-    if (view.game === game && !view.holdNext) view.nextTimer = setTimeout(() => newGame(next), NEXT_AFTER_MS)
+  share.show({
+    mode: 'practice',
+    headline: t('{n}단계 {time}', { n, time: formatTime(ms) }),
+    detail: t('{n}번 뒤집어서', { n: game.tries }),
+    shot: () => cardsShot(game),
   })
+  // 연습은 순위에 오르지 않는다. '기록 공유'를 눌렀거나 그사이 다른 판을 골랐으면 넘기지 않는다
+  view.nextTimer = setTimeout(() => {
+    if (view.game === game && !view.holdNext && !is90()) newPractice(next)
+  }, NEXT_AFTER_MS)
   render() // 시계가 멈췄으니 '잠깐 멈춤'을 끈다
 }
 
-// '기록 공유'를 누르면 자동으로 다음 단계로 넘어가지 않는다 (공유하는 사이 판이 바뀌지 않게)
+// '기록 공유'를 누르면 연습에서 자동으로 다음 단계로 넘어가지 않는다 (공유하는 사이 판이 바뀌지 않게)
 function holdForShare() {
+  if (is90()) return
   view.holdNext = true
   clearTimeout(view.nextTimer)
   note(t('공유를 마치면 단계를 고르거나 다시를 누르세요'))
 }
 
-// 공유 카드에 넣을 다 찾은 판 - 카드 그림을 판 모양대로 (늘 밝은 바탕)
+// 공유 카드에 넣을 판 - 카드 그림을 판 모양대로 (늘 밝은 바탕)
 function cardsShot(game) {
   const CW = 120
   const CH = 180
@@ -380,7 +466,7 @@ function cardsShot(game) {
       ctx.fillRect(x, y, CW, CH)
     }
     ctx.restore()
-    ctx.strokeStyle = '#5e6d52'
+    ctx.strokeStyle = '#C46A4A'
     ctx.lineWidth = 4
     ctx.beginPath()
     if (ctx.roundRect) ctx.roundRect(x + 2, y + 2, CW - 4, CH - 4, 10)
@@ -396,8 +482,8 @@ function render() {
   const game = view.game
   showMode()
   if (!game) return
-  // 멈춤·전문가 시작 전·시간 끝에는 판을 가린다
-  boardBox.classList.toggle('paused', view.paused || view.waiting || view.over)
+  // 멈춤·90초 시작 전·끝난 뒤에는 판을 가린다
+  boardBox.classList.toggle('paused', view.paused || view.waiting || view.finished)
   const missed = game.open.length === 2 ? new Set(game.open) : new Set()
 
   view.cards.forEach((card, i) => {
@@ -405,17 +491,22 @@ function render() {
     card.classList.toggle('up', up)
     card.classList.toggle('got', game.matched[i])
     card.classList.toggle('miss', missed.has(i))
-    card.disabled = game.matched[i] || view.peeking || view.waiting || view.over
+    card.disabled = game.matched[i] || view.peeking || view.waiting || view.finished
     const state = up ? t('그림 {n}', { n: game.cards[i] + 1 }) : t('뒤집힘')
     const label = t('{n}번 카드 {state}', { n: i + 1, state })
     card.setAttribute('aria-label', game.matched[i] ? `${label} · ${t('짝 찾음')}` : label)
   })
 
-  statBox.textContent = t('짝 {found}/{pairs} · {tries}번', { found: game.found, pairs: pairsOf(stage()), tries: game.tries })
-  stageButtons.forEach((btn, k) => btn.classList.toggle('on', k + 1 === stage()))
-  themeButtons.forEach((btn, k) => btn.classList.toggle('on', THEMES[k].key === pref.theme))
+  statBox.textContent = is90()
+    ? t('{n}단계 · 짝 {found}/{pairs}', { n: view.stage90, found: game.found, pairs: pairsOf(view.stage90) })
+    : t('짝 {found}/{pairs} · {tries}번', { found: game.found, pairs: pairsOf(pref.stage), tries: game.tries })
+  stageButtons.forEach((btn, k) => btn.classList.toggle('on', k + 1 === pref.stage))
+  themeButtons.forEach((btn, k) => {
+    btn.classList.toggle('on', THEMES[k].key === pref.theme)
+    btn.disabled = is90() && view.started && !view.finished
+  })
   pauseBtn.textContent = view.paused ? t('이어서 하기') : t('잠깐 멈춤')
-  pauseBtn.disabled = (!isRunning(view.timer) && !view.paused) || view.over
+  pauseBtn.disabled = is90() ? !view.started || view.finished : (!isRunning(view.timer) && !view.paused) || view.game.done
 }
 
 const note = (text) => {
@@ -426,51 +517,55 @@ const note = (text) => {
 
 function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
-  clockBox.hidden = !isExpert()
-  hallHere.hidden = isExpert() // 명예의 전당은 보통 모드 기록만
+  ninetyBox.hidden = !is90()
+  timerBox.hidden = is90()
+  stageBox.hidden = is90() // 단계 고르기는 연습만 - 90초는 늘 1단계부터
+  hallHere.hidden = false // 명예의 전당(90초 리그)은 두 모드 다 보여 준다
 }
 
 function setMode(next) {
   if (next === mode) return
   mode = next
   store.write(MODE_KEY, mode)
-  newGame(stage())
+  hall.show('90s')
+  if (is90()) newRun90()
+  else newPractice(pref.stage)
 }
-modeBtns.normal.addEventListener('click', () => setMode('normal'))
-modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns['90s'].addEventListener('click', () => setMode('90s'))
+modeBtns.practice.addEventListener('click', () => setMode('practice'))
 
 /* ---------- 타이머 ---------- */
 
-let shownClock = ''
 function clockTick() {
+  if (is90()) {
+    const now = performance.now()
+    const shown = view.finished ? view.finalScore : Math.max(0, view.run90?.score ?? 0)
+    ninetyBar.update(view.ninety, now, t('{n}점', { n: num(shown) }))
+    if (view.started && !view.finished && !view.paused && remainingMs(view.ninety, now) <= 0) finish90()
+    return
+  }
   const shown = formatTime(timerMs(view.timer, Date.now()))
   if (timerBox.textContent !== shown) timerBox.textContent = shown
-  if (!isExpert() || !view.game) return
-  // 전문가 모드: 남은 시간을 세고, 다 되면 끝
-  if (isRunning(view.timer) && !view.over && !view.game.done && timeLeft() <= 0) expire()
-  const left = timeLeft()
-  const text = t('⏱ {s}초', { s: (left / 1000).toFixed(1) })
-  if (text !== shownClock) {
-    shownClock = text
-    clockBox.textContent = text
-  }
-  clockBox.classList.toggle('low', isRunning(view.timer) && left < LOW_MS)
 }
-// 전문가 시계가 도는 동안만 0.1초마다(소수 한 자리), 그 밖에는 0.25초마다 (초 단위만 보이니 그걸로 충분하다)
 ;(function loop() {
   clockTick()
-  setTimeout(loop, isExpert() && isRunning(view.timer) ? 100 : 250)
+  setTimeout(loop, is90() && view.started && !view.finished ? 100 : 250)
 })()
 
 function togglePause() {
-  if (!view.game || view.over) return
+  if (!view.game || view.finished || view.waiting) return
   if (view.paused) {
     view.paused = false
-    startTimer(view.timer, Date.now())
+    if (is90()) startNinety(view.ninety, performance.now())
+    else startTimer(view.timer, Date.now())
     note(hintLine())
+    if (view.peeking) peek(view.peekLeft) // 멈춘 동안 안 본 미리 보기를 이어서
+    if (view.pendingAdvance) advance90()
   } else {
-    if (!isRunning(view.timer)) return
-    pauseTimer(view.timer, Date.now())
+    if (is90() ? !view.started : !isRunning(view.timer)) return
+    if (is90()) pauseNinety(view.ninety, performance.now())
+    else pauseTimer(view.timer, Date.now())
+    clearTimeout(view.peekTimer)
     view.paused = true
     note(t('멈춰 두었어요. 이어서 하기를 누르세요.'))
   }
@@ -478,31 +573,35 @@ function togglePause() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && isRunning(view.timer) && !view.paused) togglePause()
+  // 다른 탭을 보는 동안 시계가 흐르지 않게 멈춘다 (판도 가려진다)
+  if (!document.hidden || view.paused) return
+  if (is90() ? view.started && !view.finished : isRunning(view.timer)) togglePause()
 })
 
 /* ---------- 버튼·자판 ---------- */
 
 pauseBtn.addEventListener('click', togglePause)
-newBtn.addEventListener('click', () => newGame(stage()))
+newBtn.addEventListener('click', () => (is90() ? newRun90() : newPractice(pref.stage)))
 bindSoundButton(soundBtn, Sound)
 coverBox.addEventListener('click', coverAction)
 
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
-  // 덮개가 떠 있으면 엔터·스페이스로 시작/다시 (덮개 단추에 초점이 있으면 단추가 받는다)
+  // 덮개가 떠 있으면 엔터·스페이스로 시작/한 번 더 (덮개 단추에 초점이 있으면 단추가 받는다)
   if (!coverBox.hidden && (e.code === 'Enter' || e.code === 'Space') && !e.target.closest?.('button')) {
     e.preventDefault()
     coverAction()
     return
   }
   if (e.code === 'KeyP') togglePause()
-  if (e.code === 'KeyN') newGame(stage())
+  if (e.code === 'KeyN') newBtn.click()
   if (e.code === 'KeyM') soundBtn.click()
 })
 
 /* ---------- 시작 ---------- */
 
-newGame(stage())
+hall.show('90s')
+if (is90()) newRun90()
+else newPractice(pref.stage)
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
 mountAd()

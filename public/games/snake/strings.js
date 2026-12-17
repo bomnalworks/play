@@ -5,6 +5,26 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 export const en = {
   '봄날 뱀 게임': 'Bomnal Snake',
 
+  // 90초 모드
+  '90초 게임': '90-Second Game',
+  '오늘의 90초 · {day}': 'Daily 90 · {day}',
+  '1단계부터 · 사과를 먹어 점수로 겨뤄요': 'From level 1 · Eat apples and play for points',
+  '오늘은 모두 같은 판. 누가 더 많이 모을까?': 'Same board for everyone today. Who’ll score the most?',
+  '방향키나 화면을 밀어서 출발하면 시계가 돕니다': 'Press an arrow key or swipe to start the clock',
+  '시작! {s}초 동안 사과를 먹어 점수를 모으세요': 'Go! Eat apples and score for {s} seconds',
+  '{n}점': '{n} pts',
+  '최고 {n}점': 'Best {n} pts',
+  '{n}단계 통과! +{bonus}점': 'Level {n} cleared! +{bonus} pts',
+  '같은 단계 다시 합니다': 'Retrying this level',
+  '90초 끝!': 'Time’s up!',
+  '하트를 다 썼어요': 'Out of hearts',
+  '여유모드': 'Relaxed mode',
+  '{why} {score}점, 최고 기록입니다': ({ why, score }) => `${why} ${score} pts, a new best`,
+  '{why} {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더': ({ why, score, n }) => `${why} ${score} pts, reached level ${n}. Tap to play again`,
+  '90초 모드. 출발하면 90초 시계가 돕니다': '90-second mode. The clock starts when you set off',
+  '오늘의 90초. 오늘은 모두 같은 사과 자리입니다': 'Daily 90. Everyone gets the same apples today',
+  '연습 모드. 순위에 오르지 않아요': 'Practice mode. It doesn’t count for the leaderboard',
+
   // 모양 판 이름 (logic.js SHAPES)
   '네모': 'Square',
   '동그라미': 'Circle',
@@ -17,9 +37,6 @@ export const en = {
   '별': 'Star',
   '팔각형': 'Octagon',
 
-  // 오늘의 판 ({day} 는 lang.js monthDay 가 언어에 맞게 만든다)
-  '{day} 판': '{day} board',
-  '오늘의 판 · {day}': 'Daily · {day}',
 
   // 판 위 글자 (캔버스)
   '{n}단계 · {shape}': 'Level {n} · {shape}',
@@ -27,11 +44,10 @@ export const en = {
   '최고 {n}단계': 'Best Lv {n}',
   '잠깐 멈춤': 'Paused',
   '방향키나 화면을 누르면 계속': 'Press an arrow key or tap to resume',
-  '오늘은 모두 같은 판. 누가 더 멀리 갈까?': 'Same board for everyone today. Who’ll go furthest?',
   '사과 {n}개를 다 먹으면 통과': 'Eat all {n} apples to clear the level',
   '가운데 구멍 조심!': 'Mind the hole in the middle!',
   '빨라져요 ×{x}': 'Speeding up ×{x}',
-  '🔥 {n}연속!': '🔥 {n}x streak!',
+  '✈ {n}연속!': '✈ {n}x streak!',
   '방향키나 화면을 밀어서 출발': 'Press an arrow key or swipe to start',
   '{n}단계 통과!': 'Level {n} cleared!',
   '눌러서 계속': 'Tap to continue',
@@ -64,11 +80,8 @@ export const en = {
   '{n}단계 통과, 최고 기록입니다': 'Level {n} cleared. New best',
   '끝. {n}단계 통과, {time}. 최고 {best}': ({ n, time, best }) => `Game over. ${n ? `Level ${n} cleared` : 'No levels cleared'}, ${time}. Best: ${best}`,
   '계속': 'Resumed',
-  '보통 리그': 'Normal league',
-  '전문가 리그. 처음부터 1.25배 빠릅니다': 'Expert league. 1.25× faster from the start',
-  '오늘의 판. 오늘은 모두 같은 사과 자리입니다': 'Daily board. Everyone gets the same apples today',
 
-  // 기록 카드 한마디 (오늘의 판)
+  // 기록 카드 한마디 (오늘의 90초)
   '오늘의 판, 나 여기까지 왔다. 따라와 봐': 'Today’s board: I got this far. Catch me if you can.',
   '오늘의 판은 모두 같은 판. 나보다 잘할 수 있어?': 'Same board for everyone today. Can you beat me?',
 }

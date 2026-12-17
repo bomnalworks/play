@@ -3,8 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   N, START_LEN, HEARTS, LAP, FLOOR, HOLE, OUT, SHAPES, APPLE_POINTS,
+  SPEED90_STEP, SPEED90_MAX, SCORE90, comboBonus90, clearBonus90, finalScore90, isTimedMode,
   shapeOf, applesOf, floorNeighbors, hasTrap, speedOf, tickOf, holeCells, buildBoard, floorCount, cellAt,
-  createGame, turn, go, tick, nextStage, retryStage, stageBonus,
+  createGame, turn, go, tick, nextStage, retryStage, stageBonus, expire90,
 } from '../public/games/snake/logic.js'
 
 function seeded(seed) {
@@ -31,13 +32,18 @@ test('5의 배수 단계에만 가운데 구멍', () => {
   assert.equal(holeCells(4).length, 0)
 })
 
-test('20단계마다 10%씩 빨라지고, 전문가는 처음부터 1.25배', () => {
+test('연습은 20단계마다 10%씩, 90초는 단계마다 6%씩 빨라진다', () => {
   assert.equal(speedOf(1), 1)
   assert.equal(speedOf(LAP), 1)
   assert.ok(Math.abs(speedOf(LAP + 1) - 1.1) < 1e-9)
   assert.ok(Math.abs(speedOf(2 * LAP + 1) - 1.21) < 1e-9)
-  assert.ok(Math.abs(speedOf(1, 'expert') - 1.25) < 1e-9)
   assert.ok(tickOf(21) < tickOf(20))
+  assert.equal(speedOf(1, '90s'), 1)
+  assert.ok(Math.abs(speedOf(2, '90s') - SPEED90_STEP) < 1e-9)
+  assert.ok(Math.abs(speedOf(6, 'daily') - SPEED90_STEP ** 5) < 1e-9)
+  assert.equal(speedOf(100, '90s'), SPEED90_MAX, '90초 빠르기에는 상한이 있다')
+  assert.ok(tickOf(2, '90s') < tickOf(1, '90s'))
+  assert.ok(isTimedMode('90s') && isTimedMode('daily') && !isTimedMode('practice'))
 })
 
 test('60단계까지 모든 판: 출발 자리가 바닥이고, 바닥이 한 덩어리이며, 사과가 들어갈 자리가 넉넉하다', () => {
@@ -206,7 +212,7 @@ test('판 밖은 벽이다', () => {
   assert.equal(cellAt(g, N, N), OUT)
 })
 
-test('오늘의 판: 같은 날이면 사과 자리가 같고, 하트를 잃고 다시 해도 같다. 날이 다르면 다르다', async () => {
+test('오늘의 90초: 같은 날이면 사과 자리가 같고, 하트를 잃고 다시 해도 같다. 날이 다르면 다르다', async () => {
   const { daySeed } = await import('../public/games/snake/logic.js')
   const a = createGame({ seed: daySeed(20261202) })
   const b = createGame({ seed: daySeed(20261202) })
@@ -222,4 +228,91 @@ test('오늘의 판: 같은 날이면 사과 자리가 같고, 하트를 잃고 
     retryStage(a)
     assert.equal(key(a), first)
   }
+})
+
+test('90초 판: 사과 자리가 전원 같고, 다시 해도 같다. 연습과는 다르다', () => {
+  const key = (g) => g.apples.map((p) => `${p.x},${p.y}`).join(' ')
+  const a = createGame({ mode: '90s' })
+  const b = createGame({ mode: '90s' })
+  assert.equal(a.is90, true)
+  assert.equal(key(a), key(b))
+  assert.notEqual(key(a), key(createGame({ mode: 'practice', rng: seeded(1) })))
+  // 단계가 올라도 같은 단계면 같은 자리
+  const c = createGame({ mode: '90s', stage: 3 })
+  const d = createGame({ mode: '90s', stage: 3 })
+  assert.equal(key(c), key(d))
+})
+
+test('90초 점수: 사과 10 + 콤보 5×(연속−1)(상한 25) + 단계 통과 100×단계 + 남은 하트 50씩', () => {
+  assert.equal(comboBonus90(1), 0)
+  assert.equal(comboBonus90(2), 5)
+  assert.equal(comboBonus90(6), 25)
+  assert.equal(comboBonus90(20), SCORE90.comboMax)
+  assert.equal(clearBonus90(3), 300)
+
+  const g = createGame({ mode: '90s' })
+  const head = g.body[0]
+  // 앞 세 칸에 사과 - 연달아 먹으면 콤보가 오른다
+  g.apples = [1, 2, 3].map((i) => ({ x: head.x + i, y: head.y }))
+  g.goal = 3
+  go(g)
+  assert.equal(tick(g, 0), 'eat')
+  assert.equal(g.score, 10)
+  assert.equal(tick(g, 500), 'eat')
+  assert.equal(g.score, 10 + 15)
+  assert.equal(tick(g, 1000), 'clear')
+  assert.equal(g.score, 10 + 15 + 20 + clearBonus90(1))
+  assert.equal(finalScore90(g), g.score + HEARTS * SCORE90.heart)
+})
+
+test('90초 콤보: 시간이 지나면 끊기고, 부딪히면 초기화된다', () => {
+  const g = createGame({ mode: '90s' })
+  const head = g.body[0]
+  g.apples = [{ x: head.x + 1, y: head.y }, { x: head.x + 3, y: head.y }, { x: 0, y: 0 }]
+  go(g)
+  tick(g, 0)
+  assert.equal(g.combo, 1)
+  tick(g, 10_000) // 빈 칸
+  tick(g, 10_100) // 사과 - 콤보 창(2.8초)을 넘겼다
+  assert.equal(g.combo, 1)
+  assert.equal(g.score, 20)
+  // 벽까지 가면 콤보 초기화
+  g.apples = [{ x: 0, y: 0 }]
+  let r
+  for (let i = 0; i < N * 2 && (r = tick(g, 10_200 + i * 100)) === 'move'; i++);
+  assert.equal(r, 'die')
+  assert.equal(g.combo, 0)
+})
+
+test('90초: 부딪혀 다시 하면 그 단계에서 번 점수가 되돌아간다', () => {
+  const g = createGame({ mode: '90s' })
+  const head = g.body[0]
+  g.apples = [{ x: head.x + 1, y: head.y }, { x: 0, y: 0 }]
+  go(g)
+  tick(g, 0)
+  assert.equal(g.score, 10)
+  assert.equal(g.eaten, 1)
+  g.apples = [{ x: 0, y: 0 }]
+  let r
+  for (let i = 0; i < N * 2 && (r = tick(g, 100 + i * 100)) === 'move'; i++);
+  assert.equal(r, 'die')
+  retryStage(g)
+  assert.equal(g.score, 0, '사과를 다시 먹어 두 번 세지 않는다')
+  assert.equal(g.eaten, 0)
+  assert.equal(g.apples.length, applesOf(1))
+})
+
+test('90초 끝: expire90 은 한 번만, 남은 하트 점수가 최종 점수에 붙는다', () => {
+  const g = createGame({ mode: '90s' })
+  g.score = 500
+  g.hearts = 2
+  assert.ok(expire90(g))
+  assert.equal(g.phase, 'over')
+  assert.equal(g.timeUp, true)
+  assert.equal(finalScore90(g), 600)
+  assert.equal(expire90(g), false)
+  const dead = createGame({ mode: '90s' })
+  dead.phase = 'over'
+  dead.hearts = 0
+  assert.equal(finalScore90(dead), dead.score)
 })

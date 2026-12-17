@@ -338,7 +338,10 @@ export function createLocalBoard({ gameId, anchorId = 'local-rank-here', compare
       ...list.slice(0, LOCAL_TOP).map((e, i) => {
         const li = document.createElement('li')
         li.innerHTML = `<b>${i + 1}</b><span class="hall-name"></span><span class="hall-score"></span><span class="hall-at"></span>`
-        li.querySelector('.hall-name').textContent = e.label || t('내 기록')
+        // 옛 기록의 '내 기록' 표시는 저장된 이니셜이 있으면 그 이니셜로 보여 준다 (scores.js 와 같은 열쇠)
+        const saved = store.read('bomnal-hall-name-v1', '')
+        li.querySelector('.hall-name').textContent =
+          e.label && e.label !== t('내 기록') ? e.label : saved || t('내 기록')
         li.querySelector('.hall-score').textContent = e.display
         li.querySelector('.hall-at').textContent = (e.at || '').slice(5).replace('-', '.')
         return li

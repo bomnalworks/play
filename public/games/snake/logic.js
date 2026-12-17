@@ -6,6 +6,10 @@
 // 5·10·15·20단계(5의 배수)에는 판 가운데에 구멍(함정)이 있다.
 // 20단계마다 한 바퀴 - 21단계부터 모양이 처음부터 다시 돌고 빠르기가 10%씩 오른다.
 // 벽·구멍·제 몸에 부딪히면 하트 하나를 잃고 그 단계를 처음부터. 하트가 다 떨어지면 끝.
+//
+// 메인 모드는 90초: 1단계부터 전체 90초 카운트다운(ui.js, js/ninety.js) 안에 단계를 이어 가며 점수로 겨룬다.
+// 사과 자리는 고정 씨앗이라 전원에게 같고, 단계마다 6%씩 빨라진다. 오늘의 90초는 날짜 씨앗으로 그날만 같은 판.
+// 기존 보통 모드는 연습(순위 제외)으로 남는다 - 연습은 사과 자리가 판마다 새로 정해지고, 20단계 한 바퀴마다 빨라진다.
 
 export const N = 21 // 판 한 변 칸 수 (가운데 칸이 있게 홀수)
 export const START_LEN = 3
@@ -13,9 +17,24 @@ export const START_APPLES = 5
 export const MAX_APPLES = 20
 export const HEARTS = 3
 export const LAP = 20 // 이만큼 단계마다 한 바퀴 - 빨라진다
-export const LAP_SPEEDUP = 1.1 // 한 바퀴마다 10%
-export const EXPERT_START = 1.25 // 전문가는 처음부터 1.25배
-export const BASE_TICK = 0.16 // 보통 1바퀴에서 한 칸 가는 데 걸리는 초
+export const LAP_SPEEDUP = 1.1 // 연습: 한 바퀴마다 10%
+export const SPEED90_STEP = 1.06 // 90초: 단계마다 6%씩
+export const SPEED90_MAX = 2 // 90초 빠르기 상한 (무상한 가속 방지 - 90초 안에 닿을 단계보다 넉넉히 위)
+export const BASE_TICK = 0.16 // 1단계에서 한 칸 가는 데 걸리는 초
+export const SEED90 = 0x905a4e // 90초 사과 씨앗. 고정이라 전원에게 같은 사과 자리
+export const COMBO_WINDOW_MS = 2800 // 이 안에 다음 사과를 먹으면 연속(콤보)으로 센다
+
+/** 90초 점수표. 시간 보너스는 없고 단계 통과 점수가 그 몫을 한다 - 총 90초 상한 보장 */
+export const SCORE90 = { apple: 10, comboStep: 5, comboMax: 25, clearPerStage: 100, heart: 50 }
+
+/** 연속 n개째 사과에 더 붙는 콤보 점수: 5×(연속−1), 상한 25 */
+export const comboBonus90 = (combo) => Math.min(SCORE90.comboMax, SCORE90.comboStep * Math.max(0, combo - 1))
+/** 90초 단계 통과 점수 */
+export const clearBonus90 = (stage) => SCORE90.clearPerStage * stage
+/** 90초 최종 점수: 모은 점수 + 남은 하트 50점씩 */
+export const finalScore90 = (g) => g.score + Math.max(0, g.hearts) * SCORE90.heart
+/** 90초 규칙으로 도는 모드인가 (90초·오늘의 90초) */
+export const isTimedMode = (mode) => mode === '90s' || mode === 'daily'
 export const TRAP_EVERY = 5
 export const TRAP_SIZE = 3 // 가운데 구멍 한 변 칸 수
 export const APPLE_POINTS = 10
@@ -87,11 +106,13 @@ export const applesOf = (stage) => Math.min(MAX_APPLES, START_APPLES + stage - 1
 export const hasTrap = (stage) => stage % TRAP_EVERY === 0
 /** 몇 번째 바퀴인가 (1~20단계가 1바퀴) */
 export const lapOf = (stage) => Math.floor((stage - 1) / LAP) + 1
-/** 빠르기 배수 - 바퀴마다 10%씩, 전문가는 처음부터 1.25배 */
-export const speedOf = (stage, mode = 'normal') =>
-  (mode === 'expert' ? EXPERT_START : 1) * LAP_SPEEDUP ** (lapOf(stage) - 1)
+/** 빠르기 배수 - 90초는 단계마다 6%씩(상한 SPEED90_MAX), 연습은 한 바퀴(20단계)마다 10%씩 */
+export const speedOf = (stage, mode = 'practice') =>
+  isTimedMode(mode)
+    ? Math.min(SPEED90_MAX, SPEED90_STEP ** Math.max(0, stage - 1))
+    : LAP_SPEEDUP ** (lapOf(stage) - 1)
 /** 한 칸 가는 데 걸리는 초 */
-export const tickOf = (stage, mode = 'normal') => BASE_TICK / speedOf(stage, mode)
+export const tickOf = (stage, mode = 'practice') => BASE_TICK / speedOf(stage, mode)
 
 const at = (x, y) => y * N + x
 const inBoard = (x, y) => x >= 0 && y >= 0 && x < N && y < N
@@ -216,8 +237,14 @@ function placeApples(g, count) {
  * 새 게임. stage 를 주면 그 단계부터 (이어하기 - 명예의 전당에는 안 올라간다)
  * phase: ready(첫 방향을 기다림) → playing → cleared(다 먹음) / dead(하트를 잃음) / over(끝)
  */
-export function createGame({ stage = 1, mode = 'normal', rng = Math.random, hearts = HEARTS, seed = null } = {}) {
-  const g = { mode, rng, hearts, score: 0, eaten: 0, fromStage: stage, seed }
+export function createGame({ stage = 1, mode = 'practice', rng = Math.random, hearts = HEARTS, seed = null } = {}) {
+  // 90초는 고정 씨앗(전원 같은 사과 자리), 오늘의 90초는 부르는 쪽이 날짜 씨앗을 넘긴다
+  const g = {
+    mode, rng, hearts, score: 0, eaten: 0, fromStage: stage,
+    seed: seed ?? (mode === '90s' ? SEED90 : null),
+    is90: isTimedMode(mode), combo: 0, lastEatAt: -Infinity, timeUp: false,
+    stageStartScore: 0, stageStartEaten: 0,
+  }
   setStage(g, stage)
   return g
 }
@@ -234,7 +261,9 @@ function setStage(g, stage) {
     goal: applesOf(stage),
     crash: null, // 무엇에 부딪혔나 (wall·hole·self)
   })
-  // 오늘의 판: 단계마다 같은 씨앗에서 새로 뽑는다 - 하트를 잃고 다시 해도, 누가 해도 사과 자리가 같다
+  g.stageStartScore = g.score
+  g.stageStartEaten = g.eaten
+  // 씨앗이 있으면 단계마다 같은 씨앗에서 새로 뽑는다 - 하트를 잃고 다시 해도, 누가 해도 사과 자리가 같다
   if (g.seed != null) g.rng = seededRng(g.seed * 1000 + stage)
   g.apples = placeApples(g, g.goal)
 }
@@ -260,10 +289,22 @@ export function nextStage(g) {
   setStage(g, g.stage + 1)
 }
 
-/** 하트를 잃은 단계를 처음부터 (dead 뒤) */
+/** 하트를 잃은 단계를 처음부터 (dead 뒤). 90초는 그 단계에서 번 점수를 되돌린다 - 사과를 다시 먹어 두 번 세지 않게 */
 export function retryStage(g) {
   if (g.phase !== 'dead') return
+  if (g.is90) {
+    g.score = g.stageStartScore
+    g.eaten = g.stageStartEaten
+  }
   setStage(g, g.stage)
+}
+
+/** 90초가 다 됐다. 이미 끝난 판이면 false. 남은 하트 점수는 finalScore90 가 더한다 */
+export function expire90(g) {
+  if (g.phase === 'over') return false
+  g.timeUp = true
+  g.phase = 'over'
+  return true
 }
 
 /** 방향을 넣는다. 지금 가는 쪽과 반대(제 몸 쪽)나 같은 쪽은 무시. ready 면 출발한다 */
@@ -295,7 +336,8 @@ export function go(g) {
 /**
  * 한 칸 간다. 일어난 일을 돌려준다: 'move' | 'eat' | 'clear' | 'die' | 'over' | null(멈춰 있음)
  */
-export function tick(g) {
+/** nowMs: 콤보 판정에 쓰는 시계 (ui 가 뱀이 움직인 시간만 쌓아 넘긴다 - 멈춘 동안은 콤보가 끊기지 않는다) */
+export function tick(g, nowMs = null) {
   if (g.phase !== 'playing') return null
   if (g.queue.length) g.dir = g.queue.shift()
   const { dx, dy } = DIRS[g.dir]
@@ -309,6 +351,7 @@ export function tick(g) {
   const bodyHit = g.body.some((p, i) => p.x === nx && p.y === ny && (willGrow || i < g.body.length - 1))
   if (cell !== FLOOR || bodyHit) {
     g.crash = cell === HOLE ? 'hole' : cell === OUT ? 'wall' : 'self'
+    g.combo = 0
     g.hearts -= 1
     g.phase = g.hearts > 0 ? 'dead' : 'over'
     return g.phase === 'over' ? 'over' : 'die'
@@ -318,18 +361,24 @@ export function tick(g) {
     g.apples.splice(appleAt, 1)
     g.grow += 1
     g.eaten += 1
-    g.score += APPLE_POINTS
+    if (g.is90) {
+      g.combo = nowMs != null && nowMs - g.lastEatAt < COMBO_WINDOW_MS ? g.combo + 1 : 1
+      if (nowMs != null) g.lastEatAt = nowMs
+      g.score += SCORE90.apple + comboBonus90(g.combo)
+    } else {
+      g.score += APPLE_POINTS
+    }
   }
   if (g.grow > 0) g.grow -= 1
   else g.body.pop()
   if (appleAt < 0) return 'move'
   if (g.apples.length) return 'eat'
-  g.score += stageBonus(g.stage)
+  g.score += g.is90 ? clearBonus90(g.stage) : stageBonus(g.stage)
   g.phase = 'cleared'
   return 'clear'
 }
 
-/** 단계를 깨면 더 주는 점수 - 단계 × 10 */
+/** 연습에서 단계를 깨면 더 주는 점수 - 단계 × 10 (90초는 clearBonus90) */
 export const stageBonus = (stage) => stage * 10
 
 /** 남은 사과 수 */

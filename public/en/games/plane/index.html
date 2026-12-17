@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Paper Plane - Bomnal Arcade</title>
-<meta name="description" content="A free one-touch flying game: hold to climb, let go to dive, and fly a paper plane through a winding cave. Dodge the walls and stalactites. How far can you go?" />
+<meta name="description" content="A 90-second paper plane game: hold to climb, let go to dive, and score as you fly through a winding cave. Survive 90 seconds to finish — the cave is the same for everyone." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/plane/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Paper Plane - Bomnal Arcade" />
-<meta property="og:description" content="Hold to climb, let go to dive. Fly a paper plane past the cave walls and stalactites." />
+<meta property="og:description" content="Fly the cave for 90 seconds and score. Survive to the end for a finish bonus." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/plane/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -101,6 +101,7 @@
 <link rel="modulepreload" href="/games/plane/logic.js" />
 <link rel="modulepreload" href="/js/scores.js" />
 <link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 <link rel="modulepreload" href="/games/memory/logic.js" />
 <link rel="modulepreload" href="/js/timer.js" />
 <link rel="modulepreload" href="/js/share.js" />
@@ -135,16 +136,16 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Paper Plane</h1>
-  <p class="lead intro"><strong>Hold to climb, let go to dive.</strong> Fly as far as you can without touching the cave walls or stalactites.</p>
+  <p class="lead intro"><strong>For 90 seconds, hold to climb and let go to dive.</strong> Fly without touching the cave walls or stalactites to score. Survive to the end and you finish the run.</p>
 
   <div class="plane play">
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 seconds</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
       </div>
-      <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
     <div class="fit">
       <div class="pl-wrap fit-board">
         <canvas id="board" class="pl-sky" width="360" height="480" tabindex="0"
@@ -166,10 +167,12 @@
     <h2 id="howto-title">How to play</h2>
     <dl>
       <dt>Flying</dt><dd><strong>Hold anywhere on the game screen to climb, and let go to dive.</strong> On a computer, hold Space, the ↑ key or the left mouse button. The first press launches the plane (it starts by dropping), and every press after that climbs.</dd>
-      <dt>The cave</dt><dd>Touch the walls above or below, or a stalactite, and it’s over. <strong>The farther you go, the narrower and faster the cave gets.</strong> About once every minute or two comes a tight squeeze only three planes high.</dd>
+      <dt>The cave</dt><dd>Touch the walls above or below, or a stalactite, and it’s over. <strong>The farther you go, the narrower and faster the cave gets.</strong> A tight squeeze only three planes high always comes once in a 90-second run (about once every minute or two in practice).</dd>
       <dt>Tips</dt><dd>Short taps make it easier to hold your height than one long press. Spot stalactites early and move toward the wider gap. Sometimes you’ll slip between ones hanging from above and rising from below.</dd>
-      <dt>Score</dt><dd>Your score is the distance flown (m). Your best is saved in this browser.</dd>
-      <dt>Expert mode</dt><dd>Pick ‘Expert’ above the board and <strong>everything speeds up</strong>: how fast the cave scrolls and how fast the plane climbs and dives. It starts at 1.1× and <strong>gets 2% faster every 250m</strong>, up to 2×. The cave shapes are the same, so there’s no gap you can’t get through. The current speed shows above the board as ‘Speed ×1.10’. Your best is kept separately from normal mode, and the Hall of Fame only takes normal-mode scores.</dd>
+      <dt>Score</dt><dd>Your <strong>distance flown (m)</strong>, plus <strong>10 points</strong> for every stalactite you skim past (up to 300), plus <strong>200 points</strong> for surviving the full 90 seconds.</dd>
+      <dt>90-second mode</dt><dd>The main mode. You fly and score for <strong>90 seconds from the moment you set off</strong>. Crash and the run ends there; <strong>survive the 90 seconds and you finish</strong>. From about 60 seconds the cave speeds up and narrows once more, and stalactites come thicker. The cave is <strong>the same for everyone</strong>. The clock pauses while you look at another tab. In relaxed mode you get 35% more time, but the run doesn’t count for the global leaderboard.</dd>
+      <dt>Practice mode</dt><dd>The original endless flight. Fly as far as you can with no time limit, in a cave generated fresh each run. Practice runs don’t count for the leaderboard.</dd>
+      <dt>Hall of Fame</dt><dd>One <strong>90-second league</strong>: the higher your 90-second score, the higher you rank. Make the top 5 and you can leave your initials. <strong>Practice mode is excluded</strong>, and relaxed-mode runs don’t count for the global leaderboard either.</dd>
       <dt>Keyboard</dt><dd>Space · ↑ · W to fly · M sound</dd>
     </dl>
   </section>
@@ -177,10 +180,10 @@
   <section class="card notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Good to know</h2>
     <ul>
-      <li>A new cave is <strong>generated in this browser</strong> for every run, so the path is different each time.</li>
-      <li>Your best (normal and expert separately) and your mode and sound settings are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> (normal mode) are the initials, distance and date stored on the leaderboard server.</li>
-      <li>After a crash, ‘Share result’ makes an image of your distance that you can post to Instagram, TikTok, Threads and so on. The image is made in this browser and is not sent to Bomnal Works’ servers.</li>
-      <li>We use Google Analytics cookies to count visits. Only the fact that a run started or ended is counted; <strong>your distance and moves are not sent.</strong></li>
+      <li>The 90-second cave is fixed, so <strong>everyone flies the same cave</strong>. Practice caves are generated fresh in this browser for every run.</li>
+      <li>Your best (90-second score and practice distance separately) and your mode and sound settings are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> (90-second league) are the initials, score and date stored on the leaderboard server.</li>
+      <li>When a run ends, ‘Share result’ makes an image of your result that you can post to Instagram, TikTok, Threads and so on. The image is made in this browser and is not sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that a run started or ended is counted; <strong>your score and moves are not sent.</strong></li>
     </ul>
   </section>
 </main>

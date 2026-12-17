@@ -1,27 +1,29 @@
 // 봄날 블록 퍼즐 - 화면·입력·소리 (규칙은 logic.js)
 //
-// 하던 판과 최고 점수는 이 브라우저(localStorage)에만 남는다. 보통·전문가 모드는 최고 점수를 따로 둔다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js, 보통 모드만)
+// 메인 모드는 90초: 첫 조각을 놓는 순간부터 90초 카운트다운(js/ninety.js) 안에 점수를 모으고,
+// 조각 순서는 고정 씨앗이라 전원에게 같다 (logic.js createGame90). 기존 보통 모드는 연습(순위 제외)으로 남는다.
+// 하던 판(연습만)과 최고 점수는 이 브라우저(localStorage)에만 남는다. 90초·연습은 최고 점수를 따로 둔다.
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js, 90초 리그만)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { celebrate, calm } from '../../js/celebrate.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
-import { createTimer, startTimer, pauseTimer, timerMs, isRunning } from '../../js/timer.js'
+import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } from '../../js/ninety.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
 import { popBadge } from '../../js/fx.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
 import {
-  SIZE, TRAY, EMPTY, COMBO_GRACE, SHAPES, at, createGame, canPlace, findSpot, fitsAnywhere, linesIf, lineCells, comboLeft, place, restore, snapshot,
-  pieceSeconds, expire,
+  SIZE, TRAY, EMPTY, COMBO_GRACE, SHAPES, at, createGame, createGame90, canPlace, findSpot, fitsAnywhere, linesIf, lineCells, comboLeft, place, restore, snapshot,
+  expire,
 } from './logic.js'
 
-// 하던 판은 보통 모드만 저장한다 (전문가는 새로 고침으로 시간을 버는 꼼수를 막으려고 저장하지 않는다)
+// 하던 판은 연습 모드만 저장한다 (90초는 새로 고침으로 시간을 버는 꼼수를 막으려고 저장하지 않는다)
 const SAVE_KEY = 'bomnal-blocks-save-v1'
-// 모드별 최고 점수 - 보통은 예전 키 그대로 (지금까지의 기록을 잇는다)
-const BEST_KEYS = { normal: 'bomnal-blocks-best-v1', expert: 'bomnal-blocks-expert-best-v1' }
+// 모드별 최고 점수 - 연습은 예전 보통 키 그대로 (지금까지의 기록을 잇는다)
+const BEST_KEYS = { practice: 'bomnal-blocks-best-v1', '90s': 'bomnal-blocks-90-best-v1' }
 const MODE_KEY = 'bomnal-blocks-mode-v1'
 const SOUND_KEY = 'bomnal-blocks-sound-v1'
 const OVER_HOLD_MS = 700 // 끝난 직후 놓던 손 때문에 바로 새 판이 열리지 않게
@@ -39,21 +41,19 @@ const TRAY_H = H - TRAY_Y - 6
 const SLOT_W = W / TRAY
 const MINI = 20 // 아래 줄 조각의 칸 크기
 const TOUCH_LIFT = 34 // 손가락으로 끌 때 조각을 손가락보다 이만큼 위에 띄운다
-const BAR_Y = BY + BOARD + 8 // 전문가 모드 남은 시간 막대 (판과 조각 줄 사이)
-const LOW_SECONDS = 5 // 남은 시간이 이보다 적고 제한의 절반도 안 남으면 빨갛게
 
-// 조각 색 7가지 (logic.js COLORS). 봄날웍스 세이지·베이지·갈색에 흙빛 몇 가지를 더했다
-const BLOCK = ['#87977b', '#c9a77c', '#9a7a62', '#c47a5a', '#e0b35a', '#7d97a8', '#a57f9a']
+// 조각 색 7가지 (logic.js COLORS). 테라코타·짙은 초록(봄날웍스 브랜드)을 첫 색으로, 무광 종이 타일처럼 채도를 낮췄다
+const BLOCK = ['#C46A4A', '#2F4A3C', '#c9a77c', '#7d97a8', '#a57f9a', '#87977b', '#b98a5e']
 const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
 const num = new Intl.NumberFormat('ko-KR') // 1,234 (포맷터를 한 번만 만든다)
 
 const LIGHT = {
-  board: '#efe7da', slot: '#e4d9c8', ink: '#3a322c', soft: '#6b5f55', glow: 'rgba(255, 255, 255, 0.55)',
-  shade: 'rgba(247, 244, 237, 0.86)', bad: 'rgba(179, 38, 30, 0.55)', gold: '#a8781e', low: '#b3261e',
+  board: '#FAF3E3', slot: '#eadfc8', ink: '#2F4A3C', soft: '#6b5f55', glow: 'rgba(255, 255, 255, 0.55)',
+  shade: 'rgba(250, 243, 227, 0.88)', bad: 'rgba(179, 38, 30, 0.55)', gold: '#C46A4A', low: '#b3261e', edge: '#2F4A3C',
 }
 const DARK = {
-  board: '#1e1a16', slot: '#322b25', ink: '#ede6da', soft: '#b5a99a', glow: 'rgba(255, 250, 240, 0.32)',
-  shade: 'rgba(30, 26, 22, 0.86)', bad: 'rgba(240, 120, 110, 0.7)', gold: '#e0b35a', low: '#f0786e',
+  board: '#22332a', slot: '#2F4A3C', ink: '#FAF3E3', soft: '#cbbfa9', glow: 'rgba(255, 250, 240, 0.32)',
+  shade: 'rgba(34, 51, 42, 0.88)', bad: 'rgba(240, 120, 110, 0.7)', gold: '#e0a184', low: '#f0786e', edge: 'rgba(250, 243, 227, 0.75)',
 }
 const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)')
 let LOOK = darkQuery?.matches ? DARK : LIGHT
@@ -88,29 +88,39 @@ const bestBox = $('#best')
 const newBtn = $('#new')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
-const clockBox = $('#clock')
-const hallBox = $('#hall-here')
+const modeBtns = { '90s': $('#mode-90'), practice: $('#mode-practice') }
+const ninetyBox = $('#ninety')
+const ninetyBar = mountNinetyBar(ninetyBox)
 
 const Sound = createSound(SOUND_KEY, TUNES)
+// 명예의 전당: 90초 리그('90s' 판)만 쓴다. 연습은 글로벌 순위 제외
 const hall = createHall('blocks')
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 블록 퍼즐'), path: '/games/blocks/' })
-const shell = createShell({ gameId: 'blocks' })
-let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
-const expert = () => mode === 'expert'
-// 방문 통계 이벤트 - 전문가 모드는 이름에 expert 를 넣는다 (blocks_start / blocks_expert_start …)
-const logEvent = (name) => track(expert() ? `blocks_expert_${name}` : `blocks_${name}`)
+let run90 = { easy: false, extended: false, finished: false } // 90초 한 판 상태 (start 에서 새로 만든다)
+let ninety = createNinety()
+let mode = store.read(MODE_KEY, '90s') === 'practice' ? 'practice' : '90s' // 예전 보통·전문가 저장은 메인인 90초로 연다
+const shell = createShell({
+  gameId: 'blocks',
+  onAccessibilityChange: (state) => {
+    // 도는 중에 여유모드를 켜면 남은 전체를 35% 늘리고, 그 판은 글로벌 순위에서 뺀다 (arrows 와 같은 방식)
+    if (!state.easyMode || mode !== '90s' || !run90 || run90.finished || run90.extended || game.moves === 0 || game.over) return
+    ninety.durationMs = Math.round(ninety.durationMs * 1.35)
+    run90.easy = true
+    run90.extended = true
+  },
+})
+const is90 = () => mode === '90s'
+// 방문 통계 이벤트 - 90초 모드는 이름에 90 을 넣는다 (blocks_start / blocks_90_start …)
+const logEvent = (name) => track(is90() ? `blocks_90_${name}` : `blocks_${name}`)
 let best = store.read(BEST_KEYS[mode], 0) || 0
 
-// 보통 모드는 하던 판을 잇고, 전문가 모드는 늘 새 판
+// 연습은 하던 판을 잇고, 90초는 늘 새 판 (조각 순서는 전원 동일)
 function load() {
-  const saved = expert() ? null : restore(store.read(SAVE_KEY, null))
+  if (is90()) return createGame90()
+  const saved = restore(store.read(SAVE_KEY, null))
   return saved && !saved.over ? saved : createGame()
 }
 let game = load()
-// 전문가 모드 시계: 조각 하나를 놓을 때마다 다시 채운다. 첫 조각을 놓기 전에는 돌지 않는다
-let clock = createTimer()
-let shownClock = '' // 시계 칸에 마지막으로 적은 글자 - 같으면 건드리지 않는다
 let overAt = 0
 let newRecord = false
 let drag = null // 끄는 중: { slot, x, y, touch, id } - x·y 는 손가락(마우스) 자리
@@ -255,10 +265,12 @@ function doPlace(slot, r, c) {
   keyPick = null
   if (game.moves === 1) logEvent('start')
   const now = performance.now()
-  // 전문가 모드: 놓을 때마다 다음 조각 시간을 새로 잰다 (첫 조각을 놓는 순간부터 돈다)
-  if (expert() && !game.over) {
-    clock = createTimer()
-    if (!document.hidden) startTimer(clock, now)
+  // 90초 모드: 첫 조각을 놓는 순간 카운트다운 시작 (여유모드면 35% 길게, 대신 글로벌 순위 제외)
+  if (is90() && game.moves === 1 && run90 && !run90.finished) {
+    run90.easy = shell.isEasy()
+    run90.extended = run90.easy
+    ninety = createNinety(run90.easy ? Math.round(90_000 * 1.35) : 90_000)
+    if (!document.hidden) startNinety(ninety, now)
   }
   fx.push({ kind: 'pop', t0: now, dur: 180, cells: res.cells, color })
   if (res.cleared.length) fx.push({ kind: 'clear', t0: now, dur: 380, cells: res.cleared })
@@ -291,9 +303,9 @@ function doPlace(slot, r, c) {
   if (res.lines && Sound.on) navigator.vibrate?.(res.lines >= 2 || res.combo >= 2 ? [25, 40, 35] : 20)
   shell.setTempo((shell.isEasy() ? 0.84 : 1) * Math.min(1.2, 1 + Math.max(0, game.combo - 1) * 0.045))
   if (res.combo >= 2) {
-    popBadge(canvas.parentElement, `🔥 ${t('콤보 ×{n}', { n: res.combo, short: true })}`, { tone: res.combo >= 4 ? 'coral' : 'gold' })
+    popBadge(canvas.parentElement, `✈ ${t('콤보 ×{n}', { n: res.combo, short: true })}`, { tone: res.combo >= 4 ? 'coral' : 'gold' })
   } else if (res.lines >= 2) {
-    popBadge(canvas.parentElement, `💥 ${t('{n}줄 지움', { n: res.lines })}`, { tone: 'gold' })
+    popBadge(canvas.parentElement, `✈ ${t('{n}줄 지움', { n: res.lines })}`, { tone: 'gold' })
   }
 
   const said = [t('{n}점', { n: res.gained })]
@@ -303,7 +315,7 @@ function doPlace(slot, r, c) {
   say(said.join(', '))
 
   if (game.over) finish()
-  else if (!expert()) store.write(SAVE_KEY, snapshot(game))
+  else if (!is90()) store.write(SAVE_KEY, snapshot(game))
   showScore()
   dirty = true
 }
@@ -349,28 +361,35 @@ function finish() {
   overAt = performance.now()
   drag = null
   keyPick = null
-  pauseTimer(clock, overAt)
+  if (is90()) {
+    if (run90) run90.finished = true
+    pauseNinety(ninety, overAt)
+  }
   newRecord = game.score > best
   if (newRecord) {
     best = game.score
     store.write(BEST_KEYS[mode], best)
   }
-  if (!expert()) store.remove(SAVE_KEY) // 끝난 판은 다시 열지 않는다
+  if (!is90()) store.remove(SAVE_KEY) // 끝난 판은 다시 열지 않는다
   logEvent('over')
   // 마지막 줄 지우는 소리와 겹치지 않게 조금 뒤에
   setTimeout(() => Sound.play(newRecord ? 'record' : 'over'), 350)
   if (newRecord) setTimeout(() => celebrate(confetti, { duration: 2400 }), 350)
-  if (!expert()) hall.offer('all', game.score) // 1~5등에 들면 이니셜을 받는다 (보통 모드만)
-  const why = game.timeUp ? t('시간이 다 됐어요') : t('더 놓을 곳이 없어요')
+  if (is90() && game.score >= 1) {
+    // 90초 리그 1~5등에 들면 이니셜을 받는다. 여유모드로 늘린 판은 내 기기 기록만 (arrows 와 같은 방식)
+    if (run90?.easy && !shell.isEasy()) {
+      shell.saveLocalRank('90s', { score: game.score, display: t('{n}점', { n: num.format(game.score) }), label: t('여유모드') })
+    } else hall.offer('90s', game.score)
+  }
+  const why = game.timeUp ? t('90초 끝') : t('더 놓을 곳이 없어요')
   say(newRecord ? t('{why}. {n}점, 최고 기록입니다', { why, n: game.score }) : t('{why}. {n}점, 최고 {best}점', { why, n: game.score, best }))
   dirty = true
 }
 
-// 공유 카드 한 줄: "24조각 · 9줄 지움 · 최고 콤보 ×3", 전문가는 끝에 "조각 하나 6.2초까지"
+// 공유 카드 한 줄: "24조각 · 9줄 지움 · 최고 콤보 ×3"
 function overNote() {
   const parts = [t('{n}조각', { n: game.moves }), t('{n}줄 지움', { n: game.lines })]
   if (game.bestCombo >= 2) parts.push(t('최고 콤보 ×{n}', { n: game.bestCombo }))
-  if (expert()) parts.push(t('조각 하나 {s}초까지', { s: pieceSeconds(game.dealt).toFixed(1) }))
   return parts.join(' · ')
 }
 
@@ -384,14 +403,15 @@ function keepBest() {
 
 function newGame() {
   keepBest()
-  start(createGame())
-  say(expert() ? t('새 판입니다. 첫 조각을 놓으면 시계가 돕니다') : t('새 판입니다'))
+  start(is90() ? createGame90() : createGame())
+  say(is90() ? t('새 판입니다. 첫 조각을 놓으면 90초 시계가 돕니다') : t('새 판입니다'))
 }
 
 // 판을 연다 (새 판·모드 바꾸기)
 function start(next) {
   game = next
-  clock = createTimer()
+  run90 = { easy: false, extended: false, finished: false }
+  ninety = createNinety()
   share.hide()
   drag = null
   keyPick = null
@@ -403,7 +423,7 @@ function start(next) {
   passedBest = best > 0 && game.score > best
   againUntil = 0
   newBtn.textContent = t('새 판')
-  if (!expert()) store.write(SAVE_KEY, snapshot(game))
+  if (!is90()) store.write(SAVE_KEY, snapshot(game))
   showScore()
   showMode()
   dirty = true
@@ -415,40 +435,24 @@ function setMode(next) {
   mode = next
   store.write(MODE_KEY, mode)
   best = store.read(BEST_KEYS[mode], 0) || 0
+  hall.show('90s')
   start(load())
-  say(expert() ? t('전문가 모드. 조각 하나를 놓을 시간이 정해져 있어요. 첫 조각을 놓으면 시계가 돕니다') : t('보통 모드'))
+  say(is90() ? t('90초 모드. 첫 조각을 놓으면 90초 시계가 돕니다') : t('연습 모드. 순위에 오르지 않아요'))
 }
-modeBtns.normal.addEventListener('click', () => setMode('normal'))
-modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns['90s'].addEventListener('click', () => setMode('90s'))
+modeBtns.practice.addEventListener('click', () => setMode('practice'))
 
 function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
-  clockBox.hidden = !expert()
-  shownClock = ''
-  // 명예의 전당은 보통 모드만 (전문가는 이 브라우저 최고 점수만)
-  hallBox.hidden = expert()
+  ninetyBox.hidden = !is90()
+  if (is90()) ninetyBar.update(ninety, performance.now())
 }
 
-/* ---------- 전문가 모드 시계 ---------- */
-
-const pieceLimit = () => pieceSeconds(game.dealt) * (shell.isEasy() ? 1.35 : 1)
-// 남은 시간(ms). 첫 조각을 놓기 전에는 제한 그대로
-const timeLeft = (now) => Math.max(0, pieceLimit() * 1000 - timerMs(clock, now))
-const lowTime = (left) => left < Math.min(LOW_SECONDS, pieceLimit() / 2)
-function showClock(now) {
-  if (!expert()) return
-  const left = timeLeft(now) / 1000
-  const text = left.toFixed(1)
-  if (text === shownClock) return
-  shownClock = text
-  clockBox.textContent = t('⏱ {s}초', { s: text })
-  clockBox.classList.toggle('low', isRunning(clock) && !game.over && lowTime(left))
-}
-// 탭을 가리면 시계를 멈추고, 돌아오면 이어서 잰다
+// 탭을 가리면 90초 시계를 멈추고, 돌아오면 이어서 잰다 (첫 조각 전에는 돌지 않는다)
 document.addEventListener('visibilitychange', () => {
-  if (!expert() || game.over || game.moves === 0) return
-  if (document.hidden) pauseTimer(clock, performance.now())
-  else startTimer(clock, performance.now())
+  if (!is90() || game.over || game.moves === 0 || run90?.finished) return
+  if (document.hidden) pauseNinety(ninety, performance.now())
+  else startNinety(ninety, performance.now())
 })
 
 newBtn.addEventListener('click', () => {
@@ -507,7 +511,7 @@ function roundRect(x, y, w, h, r) {
   addRoundRect(x, y, w, h, r)
 }
 
-// 블록 한 칸 - 위에 빛, 아래에 그늘
+// 블록 한 칸 - 무광 종이 타일: 평평하게 칠하고 짙은 초록 테두리를 두른다 (광택 없음)
 function block(x, y, s, color, alpha = 1) {
   const pad = Math.max(1, s * 0.05)
   const r = s * 0.18
@@ -515,12 +519,9 @@ function block(x, y, s, color, alpha = 1) {
   roundRect(x + pad, y + pad, s - pad * 2, s - pad * 2, r)
   ctx.fillStyle = color
   ctx.fill()
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)'
-  roundRect(x + pad, y + s * 0.62, s - pad * 2, s * 0.38 - pad, [0, 0, r, r])
-  ctx.fill()
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.26)'
-  roundRect(x + pad * 2.5, y + pad * 2.5, s - pad * 5, s * 0.22, r * 0.6)
-  ctx.fill()
+  ctx.strokeStyle = LOOK.edge
+  ctx.lineWidth = Math.max(1.2, s * 0.045)
+  ctx.stroke()
   ctx.globalAlpha = 1
 }
 
@@ -692,19 +693,6 @@ function drawDragged() {
   drawShape(piece.shape, o.x, o.y, CELL, BLOCK[piece.color], 0.95)
 }
 
-// 전문가 모드: 판과 조각 줄 사이에 남은 시간 막대 (줄어든다, 얼마 안 남으면 빨강)
-function drawTimeBar(now) {
-  const left = timeLeft(now) / 1000
-  const k = Math.max(0, Math.min(1, left / pieceLimit()))
-  roundRect(BX, BAR_Y - 2, BOARD, 4, 2)
-  ctx.fillStyle = LOOK.slot
-  ctx.fill()
-  if (k <= 0) return
-  roundRect(BX, BAR_Y - 2, BOARD * k, 4, 2)
-  ctx.fillStyle = isRunning(clock) && lowTime(left) ? LOOK.low : LOOK.gold
-  ctx.fill()
-}
-
 function drawOver(now) {
   roundRect(BX - 6, BY - 6, BOARD + 12, BOARD + 12, 12)
   ctx.fillStyle = LOOK.shade
@@ -714,7 +702,7 @@ function drawOver(now) {
   const mid = BY + BOARD / 2
   ctx.fillStyle = game.timeUp ? LOOK.low : LOOK.soft
   ctx.font = `${game.timeUp ? '700 ' : ''}15px ${FONT}`
-  ctx.fillText(game.timeUp ? t('시간이 다 됐어요') : t('더 놓을 곳이 없어요'), W / 2, mid - 52)
+  ctx.fillText(game.timeUp ? t('90초 끝') : t('더 놓을 곳이 없어요'), W / 2, mid - 52)
   ctx.fillStyle = LOOK.ink
   ctx.font = `800 40px ${FONT}`
   ctx.fillText(t('{n}점', { n: num.format(game.score) }), W / 2, mid - 10)
@@ -741,7 +729,6 @@ function draw(now) {
   drawFx(now)
   ctx.restore()
   drawParts(now)
-  if (expert() && !game.over) drawTimeBar(now)
   drawTray()
   drawDragged()
   if (game.over) drawOver(now)
@@ -761,7 +748,7 @@ function boardShot() {
     ctx.setTransform(2, 0, 0, 2, -x0 * 2, -y0 * 2)
     LOOK = LIGHT
     fx = []
-    ctx.fillStyle = '#fffdf8'
+    ctx.fillStyle = '#FAF3E3'
     ctx.fillRect(x0, y0, size, size)
     drawBoard(performance.now())
   } finally {
@@ -793,13 +780,14 @@ function frame(now) {
     dirty = true
   }
   rollScore()
-  // 전문가 모드: 시간이 다 되면 끝
-  const timing = expert() && !game.over && isRunning(clock)
-  if (timing && timeLeft(now) <= 0 && expire(game)) {
-    finish()
-    showScore()
+  // 90초 모드: 카운트다운 막대 갱신, 시간이 다 되면 그 자리에서 끝 (부분 진행까지 점수)
+  if (is90()) {
+    ninetyBar.update(ninety, now)
+    if (!game.over && game.moves > 0 && run90 && !run90.finished && remainingMs(ninety, now) <= 0 && expire(game)) {
+      finish()
+      showScore()
+    }
   }
-  showClock(now)
   const overReady = game.over && now - overAt > OVER_HOLD_MS
   if (overReady !== overShown) {
     overShown = overReady
@@ -807,19 +795,11 @@ function frame(now) {
   }
   // 끝 화면이 뜨면 기록 공유 단추
   if (overReady && !share.shown) {
-    share.show({ mode, headline: t('{n}점', { n: num.format(game.score) }), detail: overNote(), shot: boardShot })
+    share.show({ mode, headline: t('{n}점', { n: num.format(game.score) }), detail: is90() ? `${t('90초')} · ${overNote()}` : overNote(), shot: boardShot })
   }
   if (dirty) {
     draw(now)
     dirty = fx.length > 0 || parts.length > 0 || shake !== null // 마지막 장면까지 한 번 더 그린다
-  } else if (timing) {
-    // 전문가 시계가 도는 동안 바뀌는 건 시간 막대뿐 - 판 전체 대신 막대 띠(판 테두리 아래 ~ 조각 줄 위)만 다시 그린다.
-    // 끄는 조각은 그 띠 위를 지날 수 있으니 끄는 동안은 전체를 그린다
-    if (drag) draw(now)
-    else {
-      ctx.clearRect(BX - 1, BAR_Y - 2, BOARD + 2, 4.6)
-      drawTimeBar(now)
-    }
   }
   requestAnimationFrame(frame)
 }
@@ -833,6 +813,6 @@ resize()
 showScore()
 showMode()
 requestAnimationFrame(frame)
-hall.show('all')
+hall.show('90s')
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
 mountAd()

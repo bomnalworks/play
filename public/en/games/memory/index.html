@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Memory Match - Bomnal Arcade</title>
-<meta name="description" content="A free memory game: flip two cards at a time to find matching pictures. Three picture sets (Cute, Students, Retro), five stages from 2×2 to 6×7, and a best record for each stage." />
+<meta name="description" content="90-second memory match. Start at stage 1 and flip two cards at a time to find matching pictures, carrying on through the stages and scoring points for 90 seconds. Three picture sets (Cute, Students, Retro), the same card layout for everyone, and a 90-second Hall of Fame league. No install, no sign-up." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/memory/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Memory Match - Bomnal Arcade" />
-<meta property="og:description" content="Flip two cards at a time to find the matching pictures. Five stages from 2×2 to 6×7." />
+<meta property="og:description" content="Find matching pictures two cards at a time for 90 seconds. Start at stage 1, carry on through the stages and score points." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/memory/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -104,6 +104,7 @@
 <link rel="modulepreload" href="/js/share.js" />
 <link rel="modulepreload" href="/js/scores.js" />
 <link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -135,27 +136,26 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Memory Match</h1>
-  <p class="lead intro">Flip cards two at a time to find <strong>matching pictures</strong>. The better you remember where everything was, the faster you finish.</p>
+  <p class="lead intro">Flip cards two at a time to find <strong>matching pictures</strong> for <strong>90 seconds</strong>. Start at stage 1, carry on through the stages and score points.</p>
 
   <div class="memory play">
-    <div class="mm-themes" id="themes" role="group" aria-label="Choose a picture set"></div>
-    <div class="mm-stages" id="stages" role="group" aria-label="Choose a stage"></div>
+    <div class="mm-row">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+      </div>
+      <div class="mm-themes" id="themes" role="group" aria-label="Choose a picture set"></div>
+    </div>
 
     <div class="mm-bar">
-      <span class="mm-time" id="timer">00:00</span>
+      <div id="ninety"></div>
+      <span class="mm-time" id="timer" hidden>00:00</span>
       <span class="mm-stat" id="stat">-</span>
-      <span class="spacer"></span>
       <button type="button" class="plain" id="pause">Pause</button>
       <button type="button" class="primary" id="new">Restart</button>
     </div>
 
-    <div class="mode-bar">
-      <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
-      </div>
-      <span class="clock" id="clock" hidden></span>
-    </div>
+    <div class="mm-stages" id="stages" role="group" aria-label="Choose a stage" hidden></div>
 
     <div class="mm-wrap fit">
       <div class="mm-board fit-board" id="board" role="group" aria-label="Card board"></div>
@@ -180,13 +180,15 @@
   <section class="card howto" aria-labelledby="howto-title">
     <h2 id="howto-title">How to play</h2>
     <dl>
-      <dt>Preview</dt><dd>When a board is dealt, <strong>all the cards are shown for 3 seconds</strong> and then flipped over. Take a good look at where everything is.</dd>
+      <dt>90-second mode</dt><dd>The main mode. You carry on through the stages within <strong>90 seconds in total, starting at stage 1</strong>. Tap ‘Tap to start’ and <strong>the clock runs from the preview</strong>; clear a stage and <strong>the next one is dealt automatically</strong> a moment later (your remaining time carries over). Clear stage 5 and <strong>stage 5 is reshuffled and repeated</strong>. The card layout is <strong>the same for everyone</strong>. The clock pauses while you look at another tab.</dd>
+      <dt>Scoring</dt><dd>Each pair is <strong>100 points</strong>, and finding pairs in a row without a miss adds a streak bonus of <strong>25 more points</strong> each time (up to 100 extra on one pair). Clearing a stage scores <strong>200 × the stage number</strong>, and a miss <strong>subtracts 15 points</strong>. When time runs out, <strong>partial progress still counts</strong>.</dd>
+      <dt>Preview</dt><dd>When a board is dealt, <strong>all the cards are shown for 2–6 seconds depending on the stage</strong> (2 seconds on stage 1 · 6 seconds on stage 5) and then flipped over. Take a good look at where everything is. In 90-second mode the preview counts against the clock.</dd>
       <dt>Flipping</dt><dd>Tap one card, then another. <strong>If the pictures match</strong>, they stay face up; if not, they flip back after a moment.</dd>
-      <dt>Pictures</dt><dd>Choose from <strong>Cute</strong> (animals and vehicles) · <strong>Students</strong> (characters) · <strong>Retro</strong> (old-time objects). Many of the students look alike, so that set is a little harder.</dd>
+      <dt>Pictures</dt><dd>Choose from <strong>Cute</strong> (animals and vehicles) · <strong>Students</strong> (characters) · <strong>Retro</strong> (old-time objects). Many of the students look alike, so that set is a little harder. In 90-second mode only the pictures change; the card layout stays the same.</dd>
       <dt>Stages</dt><dd>Stage 1 2×2 (2 pairs) · Stage 2 3×4 (6 pairs) · Stage 3 4×5 (10 pairs) · Stage 4 5×6 (15 pairs) · Stage 5 6×7 (21 pairs)</dd>
-      <dt>Time</dt><dd>The timer starts when you flip your first card after the preview. For each stage, your <strong>fastest time</strong> and <strong>fewest tries</strong> are kept in this browser.</dd>
-      <dt>When you find them all</dt><dd>Confetti goes off and <strong>the next stage follows shortly.</strong> After stage 5 you get a new stage 5 board. Tap ‘Share result’ to post your result image to Instagram, TikTok, Threads and more (the game won’t move on while you share).</dd>
-      <dt>Expert mode</dt><dd>Find every pair <strong>within a time limit</strong>. You start with 5 seconds per pair (10 seconds on stage 1 · 50 on stage 3 · 105 on stage 5), and every stage you clear in expert mode cuts that by 2%, down to 2.5 seconds per pair. After ‘Tap to start’, the clock runs once the 3-second preview ends. If time runs out, you replay the same stage. Expert records don’t go to the Hall of Fame; they stay in this browser.</dd>
+      <dt>Practice mode</dt><dd>The old normal mode. Pick a stage and play <strong>with no time limit</strong>; the cards are shuffled fresh each board. The timer starts when you flip your first card after the preview, and for each stage your <strong>fastest time</strong> and <strong>fewest tries</strong> are kept in this browser. Practice records <strong>don’t count for the leaderboard.</strong> Find them all and confetti goes off, then the next stage follows shortly (tap ‘Share result’ and it won’t move on automatically).</dd>
+      <dt>Hall of Fame</dt><dd>There is one <strong>90-second league</strong>. Higher scores rank higher, and if you make the top 5 you can leave your initials. <strong>Practice mode is excluded from the rankings</strong>, and relaxed-mode records don’t go on the global leaderboard either.</dd>
+      <dt>Relaxed mode</dt><dd>Turn it on and the 90 seconds <strong>grow by 35%</strong> and the preview gets longer, but that run <strong>doesn’t go on the global leaderboard</strong> and is recorded only on your device.</dd>
       <dt>Tip</dt><dd>After a miss there’s no need to wait: tap the next card and the wrong pair flips back right away.</dd>
       <dt>Keyboard</dt><dd>P pause · N restart · M sound</dd>
     </dl>
@@ -195,10 +197,10 @@
   <section class="card notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Good to know</h2>
     <ul>
-      <li>Cards are <strong>shuffled fresh in this browser</strong> every time.</li>
+      <li>The 90-second card layout is fixed, so it is <strong>the same for everyone.</strong> Practice boards are shuffled fresh in this browser each time.</li>
       <li>The card pictures were made by Bomnal Works with help from AI (Google Gemini).</li>
-      <li>Your records and settings (normal and expert records kept separately, and the mode) stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, time and date stored on the leaderboard server.</li>
-      <li>We use Google Analytics cookies to count visits. Only whether you started or finished a game is counted; <strong>your times and moves are not sent.</strong></li>
+      <li>Your best score, practice records, and mode and picture settings stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, score and date stored on the leaderboard server.</li>
+      <li>We use Google Analytics cookies to count visits. Only whether you started or finished a game (by mode) is counted; <strong>your scores and moves are not sent.</strong></li>
     </ul>
   </section>
 </main>

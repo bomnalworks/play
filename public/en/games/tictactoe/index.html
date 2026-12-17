@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Tic-Tac-Toe - Bomnal Arcade</title>
-<meta name="description" content="Free tic-tac-toe in your browser: three in a row with ○ and ✕. Play the computer on easy, medium or hard. Hard never loses, so a draw is a good result." />
+<meta name="description" content="90-second tic-tac-toe sprint: play game after game against the computer (easy, medium or hard) and rack up points. First move alternates, 6 seconds per move. Hard never loses, so a draw is worth 120. Hall of fame and practice mode." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/tictactoe/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Tic-Tac-Toe - Bomnal Arcade" />
-<meta property="og:description" content="Three in a row with ○ and ✕. Play the computer on easy, medium or hard." />
+<meta property="og:description" content="90 seconds of back-to-back tic-tac-toe. A win is 100 points, a draw against Hard is 120." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/tictactoe/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -101,6 +101,9 @@
 <link rel="modulepreload" href="/games/tictactoe/logic.js" />
 <link rel="modulepreload" href="/js/celebrate.js" />
 <link rel="modulepreload" href="/js/record.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -132,7 +135,7 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Tic-Tac-Toe</h1>
-  <p class="lead intro"><strong>Be the first to line up three ○</strong> across, down or diagonally. The computer plays ✕.</p>
+  <p class="lead intro"><strong>90 seconds of back-to-back games.</strong> Be the first to line up three ○ across, down or diagonally to win and score. The computer plays ✕.</p>
 
   <div class="ttt play">
     <div class="ttt-pick">
@@ -151,11 +154,13 @@
 
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false" hidden>Expert ⏱</button>
       </div>
       <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
 
     <div class="ttt-wrap fit">
       <div class="ttt-board fit-board" id="board" role="group" aria-label="Tic-tac-toe board"></div>
@@ -169,6 +174,8 @@
     <p class="ttt-record" id="record"></p>
   </div>
 
+  <div id="hall-here"></div>
+
   <div id="record-here"></div>
   <div id="record-here-expert" hidden></div>
 
@@ -180,10 +187,13 @@
       <dt>Playing</dt><dd>Tap an empty square to place ○. The computer answers with ✕.</dd>
       <dt>Winning</dt><dd>The first to line up three of the same mark across, down or diagonally wins. If all nine squares fill up, it’s a draw.</dd>
       <dt>Levels</dt><dd><strong>Easy</strong> plays loosely and often misses a winning square. <strong>Medium</strong> sees where to win and where to block, but not a two-way trap. <strong>Hard</strong> reads every move to the end and <strong>never loses</strong>, so a draw is a good result.</dd>
-      <dt>Going first</dt><dd>Going first is an advantage. Choose ‘Computer first’ for a harder game.</dd>
-      <dt>Expert mode</dt><dd>On each turn you have <strong>4 seconds per move</strong>. If time runs out, you lose that game. Each expert win in a row at that level cuts the time by 2% (3.3 seconds after 10 straight wins), down to 1.5 seconds; a loss or draw resets it to 4. The clock stops while the computer moves and pauses while you’re on another tab. In expert mode the next game doesn’t start by itself, so tap ‘New game’. Expert results are kept separately from normal.</dd>
-      <dt>Share result</dt><dd>When a game ends, tap ‘Share result’ to post your result as an image to Instagram, TikTok, Threads and more. The image is made in this browser.</dd>
-      <dt>Next game</dt><dd>A new game starts by itself shortly after one ends (normal mode). The W·D·L above count the games you’ve played in a row this time.</dd>
+      <dt>90-second mode</dt><dd>The main mode. Tap an empty square and the <strong>90-second clock</strong> starts with your first ○ in that square. When a game ends, <strong>the next one opens by itself and the first move alternates</strong> (you go first in the opening game). Take <strong>more than 6 seconds over a move</strong> and you lose that game. When time runs out, <strong>only finished games</strong> count. The clock pauses while you’re on another tab. In relaxed mode you get 35% more time, but the run doesn’t count for the global ranking.</dd>
+      <dt>Scoring</dt><dd>A win is <strong>100 points</strong>, a draw <strong>40</strong>, a loss <strong>-20</strong> (your total never drops below 0). <strong>Hard never loses, so a draw against Hard is worth 120</strong> - earn your points by winning on Easy and Medium, and by drawing on Hard. A <strong>win-streak bonus</strong> adds 20 points per straight win from the second one, up to +100; a draw or loss breaks the streak.</dd>
+      <dt>Practice mode</dt><dd>The old normal mode: one game at a time with no time limit, and practice results don’t count for the ranking. Going first is an advantage, so choose ‘Computer first’ for a harder game (practice only).</dd>
+      <dt>Hall of fame</dt><dd>The <strong>90-second league</strong> ranks by score, and you can leave your initials if you make the board. <strong>Practice doesn’t count</strong>, and neither do relaxed-mode runs.</dd>
+      <dt>Expert (practice)</dt><dd>An expert switch inside practice. On each turn you have <strong>4 seconds per move</strong>. If time runs out, you lose that game. Each expert win in a row at that level cuts the time by 2% (3.3 seconds after 10 straight wins), down to 1.5 seconds; a loss or draw resets it to 4. The clock stops while the computer moves and pauses while you’re on another tab. In expert mode the next game doesn’t start by itself, so tap ‘New game’. Expert results are kept separately from practice normal.</dd>
+      <dt>Share result</dt><dd>When the 90 seconds end, or a practice game finishes, tap ‘Share result’ to post your result as an image to Instagram, TikTok, Threads and more. The image is made in this browser.</dd>
+      <dt>Next game</dt><dd>In 90-second mode the next game starts by itself 0.6 seconds after one ends. Practice normal also starts a new game by itself after a short pause. The W·D·L above count the games you’ve played in a row this time.</dd>
       <dt>Keyboard</dt><dd>1–9 (laid out like a number pad: 7 8 9 / 4 5 6 / 1 2 3) · N new game · M sound</dd>
     </dl>
   </section>
@@ -192,7 +202,7 @@
     <h2 id="notes-title">Good to know</h2>
     <ul>
       <li>The computer opponent thinks <strong>inside this browser</strong>. Nothing is sent to a server.</li>
-      <li>Your record for each level (games, wins, streaks; normal and expert separately) and your mode setting are saved <strong>only in this browser</strong>, and you can see them under <strong>My record</strong>. Nothing is sent to a server.</li>
+      <li>Your 90-second best, your practice record for each level (games, wins, streaks; normal and expert separately) and your mode setting are saved <strong>only in this browser</strong>, and you can see them under <strong>My record</strong>. Only when you leave your initials in the <strong>hall of fame</strong> are your initials, score and date stored on the ranking server.</li>
       <li>We use Google Analytics cookies to count visits. Only the fact that you started or finished a game is counted; <strong>your moves and results are not sent.</strong></li>
     </ul>
   </section>

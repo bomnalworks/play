@@ -146,3 +146,38 @@ export function chooseMove(board, mark, level, rng = Math.random) {
   }
   return pick(best, rng)
 }
+
+/* ---------- 90초 연전 스프린트 (메인 모드) ---------- */
+
+// 90초 카운트다운 동안 판을 연속으로 둔다. 판 간격 0.6초, 컴퓨터 대기 180ms,
+// 내 차례에 한 수 6초를 넘기면 그 판은 패배다. 선공은 판마다 교대하고 첫 판은 사람(○)이 먼저 둔다.
+export const SPRINT = { moveMs: 6000, cpuMs: 180, gapMs: 600 }
+
+// 점수: 승 100 · 무 40 · 패 -20. 난이도 반영은 무승부 값과 승 가능 여부뿐이다 -
+// 고급은 절대 지지 않으니 무가 천장이라 고급과 비기면 120점을 준다 (초급·중급은 이겨서, 고급은 비겨서 번다).
+// 연승 보너스: 2연승부터 (연승-1)×20점이 승점에 붙고 최대 +100(6연승부터). 무·패면 연승이 끊긴다.
+export const SCORE90 = { win: 100, draw: 40, drawHard: 120, lose: -20, streakStep: 20, streakCap: 100 }
+
+/** 90초 한 번의 점수 상태. first 는 다음 판 선공 */
+export const createRun90 = () => ({ score: 0, w: 0, d: 0, l: 0, streak: 0, bestStreak: 0, games: 0, first: O })
+
+/**
+ * 끝난 판 하나를 점수에 반영하고 얻은 점수를 돌려준다. result 는 'w'|'d'|'l' (사람 기준).
+ * 총점은 0 아래로 내려가지 않는다. 다음 판 선공은 교대한다.
+ */
+export function applyResult90(run, result, level) {
+  run.games++
+  run[result]++
+  let points
+  if (result === 'w') {
+    run.streak++
+    run.bestStreak = Math.max(run.bestStreak, run.streak)
+    points = SCORE90.win + Math.min(SCORE90.streakCap, (run.streak - 1) * SCORE90.streakStep)
+  } else {
+    run.streak = 0
+    points = result === 'd' ? (level === 'hard' ? SCORE90.drawHard : SCORE90.draw) : SCORE90.lose
+  }
+  run.score = Math.max(0, run.score + points)
+  run.first = other(run.first)
+  return points
+}

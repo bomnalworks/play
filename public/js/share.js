@@ -33,7 +33,7 @@ const symbol = new Image()
 symbol.src = '/assets/bomnal-symbol.svg'
 const symbolReady = symbol.decode?.().catch(() => {}) // 카드를 미리 그릴 때 로고가 빠지지 않게 기다린다
 
-const modeName = (mode) => (mode === 'expert' ? t('전문가') : mode === 'daily' ? t('오늘의 판') : t('보통'))
+const modeName = (mode) => (mode === 'expert' ? t('전문가') : mode === 'daily' ? t('오늘의 판') : mode === '90s' ? t('90초') : mode === 'practice' ? t('연습') : t('보통'))
 
 // 카드에 크게 박는 한마디 - 보는 사람이 "나도 한 판?" 하게. 공유 글 첫 줄에도 같이 들어간다 (원문은 js/strings.js 에 번역이 있다)
 const TAUNTS = {

@@ -2,8 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  W, H, COL, PLANE, PLANE_X, PASS_MIN, SQUEEZE_GAP, createGame, start, step, wallAt, crashed, meters, gapAt, speedAt,
-  stoneHits, expertSpeed, EXPERT_START, EXPERT_MAX, EXPERT_EVERY,
+  W, H, COL, PLANE, PLANE_X, PASS_MIN, SQUEEZE_GAP, createGame, createGame90, start, step, wallAt, crashed, meters, gapAt, speedAt,
+  stoneHits, score90, SCORE90, NINETY_SEC,
 } from '../public/games/plane/logic.js'
 
 function seeded(seed) {
@@ -166,11 +166,95 @@ test('지나간 벽·기둥은 버려 메모리가 쌓이지 않는다', () => {
   assert.ok(g.pillars.length < 6)
 })
 
-test('전문가 배속: 출발 ×1.1, 250m 마다 2% 빨라지고 ×2 에서 멈춘다', () => {
-  assert.equal(expertSpeed(0), EXPERT_START)
-  assert.equal(expertSpeed(EXPERT_EVERY - 1), EXPERT_START)
-  assert.ok(Math.abs(expertSpeed(EXPERT_EVERY) - EXPERT_START * 1.02) < 1e-9)
-  for (let m = 10; m < 20000; m += 10) assert.ok(expertSpeed(m) >= expertSpeed(m - 10), `${m}m 에서 느려졌다`)
-  assert.equal(expertSpeed(100000), EXPERT_MAX)
-  assert.ok(expertSpeed(7000) < EXPERT_MAX && expertSpeed(7750) === EXPERT_MAX)
+test('90초 점수: 거리(m) + 아슬아슬×10(상한 300) + 완주 200', () => {
+  const g = createGame90()
+  g.dist = 12340 // 1234m
+  assert.equal(score90(g), 1234)
+  g.skims = 5
+  assert.equal(score90(g), 1234 + 50)
+  g.skims = 100 // 상한 300
+  assert.equal(score90(g), 1234 + SCORE90.skimMax)
+  g.cleared = true
+  assert.equal(score90(g), 1234 + SCORE90.skimMax + SCORE90.clear)
+})
+
+test('아슬아슬: 종유석 끝이 비행기 높이에 가까우면 종유석마다 한 번만 센다', () => {
+  const g = createGame90()
+  start(g)
+  // 이미 지나친 자리의 종유석 둘 - 하나는 끝이 가깝고(20), 하나는 멀다(100)
+  g.pillars.push({ x: 0, w: 40, hang: 'top', baseL: 0, baseR: 0, tip: g.y - 20, top: 0, bottom: g.y - 20, skimCounted: false })
+  g.pillars.push({ x: 0, w: 40, hang: 'top', baseL: 0, baseR: 0, tip: g.y - 100, top: 0, bottom: g.y - 100, skimCounted: false })
+  step(g, DT, { hold: false })
+  assert.equal(g.skims, 1)
+  step(g, DT, { hold: false })
+  assert.equal(g.skims, 1, '같은 종유석을 두 번 세지 않는다')
+})
+
+test('90초를 살아남으면 완주로 끝나고, 연습은 90초가 지나도 계속 난다', () => {
+  const g = createGame90()
+  start(g)
+  for (let i = 0; i < 120 * 200 && g.phase === 'playing'; i++) step(g, DT, autopilot(g))
+  assert.equal(g.phase, 'over')
+  assert.equal(g.cleared, true)
+  assert.ok(Math.abs(g.time - NINETY_SEC) < 1, `완주 시각 ${g.time}초`)
+  assert.ok(meters(g) > 2000, `완주 거리 ${meters(g)}m`)
+  assert.equal(score90(g), meters(g) + Math.min(SCORE90.skimMax, g.skims * SCORE90.skim) + SCORE90.clear)
+
+  const practice = createGame(seeded(11))
+  start(practice)
+  for (let i = 0; i < 120 * 100 && practice.phase === 'playing'; i++) step(practice, DT, autopilot(practice))
+  assert.equal(practice.phase, 'playing', '연습은 무제한')
+  assert.equal(practice.cleared, false)
+  assert.ok(practice.time > NINETY_SEC)
+})
+
+test('90초 판에는 좁은 굴이 한 번은 꼭 나오고, 동굴은 전원에게 같다', () => {
+  for (const seed of [undefined, 1, 2, 3]) {
+    const g = seed === undefined ? createGame90() : createGame90(seed)
+    start(g)
+    let narrowAt = null
+    let wasNarrow = false
+    for (let i = 0; i < 120 * 200 && g.phase === 'playing'; i++) {
+      step(g, DT, autopilot(g))
+      const w = wallAt(g, g.dist + PLANE_X)
+      const now = w.bottom - w.top < SQUEEZE_GAP + 1
+      if (now && !wasNarrow && narrowAt === null) narrowAt = g.time
+      wasNarrow = now
+    }
+    assert.equal(g.cleared, true, `seed ${seed}: 완주 못 함`)
+    assert.ok(narrowAt !== null && narrowAt < NINETY_SEC, `seed ${seed}: 좁은 굴 ${narrowAt}초`)
+  }
+  // 같은 씨앗이면 벽·종유석이 똑같이 만들어진다
+  const a = createGame90()
+  const b = createGame90()
+  start(a)
+  start(b)
+  for (let i = 0; i < 120 * 30; i++) {
+    step(a, DT, autopilot(a))
+    step(b, DT, autopilot(b))
+  }
+  assert.deepEqual(a.cols, b.cols)
+  assert.deepEqual(a.pillars, b.pillars)
+})
+
+test('60초 이후 램프: 90초 판만 후반에 더 빨라지고 굴이 더 좁아진다', () => {
+  // 60초쯤 거리(14000)까지는 연습과 같다
+  assert.equal(speedAt(14000, true), speedAt(14000))
+  assert.equal(gapAt(14000, true), gapAt(14000))
+  // 완주 거리(22000)에서는 속도 상한이 오르고 굴 바닥이 낮아진다
+  assert.ok(speedAt(22000, true) > speedAt(22000), `${speedAt(22000, true)} vs ${speedAt(22000)}`)
+  assert.ok(gapAt(22000, true) < gapAt(22000), `${gapAt(22000, true)} vs ${gapAt(22000)}`)
+  // 연습은 예전 그대로 포화한다
+  assert.equal(speedAt(100000), speedAt(22000))
+  assert.equal(gapAt(100000), gapAt(22000))
+})
+
+test('90초 전에 부딪히면 완주 보너스가 없다', () => {
+  const g = createGame90()
+  start(g)
+  for (let i = 0; i < 120 * 10 && g.phase === 'playing'; i++) step(g, DT, { hold: false })
+  assert.equal(g.phase, 'over')
+  assert.equal(g.cleared, false)
+  assert.ok(g.time < NINETY_SEC)
+  assert.equal(score90(g), meters(g) + Math.min(SCORE90.skimMax, g.skims * SCORE90.skim))
 })

@@ -2,22 +2,28 @@
 
 .memory { max-width: 460px; margin: 0 auto 18px; }
 
-.mm-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+.mm-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+.mm-stages[hidden] { display: none; } /* 단계 고르기는 연습에서만 */
 .mm-lv { font-size: 0.85rem; padding: 6px 0; line-height: 1.3; }
 .mm-lv small { display: block; font-size: 0.72rem; opacity: 0.8; }
 
-.mm-themes { display: flex; gap: 4px; margin-bottom: 6px; }
+/* 컨트롤 2줄 - 1줄: 모드·그림, 2줄: 90초 막대(연습은 시계)·상태·멈춤·다시 */
+.mm-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
+.mm-themes { flex: 1; display: flex; gap: 4px; }
 .mm-theme {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font-size: 0.9rem; padding: 4px 6px;
 }
-.mm-theme img { width: 20px; height: 30px; border-radius: 3px; object-fit: cover; }
+.mm-theme img { width: 18px; height: 27px; border-radius: 3px; object-fit: cover; }
+.mm-theme:disabled { opacity: 0.55; cursor: default; }
 
-.mm-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.mm-bar .spacer { flex: 1; }
-.mm-bar button { padding: 7px 12px; font-size: 0.85rem; }
-.mm-time { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.mm-stat { font-size: 0.85rem; color: var(--ink-soft); }
+.mm-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mm-bar #ninety { flex: 1; min-width: 0; }
+.memory .ninety { margin-bottom: 0; }
+.memory .ninety[hidden] { display: none; }
+.mm-bar button { padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
+.mm-time { flex: 1; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.mm-stat { font-size: 0.85rem; color: var(--ink-soft); white-space: nowrap; }
 
 /* 판. 칸·줄 수는 --cols·--rows 로 받는다. 카드는 2:3 이라 줄이 많으면 판이 길어진다 -
    판 하나가 화면 높이 안에 들어오도록 너비를 줄인다 (줄 수 × 카드 높이 ≈ 화면 높이 - 80px) */
@@ -31,7 +37,7 @@
 }
 .mm-board.paused { visibility: hidden; }
 
-/* 전문가 모드: 판을 덮는 '눌러서 시작' / '시간이 다 됐어요' */
+/* 90초 모드: 판을 덮는 '눌러서 시작' / '90초 끝!' */
 .mm-cover {
   position: absolute; inset: 0; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -56,12 +62,12 @@
   position: absolute; inset: 0; border-radius: inherit; backface-visibility: hidden;
   display: flex; align-items: center; justify-content: center;
 }
-/* 뒷면 - 흙색 바탕에 빗금 */
+/* 뒷면 - 짙은 초록(#2F4A3C)에 크림(#FAF3E3) 종이비행기 패턴 (어두운 판에서도 같은 색) */
 .mm-back {
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px 12px),
-    var(--brand-2);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+  background-color: #2F4A3C;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M8 26 L34 10 L22 36 L18 28 Z' fill='none' stroke='%23FAF3E3' stroke-opacity='0.55' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M18 28 L34 10' stroke='%23FAF3E3' stroke-opacity='0.55' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-size: 44px 44px;
+  box-shadow: inset 0 0 0 3px rgba(250, 243, 227, 0.35);
 }
 .mm-front {
   transform: rotateY(180deg); overflow: hidden;
@@ -70,7 +76,7 @@
 .mm-front img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
 /* 짝 찾음·틀림 테두리는 그림 위에 덧씌운다 (안쪽 그림자는 그림 아래에 깔려 안 보인다) */
 .mm-front::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.mm-card.got .mm-front::after { box-shadow: inset 0 0 0 3px var(--brand-2); }
+.mm-card.got .mm-front::after { box-shadow: inset 0 0 0 3px var(--bom-terracotta, #C46A4A); } /* 맞힌 테두리 테라코타 */
 .mm-card.miss .mm-front::after { box-shadow: inset 0 0 0 3px #b3261e; }
 .mm-card.got { cursor: default; }
 .mm-card.got .mm-inner { animation: mm-pop 0.35s ease-out; }
@@ -90,8 +96,9 @@
       max-width: none;
     }
   }
-  .mm-themes { margin-bottom: 4px; }
-  .mm-theme { padding: 2px 6px; }
+  .mm-row { margin-bottom: 4px; }
+  .mm-theme { padding: 2px 4px; font-size: 0.85rem; }
+  .mm-theme img { width: 14px; height: 21px; }
   .mm-stages { margin-bottom: 6px; }
   .mm-lv { padding: 5px 0; }
   .mm-lv small { display: inline; margin-left: 2px; }  /* "1단계 2×2" 를 한 줄로 */

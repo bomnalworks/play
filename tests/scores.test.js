@@ -136,14 +136,19 @@ test('규칙의 모든 게임·판이 서버에서 읽힌다', async () => {
   }
 })
 
-test('오늘의 판 순위표: 뱀 게임만, 어제·오늘·내일 날짜만 받는다', async () => {
-  const { boardOk, dailyBoard, kstDay } = await import('../public/js/scores-rules.js')
+test('오늘의 90초 순위표: 뱀 게임만, 어제·오늘·내일 날짜만 받는다', async () => {
+  const { boardOk, dailyBoard, kstDay, unitOf } = await import('../public/js/scores-rules.js')
   assert.ok(boardOk('snake', dailyBoard()))
   assert.ok(boardOk('snake', `d${kstDay(Date.now(), -1)}`))
   assert.equal(boardOk('snake', `d${kstDay(Date.now(), -3)}`), false)
   assert.equal(boardOk('snake', 'd2020'), false)
   assert.equal(boardOk('plane', dailyBoard()), false)
-  assert.deepEqual(GAMES.snake.label(dailyBoard(Date.UTC(2026, 11, 2, 3))), ['오늘의 판 · {m}월 {d}일', { m: 12, d: 2 }])
+  assert.deepEqual(GAMES.snake.label(dailyBoard(Date.UTC(2026, 11, 2, 3))), ['오늘의 90초 · {m}월 {d}일', { m: 12, d: 2 }])
+  // 오늘의 90초도 90초 점수 단위다 (단계·시간 합친 값이 아니다)
+  assert.ok(scoreOk('snake', dailyBoard(), 1230))
+  assert.equal(scoreOk('snake', dailyBoard(), 5), false)
+  assert.equal(unitOf('snake', dailyBoard()), '점')
+  assert.equal(unitOf('snake', '90s'), '점')
 })
 
 test('판 게임 순위: 단계가 많을수록, 같으면 빠를수록 위', async () => {

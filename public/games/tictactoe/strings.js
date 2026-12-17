@@ -12,6 +12,22 @@ export const en = {
   '내가 먼저': 'Me first',
   '컴퓨터 먼저': 'Computer first',
 
+  // 90초 연전
+  '90초 연전 - 빈칸을 눌러 시작하세요': '90-second sprint - tap a square to start',
+  '이겼어요! +{n}점': 'You win! +{n}',
+  '이겼어요! +{n}점 · {k}연승': 'You win! +{n} · {k} in a row',
+  '비겼어요 +{n}점': 'Draw +{n}',
+  '졌어요 {n}점': 'You lose {n}',
+  '시간 초과로 졌어요 {n}점': 'Out of time, you lose {n}',
+  '90초 끝! {n}점 · {w}승 {d}무 {l}패': 'Time! {n} points · {w}W {d}D {l}L',
+  '최고 기록': 'new best',
+  '새 판을 누르면 다시 시작': 'tap ‘New game’ to go again',
+  '{n}점': '{n} pts',
+  '90초 최고 {n}점': '90-second best: {n} pts',
+  '90초 최고 기록에 도전해 보세요': 'Set your first 90-second best',
+  '{w}승 {d}무 {l}패 · {level}': '{w}W {d}D {l}L · {level}',
+  '여유모드': 'Relaxed mode',
+
   // 판 아래 한 줄
   '한 수 {s}초': '{s}s per move',
   '먼저 두세요': 'You go first',

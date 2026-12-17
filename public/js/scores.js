@@ -13,8 +13,7 @@ const t = makeT(dicts)
 
 // 순위표 서버 주소 (worker/README.md). 이 PC 에서는 npm run scores 로 띄운 시험 서버를 쓴다
 const API = location.hostname === 'localhost' ? 'http://localhost:8787' : 'https://scores.bomnalworks.com'
-const NAME_KEY = 'bomnal-hall-name-v1' // 지난번에 쓴 이니셜 (다음에 미리 채워 둔다)
-const JOINED_KEY = 'bomnal-hall-joined-v1' // 단계 게임에서 한 번 이니셜을 남긴 판 { 'arrows:all': 'ABC' } - 그 뒤로는 묻지 않고 고쳐 쓴다
+const NAME_KEY = 'bomnal-hall-name-v1' // 지난번에 쓴 이니셜 (다음에 미리 채워 둔다 - 바꿀 수 있다)
 const skipped = new Set() // 이번에 '안 남기기'를 누른 판 - 단계마다 다시 묻지 않는다
 const ANCHOR = 'hall-here'
 
@@ -107,7 +106,10 @@ export function createHall(game) {
       ...local.map((e, i) => {
         const li = document.createElement('li')
         li.innerHTML = `<b>${i + 1}</b><span class="hall-name"></span><span class="hall-score"></span><span class="hall-at"></span>`
-        li.querySelector('.hall-name').textContent = e.label || t('내 기록')
+        // 옛 기록의 '내 기록' 표시는 저장된 이니셜이 있으면 그 이니셜로 보여 준다
+        const saved = store.read(NAME_KEY, '')
+        li.querySelector('.hall-name').textContent =
+          e.label && e.label !== t('내 기록') ? e.label : saved || t('내 기록')
         li.querySelector('.hall-score').textContent = e.display || fmt(game, e.score, board)
         li.querySelector('.hall-at').textContent = (e.at || '').slice(5).replace('-', '.')
         return li
@@ -134,16 +136,22 @@ export function createHall(game) {
   }
 
   /**
-   * 순위에 들면 이니셜을 받아 올린다.
-   * repeat: 단계 게임처럼 기록이 계속 자라는 게임 - 처음 한 번만 묻고, 그 뒤로는 같은 이니셜로 조용히 고쳐 쓴다
+   * 순위에 들면 이니셜을 받아 올린다. 등록할 때마다 묻는다 (지난 이니셜을 미리 채워 두고 바꿀 수 있다).
+   * repeat: 단계 게임처럼 기록이 계속 자라는 게임 - '안 남기기'를 누른 판은 이번 접속에서 다시 묻지 않는다
    */
   async function offer(rawBoard, score, { repeat = false } = {}) {
     const board = String(rawBoard)
     const tag = `${game}:${board}`
     if (!scoreOk(game, board, score)) return
     const easy = isEasyMode()
-    // 항상 브라우저 로컬 TOP 3 에도 기록을 남긴다 (여유모드·오프라인 폴백용)
-    saveLocalRank(game, board, { score, display: fmt(game, score, board), label: easy ? t('여유모드') : t('내 기록') }, localCmp)
+    // 항상 브라우저 로컬 TOP 3 에도 기록을 남긴다 (여유모드·오프라인 폴백용). 이름은 저장된 이니셜로
+    const savedName = store.read(NAME_KEY, '')
+    saveLocalRank(
+      game,
+      board,
+      { score, display: fmt(game, score, board), label: easy ? t('여유모드') : savedName || t('내 기록') },
+      localCmp,
+    )
     if (easy) {
       if (!serverOnline && shown === board) renderLocal(board)
       return // 여유모드는 공정성을 위해 글로벌 명예의 전당에는 올리지 않는다
@@ -158,26 +166,16 @@ export function createHall(game) {
       return
     }
     if (!qualifies(game, top, score)) return
+    if (repeat && skipped.has(tag)) return
     let sent
-    const joined = repeat ? (store.read(JOINED_KEY, {}) ?? {})[tag] : null
-    if (joined) {
-      try {
-        sent = await postScore(game, board, joined, score)
-      } catch {
-        return
-      }
-    } else {
-      if (repeat && skipped.has(tag)) return
-      try {
-        sent = await askName(game, board, score, boardLabel(board))
-      } catch {
-        return // 창을 못 띄우는 브라우저 - 순위표만 빼고 놀이는 그대로
-      }
-      if (!sent) {
-        if (repeat) skipped.add(tag)
-        return
-      }
-      if (repeat) store.write(JOINED_KEY, { ...(store.read(JOINED_KEY, {}) ?? {}), [tag]: store.read(NAME_KEY, '') })
+    try {
+      sent = await askName(game, board, score, boardLabel(board))
+    } catch {
+      return // 창을 못 띄우는 브라우저 - 순위표만 빼고 놀이는 그대로
+    }
+    if (!sent) {
+      if (repeat) skipped.add(tag)
+      return
     }
     // 다시 받지 않고 서버가 돌려준 순위를 그대로 그린다. 그사이 다른 사람이 먼저 들어 순위 밖(rank 0)이 됐어도 새 순위는 보여 준다
     shown = board

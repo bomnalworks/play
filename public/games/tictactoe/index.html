@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>봄날 틱택토 - 봄날 운세 오락실</title>
-<meta name="description" content="○✕ 세 줄 잇기 틱택토. 초급·중급·고급 컴퓨터와 한 판. 고급은 지지 않으니 비기면 잘한 겁니다." />
+<meta name="description" content="90초 틱택토 연전. 90초 동안 초급·중급·고급 컴퓨터와 판을 연달아 두며 점수를 모으세요. 선공은 판마다 교대, 한 수 6초. 고급은 지지 않으니 비기면 120점. 명예의 전당과 연습 모드." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/games/tictactoe/" />
@@ -74,7 +74,7 @@
 <meta property="og:site_name" content="봄날 운세 오락실" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:title" content="봄날 틱택토 - 봄날 운세 오락실" />
-<meta property="og:description" content="○✕ 세 줄 잇기. 초급·중급·고급 컴퓨터와 한 판." />
+<meta property="og:description" content="90초 동안 ○✕ 세 줄 잇기를 연달아. 이기면 100점, 고급과 비기면 120점." />
 <meta property="og:url" content="https://play.bomnalworks.com/games/tictactoe/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -101,6 +101,9 @@
 <link rel="modulepreload" href="logic.js" />
 <link rel="modulepreload" href="/js/celebrate.js" />
 <link rel="modulepreload" href="/js/record.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -133,7 +136,7 @@
     <a href="/tojeong/">2027 토정비결</a>
   </nav>
   <h1>봄날 틱택토</h1>
-  <p class="lead intro">가로·세로·대각선으로 <strong>내 ○ 세 개를 먼저 잇는 쪽</strong>이 이깁니다. 컴퓨터는 ✕ 를 둡니다.</p>
+  <p class="lead intro"><strong>90초 동안 판을 연달아 둡니다.</strong> 가로·세로·대각선으로 내 ○ 세 개를 먼저 이으면 이기고, 점수를 모읍니다. 컴퓨터는 ✕ 를 둡니다.</p>
 
   <div class="ttt play">
     <div class="ttt-pick">
@@ -153,11 +156,13 @@
 
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="모드">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90초</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">연습</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false" hidden>전문가 ⏱</button>
       </div>
       <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
 
     <div class="ttt-wrap fit">
       <div class="ttt-board fit-board" id="board" role="group" aria-label="틱택토 판"></div>
@@ -171,7 +176,10 @@
     <p class="ttt-record" id="record"></p>
   </div>
 
-  <!-- 내 전적 (난이도별 전적·연승). 이 브라우저에만 남는다 - /js/record.js 가 그린다. 보통·전문가 따로, 지금 모드 것만 보인다 -->
+  <!-- 명예의 전당 (90초 리그 1~5등). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <div id="hall-here"></div>
+
+  <!-- 내 전적 (연습 난이도별 전적·연승). 이 브라우저에만 남는다 - /js/record.js 가 그린다. 보통·전문가 따로, 연습에서 지금 것만 보인다 -->
   <div id="record-here"></div>
   <div id="record-here-expert" hidden></div>
 
@@ -184,10 +192,13 @@
       <dt>두기</dt><dd>빈칸을 누르면 ○ 가 놓입니다. 컴퓨터가 ✕ 로 받습니다.</dd>
       <dt>이기기</dt><dd>가로·세로·대각선 어느 쪽이든 같은 표시 세 개를 먼저 이으면 이깁니다. 아홉 칸이 다 차면 비깁니다.</dd>
       <dt>난이도</dt><dd><strong>초급</strong>은 대충 둡니다 - 이길 자리도 자주 놓칩니다. <strong>중급</strong>은 이길 자리와 막을 자리는 보지만 두 갈래 함정은 못 봅니다. <strong>고급</strong>은 끝까지 읽어 <strong>절대 지지 않습니다</strong> - 비기면 잘한 겁니다.</dd>
-      <dt>먼저 두기</dt><dd>먼저 두는 쪽이 유리합니다. 컴퓨터 먼저를 고르면 더 어렵습니다.</dd>
-      <dt>전문가 모드</dt><dd>내 차례마다 <strong>한 수 4초</strong> 안에 둬야 합니다. 시간이 다 되면 그 판은 집니다. 그 난이도에서 전문가로 이길수록 2%씩 줄어(10연승 3.3초) 1.5초까지 짧아지고, 지거나 비기면 다시 4초. 컴퓨터가 두는 동안은 시계가 서 있고, 다른 탭을 보는 동안은 멈춥니다. 전문가는 다음 판이 저절로 열리지 않으니 '새 판'을 누르세요. 전적은 보통과 따로 셉니다.</dd>
-      <dt>기록 공유</dt><dd>판이 끝나면 '기록 공유'를 눌러 결과를 이미지로 인스타그램·틱톡·스레드 등에 올릴 수 있습니다. 이미지는 이 브라우저에서 만듭니다.</dd>
-      <dt>다음 판</dt><dd>판이 끝나면 잠시 뒤 새 판이 저절로 시작됩니다(보통 모드). 위의 승·무·패는 이번에 연달아 한 판들입니다.</dd>
+      <dt>90초 모드</dt><dd>메인 모드입니다. 빈칸을 누르면 <strong>90초 시계</strong>가 돌고 그 자리에 첫 ○ 가 놓입니다. 판이 끝나면 잠깐 뒤 <strong>다음 판이 저절로 열리고, 선공은 판마다 교대</strong>합니다(첫 판은 내가 먼저). 내 차례에 <strong>한 수 6초</strong>를 넘기면 그 판은 집니다. 시간이 끝나면 <strong>끝난 판까지만</strong> 점수로 셉니다. 다른 탭을 보는 동안은 시계가 멈춥니다. 여유모드에서는 시간이 35% 늘어나지만 글로벌 순위에는 오르지 않습니다.</dd>
+      <dt>점수</dt><dd>승 <strong>100점</strong>, 무 <strong>40점</strong>, 패 <strong>-20점</strong>(총점은 0 아래로 안 내려갑니다). <strong>고급은 절대 지지 않으니 고급과 비기면 120점</strong>입니다 - 초급·중급은 이겨서, 고급은 비겨서 번다고 보시면 됩니다. <strong>연승 보너스</strong>로 2연승부터 승점에 20점씩 더 붙어 최대 +100점까지 오르고, 비기거나 지면 연승이 끊깁니다.</dd>
+      <dt>연습 모드</dt><dd>기존 보통 모드입니다. 시간 제한 없이 한 판씩 두고, 연습 기록은 순위에 오르지 않습니다. 먼저 두는 쪽이 유리하니 컴퓨터 먼저를 고르면 더 어렵습니다(연습에서만 고를 수 있습니다).</dd>
+      <dt>명예의 전당</dt><dd><strong>90초 리그</strong> 점수가 높을수록 위이고, 순위에 들면 이니셜을 남길 수 있습니다. <strong>연습 모드는 순위에서 빠지고</strong>, 여유모드 기록도 글로벌 순위에 오르지 않습니다.</dd>
+      <dt>전문가 (연습)</dt><dd>연습에서 켜는 전문가입니다. 내 차례마다 <strong>한 수 4초</strong> 안에 둬야 합니다. 시간이 다 되면 그 판은 집니다. 그 난이도에서 전문가로 이길수록 2%씩 줄어(10연승 3.3초) 1.5초까지 짧아지고, 지거나 비기면 다시 4초. 컴퓨터가 두는 동안은 시계가 서 있고, 다른 탭을 보는 동안은 멈춥니다. 전문가는 다음 판이 저절로 열리지 않으니 '새 판'을 누르세요. 전적은 연습 보통과 따로 셉니다.</dd>
+      <dt>기록 공유</dt><dd>90초가 끝나거나 연습 판이 끝나면 '기록 공유'를 눌러 결과를 이미지로 인스타그램·틱톡·스레드 등에 올릴 수 있습니다. 이미지는 이 브라우저에서 만듭니다.</dd>
+      <dt>다음 판</dt><dd>90초 모드는 판이 끝나면 0.6초 뒤 다음 판이 저절로 시작됩니다. 연습 보통도 잠시 뒤 새 판이 저절로 시작됩니다. 위의 승·무·패는 이번에 연달아 한 판들입니다.</dd>
       <dt>자판</dt><dd>1~9 (숫자 키패드 배치: 7 8 9 / 4 5 6 / 1 2 3) · N 새 판 · M 소리</dd>
     </dl>
   </section>
@@ -196,7 +207,7 @@
     <h2 id="notes-title">알려 드립니다</h2>
     <ul>
       <li>컴퓨터 상대는 <strong>이 브라우저 안에서</strong> 생각합니다. 서버로 아무것도 보내지 않습니다.</li>
-      <li>난이도별 전적(몇 전 몇 승, 연승, 보통·전문가 따로)과 모드 설정은 <strong>이 브라우저에만</strong> 남고, <strong>내 전적</strong> 칸에서 볼 수 있습니다. 서버로는 보내지 않습니다.</li>
+      <li>90초 최고 점수, 연습 난이도별 전적(몇 전 몇 승, 연승, 보통·전문가 따로)과 모드 설정은 <strong>이 브라우저에만</strong> 남고, <strong>내 전적</strong> 칸에서 볼 수 있습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다.</li>
       <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·끝냈다는 사실만 집계하며 <strong>수나 결과는 보내지 않습니다.</strong></li>
     </ul>
   </section>

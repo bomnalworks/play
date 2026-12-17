@@ -1,22 +1,24 @@
 // 봄날 종이비행기 - 화면·입력·소리 (규칙은 logic.js)
 //
+// 메인 모드는 90초: 출발부터 90초 카운트다운(js/ninety.js) 안에 날아 점수(거리+아슬아슬+완주)로 겨룬다.
+// 90초를 살아남으면 완주로 끝나고, 점수는 plane90 '90s' 리그(명예의 전당)에 오른다.
+// 기존 무제한 비행은 연습(순위 제외)으로 남는다. 여유모드는 시간을 35% 늘리는 대신 글로벌 순위에서 뺀다.
 // 최고 기록(모드별)과 모드·소리 설정은 이 브라우저(localStorage)에만 남는다.
-// (명예의 전당에 이니셜을 남길 때만 이니셜·기록·날짜를 순위표 서버에 보낸다 - /js/scores.js. 보통 모드만)
-// 전문가 모드는 게임 시간을 빠르게 돌린다 - 배속은 logic.js expertSpeed (250m 마다 2%)
+// (명예의 전당에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 보낸다 - /js/scores.js)
 import { track, store } from '../../js/browser.js'
 import { createSound, bindSoundButton, FANFARE } from '../../js/sound.js'
 import { mountAd } from '../../js/ad.js'
 import { createHall } from '../../js/scores.js'
+import { createNinety, startNinety, pauseNinety, mountNinetyBar } from '../../js/ninety.js'
 import { createShare } from '../../js/share.js'
 import { createShell } from '../../js/shell.js'
 import { makeT } from '../../js/lang.js'
 import * as dicts from './strings.js'
-import { W, H, COL, PLANE_X, PLANE, createGame, start, step, meters, expertSpeed } from './logic.js'
+import { W, H, COL, PLANE_X, PLANE, createGame, createGame90, start, step, meters, score90 } from './logic.js'
 
-// 최고 기록은 모드별로 따로 (보통은 예전 키 그대로)
-const BEST_KEYS = { normal: 'bomnal-plane-best-v1', expert: 'bomnal-plane-expert-best-v1' }
+// 최고 기록은 모드별로 따로 - 90초는 점수, 연습은 예전 보통 키 그대로 거리(m)를 잇는다
+const BEST_KEYS = { '90s': 'bomnal-plane-90-best-v1', practice: 'bomnal-plane-best-v1' }
 const MODE_KEY = 'bomnal-plane-mode-v1'
-const SPEEDUP_MS = 1300 // 빨라졌다는 글자가 떠 있는 시간
 const SOUND_KEY = 'bomnal-plane-sound-v1'
 const STEP = 1 / 120
 const OVER_HOLD_MS = 700 // 부딪힌 직후 누르고 있던 손 때문에 바로 새 판이 열리지 않게
@@ -31,33 +33,29 @@ const TUNES = {
 
 const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
 
-// 날아간 거리에 따라 바뀌는 4가지 동굴 분위기(바이옴)
+// 날아간 거리에 따라 바뀌는 4가지 동굴 분위기(바이옴). 아침 동굴은 짙은 초록 새벽(봄봄 브랜드색).
+// from 은 연습 거리(m), from90 은 90초 거리(m) - 90초 완주가 약 2,260m 라 후반까지 나눠 바뀌게 넓혔다
 const BIOMES = [
-  { from: 0, name: '아침 동굴', skyTop: '#1d1714', skyBot: '#2f241d', far: '#281f1a', wall: '#6b5240', wallEdge: '#a78360', stoneTip: '#b89069', glow: '#f6c667', mote: 'rgba(246, 198, 103, 0.55)' },
-  { from: 200, name: '노을 협곡', skyTop: '#24151a', skyBot: '#4a261f', far: '#391d1d', wall: '#784437', wallEdge: '#de7a52', stoneTip: '#e89166', glow: '#f0805c', mote: 'rgba(255, 196, 132, 0.65)' },
-  { from: 450, name: '별빛 동굴', skyTop: '#0e1322', skyBot: '#1d2740', far: '#161e34', wall: '#32425c', wallEdge: '#6d94bf', stoneTip: '#89b4de', glow: '#a8d4ff', mote: 'rgba(210, 232, 255, 0.78)' },
-  { from: 750, name: '오로라 협곡', skyTop: '#0d1d1c', skyBot: '#1e3533', far: '#15292a', wall: '#2c544b', wallEdge: '#66c2a5', stoneTip: '#8ce0c4', glow: '#9bf0d1', mote: 'rgba(155, 240, 209, 0.8)' },
+  { from: 0, from90: 0, name: '아침 동굴', skyTop: '#1a2b22', skyBot: '#2F4A3C', far: '#22382d', wall: '#33503f', wallEdge: '#8fb09a', stoneTip: '#cfe0d2', glow: '#FAF3E3', mote: 'rgba(250, 243, 227, 0.55)' },
+  { from: 200, from90: 550, name: '노을 협곡', skyTop: '#24151a', skyBot: '#4a261f', far: '#391d1d', wall: '#784437', wallEdge: '#de7a52', stoneTip: '#e89166', glow: '#f0805c', mote: 'rgba(255, 196, 132, 0.65)' },
+  { from: 450, from90: 1150, name: '별빛 동굴', skyTop: '#0e1322', skyBot: '#1d2740', far: '#161e34', wall: '#32425c', wallEdge: '#6d94bf', stoneTip: '#89b4de', glow: '#a8d4ff', mote: 'rgba(210, 232, 255, 0.78)' },
+  { from: 750, from90: 1750, name: '오로라 협곡', skyTop: '#0d1d1c', skyBot: '#1e3533', far: '#15292a', wall: '#2c544b', wallEdge: '#66c2a5', stoneTip: '#8ce0c4', glow: '#9bf0d1', mote: 'rgba(155, 240, 209, 0.8)' },
 ]
 function biomeOf(m) {
   let b = BIOMES[0]
-  for (const item of BIOMES) if (m >= item.from) b = item
+  for (const item of BIOMES) if (m >= (mode === '90s' ? item.from90 : item.from)) b = item
   return b
 }
 
 const COLORS = {
-  sky: '#1c1714',
-  wall: '#6b5240',
-  wallEdge: '#9a7656',
-  stoneTip: '#a5815f', // 종유석 끝 (밑동은 벽 색에서 시작해 끝으로 갈수록 밝아진다)
   stoneShine: 'rgba(255, 240, 220, 0.2)',
   drip: 'rgba(190, 225, 245, 0.82)',
-  plane: '#fffdf8',
-  planeFold: '#dfd3c1',
-  planeEdge: '#b8a58c',
-  trail: 'rgba(255, 248, 232, 0.55)',
-  hud: '#f3ece2',
-  hudSoft: 'rgba(243, 236, 226, 0.75)',
-  shade: 'rgba(20, 16, 13, 0.62)',
+  plane: '#FAF3E3', // 크림 종이
+  planeFold: '#e8dcc3',
+  planeEdge: '#C46A4A', // 테라코타 접힘선
+  hud: '#FAF3E3',
+  hudSoft: 'rgba(250, 243, 227, 0.75)',
+  shade: 'rgba(20, 32, 26, 0.62)',
 }
 
 const t = makeT(dicts)
@@ -67,24 +65,38 @@ const ctx = canvas.getContext('2d')
 const startBtn = $('#start')
 const soundBtn = $('#sound')
 const statusBox = $('#status')
-const modeBtns = { normal: $('#mode-normal'), expert: $('#mode-expert') }
-const clockBox = $('#clock')
+const modeBtns = { '90s': $('#mode-90'), practice: $('#mode-practice') }
+const ninetyBox = $('#ninety')
+const ninetyBar = mountNinetyBar(ninetyBox)
 
 const Sound = createSound(SOUND_KEY, TUNES)
-const hall = createHall('plane')
+const hall = createHall('plane90') // 90초 리그만. 예전 plane 'all'(m) 보드는 과거 기록용으로 규칙에만 남는다
 const share = createShare({ wrap: canvas.parentElement, game: t('봄날 종이비행기'), path: '/games/plane/' })
-const shell = createShell({ gameId: 'plane' })
-let mode = store.read(MODE_KEY, 'normal') === 'expert' ? 'expert' : 'normal'
+const shell = createShell({
+  gameId: 'plane',
+  onAccessibilityChange: (state) => {
+    // 도는 중에 여유모드를 켜면 남은 전체를 35% 늘리고, 그 판은 글로벌 순위에서 뺀다 (다른 90초 게임과 같은 방식)
+    if (!state.easyMode || mode !== '90s' || game.phase !== 'playing' || run90.finished || run90.extended) return
+    ninety.durationMs = Math.round(ninety.durationMs * 1.35)
+    run90.easy = true
+    run90.extended = true
+  },
+})
+let mode = store.read(MODE_KEY, '90s') === 'practice' ? 'practice' : '90s' // 예전 보통·전문가 저장은 메인인 90초로 연다
+const is90 = () => mode === '90s'
 let best = store.read(BEST_KEYS[mode], 0) || 0
-// 방문 통계 이름 - 보통은 plane_start/plane_over, 전문가는 plane_expert_start/over
-const eventName = (name) => (mode === 'expert' ? `plane_expert_${name}` : `plane_${name}`)
+// 방문 통계 이름 - 연습은 plane_start/plane_over, 90초는 plane_90_start/over
+const eventName = (name) => (is90() ? `plane_90_${name}` : `plane_${name}`)
 let runId = 0 // 판마다 하나씩 - 지난 판의 이니셜 창이 늦게 닫혀도 새 판에 공유 단추가 뜨지 않게
-let speedUpAt = -Infinity // 전문가: 마지막으로 빨라진 때 (판 위에 잠깐 알린다)
-let shownSpeed = 0
+let run90 = { easy: false, extended: false, finished: false } // 90초 한 판 상태 (reset 에서 새로 만든다)
+let ninety = createNinety()
+let finalScore = 0 // 끝난 90초 판의 최종 점수
 
-let game = createGame()
-// 지금 배속 (보통은 1, 여유모드는 0.7배)
-const speed = () => (mode === 'expert' ? expertSpeed(meters(game)) : 1) * (shell.isEasy() ? 0.7 : 1)
+const makeGame = () => (is90() ? createGame90() : createGame())
+let game = makeGame()
+// 게임 시간 배속. 90초 여유모드는 1/1.35 배로 늦춰 벽시계 121.5초에 게임 90초가 차게 하고,
+// 연습 여유모드는 예전처럼 0.7배로 늦춘다
+const speed = () => (shell.isEasy() ? (is90() ? 1 / 1.35 : 0.7) : 1)
 let overAt = 0
 let newRecord = false
 const trail = [] // 지나온 자리 (바람 리본 궤적)
@@ -93,7 +105,7 @@ const popups = [] // "+아슬아슬!" / "200m 노을 협곡!" 연출 글자
 let shakeMs = 0
 let lastMilestone = 0
 let lastBiomeName = BIOMES[0].name
-let lastSkimAt = -Infinity
+let lastSkims = 0 // 아슬아슬 연출을 낸 횟수 (logic.js game.skims 와 견준다)
 // 원경 반딧불이·별빛 고정 시드
 const MOTES = Array.from({ length: 28 }, (_, i) => ({
   x: ((i * 137) % W),
@@ -119,7 +131,7 @@ function spawnParticles(x, y, count, color, speedMin = 40, speedMax = 150) {
   }
 }
 
-function addPopup(text, x, y, color = '#f6c667', size = 15) {
+function addPopup(text, x, y, color = '#FAF3E3', size = 15) {
   popups.push({ text, x, y, color, size, t0: performance.now(), dur: 1150 })
 }
 
@@ -178,14 +190,17 @@ function reset() {
   runId += 1
   share.hide()
   statusBox.textContent = ''
-  game = createGame()
+  game = makeGame()
+  run90 = { easy: false, extended: false, finished: false }
+  ninety = createNinety()
+  finalScore = 0
   trail.length = 0
   particles.length = 0
   popups.length = 0
   shakeMs = 0
   lastMilestone = 0
   lastBiomeName = BIOMES[0].name
-  lastSkimAt = -Infinity
+  lastSkims = 0
   lastTrail = 0
   newRecord = false
   shell.setTempo(shell.isEasy() ? 0.84 : 1)
@@ -196,30 +211,44 @@ function begin() {
   runId += 1
   share.hide()
   start(game)
-  shownSpeed = speed()
-  speedUpAt = -Infinity
+  if (is90()) {
+    // 출발하는 순간 90초 시계 시작 (여유모드면 35% 길게, 대신 글로벌 순위 제외)
+    run90.easy = shell.isEasy()
+    run90.extended = run90.easy
+    ninety = createNinety(run90.easy ? Math.round(90_000 * 1.35) : 90_000)
+    if (!document.hidden) startNinety(ninety, performance.now())
+  }
   track(eventName('start'))
   Sound.play('start')
   canvas.focus({ preventScroll: true })
-  say(t('출발! 누르고 있으면 오릅니다'))
+  say(is90()
+    ? t('출발! {s}초 동안 날아 점수를 모으세요. 누르고 있으면 오릅니다', { s: Math.round(ninety.durationMs / 1000) })
+    : t('출발! 누르고 있으면 오릅니다'))
 }
 
 function finish() {
   overAt = performance.now()
-  shakeMs = 320
-  spawnParticles(PLANE_X, game.y, 24, '#fffdf8', 60, 210)
+  const cleared = game.cleared
+  if (!cleared) shakeMs = 320
+  spawnParticles(PLANE_X, game.y, cleared ? 30 : 24, COLORS.plane, 60, 210)
   spawnParticles(PLANE_X, game.y, 14, biomeOf(meters(game)).glow, 40, 160)
-  // 누른 채 부딪히면 곧 뜨는 명예의 전당 창이 떼는 순간을 가로챌 수 있다 - 다음 판까지 눌린 채로 남지 않게 비운다
+  // 누른 채 끝나면 곧 뜨는 명예의 전당 창이 떼는 순간을 가로챌 수 있다 - 다음 판까지 눌린 채로 남지 않게 비운다
   pressing.clear()
   const m = meters(game)
-  newRecord = m > best
+  if (is90()) {
+    run90.finished = true
+    pauseNinety(ninety, overAt)
+    finalScore = score90(game)
+  }
+  const value = is90() ? finalScore : m
+  newRecord = value > 0 && value > best
   if (newRecord) {
-    best = m
+    best = value
     store.write(BEST_KEYS[mode], best)
   }
   track(eventName('over'))
-  Sound.play(newRecord ? 'record' : 'crash')
-  // 카드에 넣을 화면: 부딪힌 순간의 동굴 (끝 화면 글자 없이)
+  Sound.play(newRecord || cleared ? 'record' : 'crash')
+  // 카드에 넣을 화면: 끝난 순간의 동굴 (끝 화면 글자 없이)
   drawScene()
   const shot = document.createElement('canvas')
   shot.width = canvas.width
@@ -227,17 +256,31 @@ function finish() {
   shot.getContext('2d').drawImage(canvas, 0, 0)
   const record = {
     mode,
-    headline: `${m}m`,
-    detail: [newRecord ? t('내 최고 기록') : t('최고 {n}m', { n: best }), mode === 'expert' && t('속도 ×{x}', { x: speed().toFixed(2) })].filter(Boolean).join(' · '),
+    headline: is90() ? t('{n}점', { n: finalScore }) : `${m}m`,
+    detail: is90()
+      ? [cleared ? t('90초 완주') : t('{m}m 에서 부딪혔어요', { m }), t('아슬아슬 {k}회', { k: game.skims }), newRecord ? t('내 최고 기록') : t('최고 {n}점', { n: best })].join(' · ')
+      : (newRecord ? t('내 최고 기록') : t('최고 {n}m', { n: best })),
     shot,
   }
-  // 명예의 전당(보통 모드만) 이니셜 창이 닫힌 뒤 '기록 공유' 단추를 띄운다
+  // 명예의 전당(90초 리그) 이니셜 창이 닫힌 뒤 '기록 공유' 단추를 띄운다. 연습은 순위 제외.
+  // 여유모드로 늘린 판은 내 기기 기록만 (다른 90초 게임과 같은 방식 - 켜진 채면 hall.offer 가 알아서 뺀다)
   const run = runId
-  const offered = mode === 'normal' ? hall.offer('all', m) : Promise.resolve() // 1~5등에 들면 이니셜을 받는다
+  let offered = Promise.resolve()
+  if (is90() && finalScore > 0) {
+    if (run90.easy && !shell.isEasy()) {
+      shell.saveLocalRank('90s', { score: finalScore, display: t('{n}점', { n: finalScore }), label: t('여유모드') })
+    } else {
+      offered = hall.offer('90s', finalScore) // 1~5등에 들면 이니셜을 받는다
+    }
+  }
   offered.then(() => {
     if (run === runId && game.phase === 'over') share.show(record)
   })
-  say(newRecord ? t('{n}m, 최고 기록입니다', { n: m }) : t('{n}m 에서 부딪혔어요. 최고 {best}m', { n: m, best }))
+  say(is90()
+    ? (newRecord
+      ? t('{why} {score}점, 최고 기록입니다', { why: t(cleared ? '90초 완주!' : '부딪혔어요'), score: finalScore })
+      : t('{why} {score}점, {m}m 날았어요. 최고 {best}점', { why: t(cleared ? '90초 완주!' : '부딪혔어요'), score: finalScore, m, best }))
+    : (newRecord ? t('{n}m, 최고 기록입니다', { n: m }) : t('{n}m 에서 부딪혔어요. 최고 {best}m', { n: m, best })))
 }
 
 startBtn.addEventListener('click', () => {
@@ -256,24 +299,15 @@ function setMode(next) {
   reset()
   showMode()
   lastStill = ''
-  say(mode === 'expert' ? t('전문가 모드. 250m 마다 2%씩 빨라집니다') : t('보통 모드'))
+  say(is90() ? t('90초 모드. 출발하면 90초 시계가 돕니다') : t('연습 모드. 순위에 오르지 않아요'))
 }
-modeBtns.normal.addEventListener('click', () => setMode('normal'))
-modeBtns.expert.addEventListener('click', () => setMode('expert'))
+modeBtns['90s'].addEventListener('click', () => setMode('90s'))
+modeBtns.practice.addEventListener('click', () => setMode('practice'))
 
-// 전문가 모드면 판 위에 지금 빠르기를 적는다
-let shownClock = ''
 function showMode() {
   for (const [m, btn] of Object.entries(modeBtns)) btn.setAttribute('aria-pressed', String(m === mode))
-  clockBox.hidden = mode !== 'expert'
-  showSpeed()
-}
-// 지금 배속 글자 - 매 프레임 불리니 글자가 그대로면 DOM 을 건드리지 않는다
-function showSpeed() {
-  const text = mode === 'expert' ? t('속도 ×{x}', { x: speed().toFixed(2) }) : ''
-  if (text === shownClock) return
-  shownClock = text
-  clockBox.textContent = text
+  ninetyBox.hidden = !is90() // 시간 막대는 90초 모드만
+  if (is90()) ninetyBar.update(ninety, performance.now(), t('{n}점', { n: score90(game) }))
 }
 
 function say(text = '') {
@@ -447,7 +481,7 @@ function drawPlane(biome) {
     ctx.fill()
     ctx.restore()
   }
-  // 종이비행기: 위 날개(밝게)와 아래 접힌 면(음영) + 봄날 코랄 포인트 줄
+  // 종이비행기: 위 날개(크림)와 아래 접힌 면(음영) + 테라코타 접힘선
   ctx.beginPath()
   ctx.moveTo(L + 2, 0)
   ctx.lineTo(-L, -PLANE.half - 3)
@@ -466,7 +500,7 @@ function drawPlane(biome) {
   ctx.beginPath()
   ctx.moveTo(L + 1, 0)
   ctx.lineTo(-L * 0.85, -PLANE.half * 0.35)
-  ctx.strokeStyle = '#de5b33'
+  ctx.strokeStyle = COLORS.planeEdge
   ctx.lineWidth = 1.6
   ctx.stroke()
   ctx.restore()
@@ -511,7 +545,7 @@ function drawHud(biome) {
   ctx.font = `13px ${FONT}`
   ctx.textAlign = 'right'
   ctx.fillStyle = COLORS.hudSoft
-  ctx.fillText(t('최고 {n}m', { n: best }), W - 12, 12)
+  ctx.fillText(is90() ? t('최고 {n}점', { n: best }) : t('최고 {n}m', { n: best }), W - 12, 12)
 }
 
 function drawCenter(lines) {
@@ -544,31 +578,23 @@ function drawScene() {
   ctx.restore()
 }
 
-// 전문가: 빨라진 순간 점수판 아래에 잠깐 "빨라져요 ×1.12"
-function drawSpeedUp() {
-  const p = (performance.now() - speedUpAt) / SPEEDUP_MS
-  if (p < 0 || p >= 1) return
-  ctx.globalAlpha = p < 0.15 ? p / 0.15 : p > 0.7 ? (1 - p) / 0.3 : 1
-  ctx.font = `700 16px ${FONT}`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'top'
-  ctx.fillStyle = '#e0b35a'
-  ctx.fillText(t('빨라져요 ×{x}', { x: shownSpeed.toFixed(2) }), W / 2, 40)
-  ctx.globalAlpha = 1
-}
-
 function draw() {
   drawScene()
-  if (game.phase === 'playing') drawSpeedUp()
   if (game.phase === 'ready') {
-    drawCenter([[t('봄날 종이비행기'), 22, COLORS.hud], [t('누르고 있으면 올라요'), 14, COLORS.hudSoft], [t('눌러서 시작'), 14, COLORS.hudSoft]])
+    drawCenter([[t('봄날 종이비행기'), 22, COLORS.hud], [t('누르고 있으면 올라요'), 14, COLORS.hudSoft], [is90() ? t('90초 동안 날아 점수를 모아요') : t('눌러서 시작'), 14, COLORS.hudSoft]])
   } else if (game.phase === 'over') {
     const again = performance.now() - overAt > OVER_HOLD_MS ? t('눌러서 다시') : ''
-    drawCenter([
-      [`${meters(game)}m`, 26, COLORS.hud],
-      [newRecord ? t('최고 기록!') : t('최고 {n}m', { n: best }), 14, newRecord ? '#e0b35a' : COLORS.hudSoft],
-      [again, 14, COLORS.hudSoft],
-    ])
+    drawCenter(is90()
+      ? [
+        [t('{n}점', { n: finalScore }), 26, COLORS.hud],
+        [game.cleared ? t('90초 완주! {m}m', { m: meters(game) }) : (newRecord ? t('최고 기록!') : t('최고 {n}점', { n: best })), 14, game.cleared || newRecord ? '#f0b48a' : COLORS.hudSoft],
+        [again, 14, COLORS.hudSoft],
+      ]
+      : [
+        [`${meters(game)}m`, 26, COLORS.hud],
+        [newRecord ? t('최고 기록!') : t('최고 {n}m', { n: best }), 14, newRecord ? '#f0b48a' : COLORS.hudSoft],
+        [again, 14, COLORS.hudSoft],
+      ])
   }
 }
 
@@ -609,42 +635,32 @@ function frame(ts) {
       lastMilestone = mile
       Sound.play('milestone')
       spawnParticles(PLANE_X, game.y, 12, biome.glow, 40, 120)
-      addPopup(`✨ ${mile}m`, W / 2, 72, biome.glow, 18)
+      addPopup(`✈ ${mile}m`, W / 2, 72, biome.glow, 18)
     }
     if (biome.name !== lastBiomeName) {
       lastBiomeName = biome.name
-      addPopup(`🌟 ${t(biome.name)}`, W / 2, 98, '#fffdf8', 16)
+      addPopup(t(biome.name), W / 2, 98, COLORS.plane, 16)
     }
-    // 종유석 아슬아슬 스침 연출 (시각적 쾌감, 판정은 그대로)
-    if (ts - lastSkimAt > 900) {
-      for (const p of game.pillars) {
-        const px = p.x - game.dist + p.w / 2
-        if (Math.abs(px - PLANE_X) < 16 && Math.abs(p.tip - game.y) < 28) {
-          lastSkimAt = ts
-          Sound.play('skim')
-          spawnParticles(PLANE_X + 8, game.y, 8, '#f6c667', 50, 130)
-          addPopup(t('아슬아슬!'), PLANE_X + 12, game.y - 18, '#f6c667', 13)
-          break
-        }
-      }
+    // 종유석 아슬아슬 (셈은 logic.js - 90초 점수에 들어간다). 늘어난 순간 연출만 낸다
+    if (game.skims > lastSkims) {
+      lastSkims = game.skims
+      Sound.play('skim')
+      spawnParticles(PLANE_X + 8, game.y, 8, '#f0b48a', 50, 130)
+      addPopup(is90() ? t('아슬아슬! +10점') : t('아슬아슬!'), PLANE_X + 12, game.y - 18, '#f0b48a', 13)
     }
     // 상승 중 은은한 바람 입자
     if (holding() && Math.random() < 0.35) {
       particles.push({ x: PLANE_X - 10, y: game.y + (Math.random() - 0.5) * 6, vx: -70 - Math.random() * 40, vy: 10 + (Math.random() - 0.5) * 20, r: 1.4, color: biome.glow, life: 0.7, fade: 2.2 })
     }
   }
-  if (mode === 'expert' && game.phase === 'playing' && speed() > shownSpeed) {
-    shownSpeed = speed()
-    speedUpAt = performance.now()
-  }
-  showSpeed()
+  if (is90()) ninetyBar.update(ninety, ts, t('{n}점', { n: game.phase === 'over' ? finalScore : score90(game) }))
   if (game.phase === 'playing' && game.dist - lastTrail > COL) {
     lastTrail = game.dist
     trail.push({ d: game.dist, y: game.y })
     if (trail.length > 24) trail.shift()
   }
   const busy = game.phase === 'playing' || particles.length > 0 || popups.length > 0 || shakeMs > 0
-  const still = busy ? '' : `${game.phase}|${best}|${performance.now() - overAt > OVER_HOLD_MS}`
+  const still = busy ? '' : `${mode}|${game.phase}|${best}|${finalScore}|${performance.now() - overAt > OVER_HOLD_MS}`
   if (!still || still !== lastStill) draw()
   lastStill = still
   requestAnimationFrame(frame)
@@ -652,7 +668,12 @@ function frame(ts) {
 
 // 다른 탭으로 가면 손을 뗀 것으로 본다 (돌아왔을 때 혼자 계속 오르지 않게)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pressing.clear()
+  if (document.hidden) {
+    pressing.clear()
+    if (is90() && game.phase === 'playing' && !run90.finished) pauseNinety(ninety, performance.now())
+  } else if (is90() && game.phase === 'playing' && !run90.finished) {
+    startNinety(ninety, performance.now())
+  }
   last = 0
 })
 
@@ -661,6 +682,6 @@ window.addEventListener('resize', resize)
 showMode()
 say()
 requestAnimationFrame(frame)
-hall.show('all')
+hall.show('90s')
 // 광고는 처음부터 게임과 놀이 방법 사이에 둔다 (/js/ad.js)
 mountAd()
