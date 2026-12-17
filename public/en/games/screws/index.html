@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Screw Puzzle - Bomnal Arcade</title>
-<meta name="description" content="A free screw puzzle: unscrew bolts from stacked plates and drop them into the box of the same color. Screws under another plate can’t come out, and the tray holds the rest until their box arrives. Clear every screw before the tray fills up." />
+<meta name="description" content="A free 90-second screw puzzle: unscrew bolts from stacked plates and drop them into the box of the same color. Clear level after level from level 1 and score as much as you can. The tray holds screws until their box arrives." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/screws/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Screw Puzzle - Bomnal Arcade" />
-<meta property="og:description" content="Unscrew every bolt into the box of its color. Clear them all before the tray fills up." />
+<meta property="og:description" content="Unscrew every bolt into the box of its color in 90 seconds. A screw puzzle scored on points." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/screws/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -131,7 +131,7 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Screw Puzzle</h1>
-  <p class="lead intro"><strong>Tap a screw to unscrew it</strong> and it drops into the box of the same color. If no box matches, it waits on the tray. Take out every screw before the tray fills up to clear the level.</p>
+  <p class="lead intro"><strong>Tap screws to unscrew them for 90 seconds</strong> and drop them into the box of the same color. Clear level after level from level 1 and rack up points. If no box matches, a screw waits on the tray.</p>
 
   <div class="screws play">
     <div class="sw-bar">
@@ -143,11 +143,11 @@
     </div>
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 seconds</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
       </div>
-      <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
     <div class="fit">
       <div class="sw-wrap fit-board">
         <canvas id="board" class="sw-canvas" width="360" height="560" tabindex="0"
@@ -179,12 +179,13 @@
       <dt>Unscrewing</dt><dd><strong>Tap a screw and it spins out</strong>, then drops into <strong>the box of the same color</strong> at the top. When a box holds 3 screws it closes and a box of the next color arrives. The upcoming colors show at the top right.</dd>
       <dt>Covered screws</dt><dd>Plates are stacked in layers, and <strong>a screw under another plate can’t come out.</strong> When <strong>only one screw is left, the plate swings on it</strong>, and once every screw is out the plate falls and frees the screws underneath. If another plate’s screw is in the way, <strong>the plate catches on it and stops.</strong> It moves again once that screw is out.</dd>
       <dt>Tray</dt><dd>If no box matches, the screw waits on <strong>the tray (5 spots)</strong>. When a box of its color arrives, it moves over by itself. <strong>When the tray is full</strong>, only screws that match an open box can come out, and if there are none, you’re stuck.</dd>
-      <dt>Clearing a level</dt><dd>When <strong>every screw is out and the tray is empty</strong>, you move on. It starts with 12 screws and reaches 42 from level 18, with colors growing from 3 to 8. A level is the same board for everyone, and every board is built to be solvable. Once <strong>six or fewer screws are left and any order would finish the board</strong>, the rest come out on their own.</dd>
-      <dt>Help</dt><dd>Each level gives you <strong>3 undos</strong> (2 from level 30, 1 from level 60). An <strong>extra spot</strong> adds one tray spot. You start with 1 and earn one every 5 levels, holding <strong>up to 3</strong>. One per board. Every board can be solved without it, so save it for a mistake.</dd>
-      <dt>Expert mode</dt><dd>Solve the same boards <strong>against the clock</strong>. You start with 2.6 seconds per screw, dropping 1% every level (down to 1.5 seconds). Each box you fill earns 1.5 more seconds. The clock starts when you tap ‘Tap to start’ and pauses while you’re on another tab. If time runs out, you replay that level from the start. Normal and expert progress are kept separately, and expert mode doesn’t save a board in progress.</dd>
+      <dt>Clearing a level</dt><dd>When <strong>every screw is out and the tray is empty</strong>, the level is cleared. A level is the same board for everyone, and every board is built to be solvable. Once <strong>six or fewer screws are left and any order would finish the board</strong>, the rest come out on their own.</dd>
+      <dt>Help</dt><dd>Each level gives you <strong>3 undos</strong> (in practice, 2 from level 30 and 1 from level 60). An <strong>extra spot</strong> adds one tray spot. In 90-second mode you get one per board, and using it costs 100 points; an undo costs 30 points. In practice you start with 1 and earn one every 5 levels, holding <strong>up to 3</strong>, one per board. Every board can be solved without it, so save it for a mistake.</dd>
+      <dt>90-second mode</dt><dd>The main mode. Clear level after level <strong>from level 1 within 90 seconds total</strong>. Screws/colors grow from 12/3 to 18/5, 24/6 and 30/8, and clearing a level takes you <strong>straight to the next board with no waiting</strong>. Scoring: 10 points per screw, +50 per filled box, 200×level for clearing, +100 perfect for clearing without help, −30 per undo and −100 per extra spot. When time runs out, <strong>partial progress still counts</strong>. If you get stuck, the same board restarts while the clock keeps running. The clock starts when you tap ‘Tap to start’ and pauses while you’re on another tab. Relaxed mode gives 35% more time but doesn’t count for the global ranking.</dd>
+      <dt>Practice mode</dt><dd>The old normal mode. Work through levels with no time limit, starting with 12 screws and reaching 42 from level 18, with colors growing from 3 to 8. When you come back, you’re asked whether to continue where you left off. Practice results are not ranked.</dd>
       <dt>Patterns</dt><dd>If colors are hard to tell apart, turn on ‘Patterns’. Each color gets its own symbol on the screw head.</dd>
       <dt>Tips</dt><dd>Save your tray spots. Take out screws that match an open box first, and use the upcoming colors to decide which plates to clear next.</dd>
-      <dt>Hall of Fame</dt><dd><strong>Normal and expert leagues</strong> are ranked separately. <strong>The more levels you clear in a row from level 1, the higher you rank</strong>; on a tie, <strong>the shorter time wins</strong>. Time includes retries after a failed attempt, and time spent on other tabs isn’t counted. Leave your initials once when you first make the board, and after that your entry updates on its own each time you clear a level. Levels skipped through a link don’t count.</dd>
+      <dt>Hall of Fame</dt><dd>One league: the <strong>90-second league</strong>. Higher 90-second scores rank higher, and you can leave your initials when you make the board. <strong>Practice mode is not ranked</strong>, and relaxed-mode scores don’t count for the global ranking either.</dd>
       <dt>Keyboard</dt><dd>Arrow keys choose a screw · Enter (Space) takes it out · Z undo · M sound</dd>
     </dl>
   </section>
@@ -193,8 +194,8 @@
     <h2 id="notes-title">Good to know</h2>
     <ul>
       <li>Boards are <strong>generated in this browser</strong> from the level number. Nothing is downloaded.</li>
-      <li>Your level, board in progress, best record, ranking record (levels and time taken), mode and pattern setting are saved <strong>only in this browser</strong> (normal and expert separately). Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, record and date stored on the ranking server. When you come back, you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>
-      <li>When you clear a level and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>Your practice level, board in progress, best record, best 90-second score, mode and pattern setting are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, score and date stored on the ranking server. When you come back to practice, you’re asked whether to continue or start over from level 1 (your best record stays either way).</li>
+      <li>When you clear a level in practice and tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
       <li>We use Google Analytics cookies to count visits. Only the fact that you started or cleared a level is counted; <strong>your level and moves are not sent.</strong></li>
     </ul>
   </section>
