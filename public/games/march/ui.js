@@ -10,15 +10,15 @@ import { createShell } from '../../js/shell.js'
 import { popBadge } from '../../js/fx.js'
 import { createRun } from '../../js/progress.js'
 import { makeT } from '../../js/lang.js'
-import * as dicts from './strings.js?v=13'
+import * as dicts from './strings.js?v=14'
 import {
   W, H, ROAD_L, ROAD_R, SQUAD_Y, RANGE, BOSS_RANGE, GUARD_AHEAD, MAX_LEVEL, LAT_SPEED, LUCK_SEC, EXPERT_SIGHT,
   levelSpec, generate, createGame, restart, step, current, killed, gateHit, bossHp, cellAt, prepare, speedOf,
-} from './logic.js?v=13'
+} from './logic.js?v=14'
 
 // 보통·전문가 모드는 단계를 따로 이어 간다. 길은 같다
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 13
+export const VERSION = 14
 
 const SAVE_KEYS = { normal: 'bomnal-march-save-v1', expert: 'bomnal-march-expert-v1' }
 const BEST_KEYS = { normal: 'bomnal-march-best-v1', expert: 'bomnal-march-expert-best-v1' }
@@ -30,18 +30,23 @@ const STEP = 1 / 120 // 놀이는 이 간격으로 잘게 나눠 돌린다
 const DRAG = 1.25 // 손가락을 옮긴 거리보다 부대가 조금 더 움직인다 (폰에서 덜 끌어도 되게)
 
 const FONT = 'Pretendard, "Malgun Gothic", sans-serif'
-// 봄날 색: 테라코타·초록·크림
+// 봄봄 스타일 밤 행진: 짙은 초록 배경, 테라코타 길, 크림 달·아치 문, 둥근 철모 병사.
+// 밝은 화면에서도 같은 밤 장면으로 그린다 (조금 밝게). 공유 그림도 이 색이다
 const LIGHT = {
-  ground: '#efe6d3', road: '#fbf5e8', edge: '#d9cbb1', dash: '#e6d9bf', ink: '#3a322c', soft: '#6b5f55',
-  good: '#2E7D57', goodBg: '#d9eddf', bad: '#CD755E', badBg: '#f7ddd4', luck: '#b8892a', luckBg: '#fbecc4', fogBg: '#e6dfd2',
-  soldier: '#2E7D57', soldierHead: '#FFECC7', enemy: '#8a4a3a', barrel: '#a8743c', barrelTop: '#c99a5e',
-  castle: '#b9a58a', castleDark: '#8f7a60', flag: '#CD755E', bullet: '#e0a23a', shade: 'rgba(247, 244, 237, 0.93)', gold: '#a8781e', line: '#cfc2ad',
+  ground: '#2c4a38', sky: '#22402f', hill: '#33573f', hillFar: '#3d6549', bush: '#274631', tree: '#1f3d2a', treeTop: '#3a6b47',
+  road: '#c96f4e', roadDark: '#b85f3f', edge: '#e9dcc0', dash: '#dc9a72', ink: '#faf3e3', soft: '#d8cbb2', cream: '#faf3e3', moon: '#f7ead0',
+  good: '#4da96b', goodBg: '#faf3e3', goodInk: '#256b3f', bad: '#d95f43', badBg: '#b84a38', badInk: '#faf3e3',
+  luck: '#e8c15f', luckBg: '#8a6420', luckInk: '#fdf3d0', fogBg: '#5a6b5e', fogInk: '#e6dfd2',
+  soldier: '#3d7a4c', soldierDark: '#2c5a38', soldierHead: '#f2d5ae', pack: '#356b42', enemy: '#7a4438', barrel: '#a8743c', barrelTop: '#c99a5e',
+  castle: '#f3e7cf', castleDark: '#d9c39c', flag: '#c46a4a', bullet: '#f0c060', shade: 'rgba(23, 42, 32, 0.93)', gold: '#e8c15f', line: 'rgba(250, 243, 227, 0.35)',
 }
 const DARK = {
-  ground: '#26211c', road: '#322b25', edge: '#4a4038', dash: '#40372f', ink: '#ede6da', soft: '#b5a99a',
-  good: '#6cc495', goodBg: '#25402f', bad: '#e79a85', badBg: '#4a2c24', luck: '#e8c15f', luckBg: '#4a3d1c', fogBg: '#3a332c',
-  soldier: '#5fb487', soldierHead: '#FFECC7', enemy: '#d0806b', barrel: '#b78449', barrelTop: '#d9a868',
-  castle: '#6d604f', castleDark: '#51473b', flag: '#e79a85', bullet: '#f0c060', shade: 'rgba(30, 26, 22, 0.93)', gold: '#e0b35a', line: '#4a4038',
+  ground: '#22402f', sky: '#18301f', hill: '#2a4d36', hillFar: '#33573f', bush: '#1f3d2a', tree: '#18301f', treeTop: '#2f5c3d',
+  road: '#bd6545', roadDark: '#a95538', edge: '#e0d0ac', dash: '#d18a62', ink: '#faf3e3', soft: '#cbbfa5', cream: '#faf3e3', moon: '#f7ead0',
+  good: '#57b374', goodBg: '#faf3e3', goodInk: '#256b3f', bad: '#e06a4c', badBg: '#a8432f', badInk: '#faf3e3',
+  luck: '#e8c15f', luckBg: '#7c5a1c', luckInk: '#fdf3d0', fogBg: '#4c5d50', fogInk: '#e6dfd2',
+  soldier: '#478a57', soldierDark: '#31663e', soldierHead: '#f2d5ae', pack: '#3d7a4c', enemy: '#8a5040', barrel: '#b78449', barrelTop: '#d9a868',
+  castle: '#f3e7cf', castleDark: '#cdb28a', flag: '#c46a4a', bullet: '#f0c060', shade: 'rgba(16, 34, 24, 0.93)', gold: '#e8c15f', line: 'rgba(250, 243, 227, 0.3)',
 }
 const isDark = () => document.documentElement.classList.contains('dark')
 let LOOK = isDark() ? DARK : LIGHT
@@ -561,20 +566,131 @@ function fitText(str, x, y, size, w, color, weight = 800) {
   text(str, x, y, m > w ? Math.max(10, Math.floor((size * w) / m)) : size, color, weight)
 }
 
+// 길가 풍경 한 조각: 구간 번호로 정해지는 나무·덤불 (같은 길이면 같은 풍경)
+function roadside(k, side) {
+  const r = Math.abs(wobble(k * 3 + (side > 0 ? 7 : 1)))
+  const y = screenY(k * 92) + r * 34
+  if (y < -70 || y > H + 70) return
+  const x = side < 0 ? 6 + r * 16 : W - 6 - r * 16
+  if (r < 0.62) {
+    // 둥근 나무
+    ctx.fillStyle = '#5a4230'
+    ctx.fillRect(x - 2.5, y + 8, 5, 20)
+    ctx.fillStyle = LOOK.tree
+    ctx.beginPath()
+    ctx.arc(x, y, 21, 0, Math.PI * 2)
+    ctx.arc(x - 13 * side, y + 9, 14, 0, Math.PI * 2)
+    ctx.arc(x + 12 * side, y + 10, 13, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = LOOK.treeTop
+    ctx.beginPath()
+    ctx.arc(x - 6, y - 8, 10, 0, Math.PI * 2)
+    ctx.fill()
+  } else {
+    // 덤불 (가끔 테라코타 잎)
+    ctx.fillStyle = r > 0.88 ? LOOK.flag : LOOK.bush
+    ctx.beginPath()
+    ctx.arc(x, y + 12, 15, 0, Math.PI * 2)
+    ctx.arc(x - 12 * side, y + 17, 10, 0, Math.PI * 2)
+    ctx.arc(x + 11 * side, y + 18, 9, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
 function drawRoad() {
-  ctx.fillStyle = LOOK.ground
+  // 짙은 초록 밤하늘에서 언덕으로
+  const sky = ctx.createLinearGradient(0, 0, 0, H)
+  sky.addColorStop(0, LOOK.sky)
+  sky.addColorStop(0.45, LOOK.ground)
+  sky.addColorStop(1, LOOK.ground)
+  ctx.fillStyle = sky
   ctx.fillRect(0, 0, W, H)
+  // 별
+  ctx.fillStyle = LOOK.cream
+  for (let k = 0; k < 26; k++) {
+    const sx = (Math.abs(wobble(k * 7 + 2)) * W + W) % W
+    const sy = Math.abs(wobble(k * 11 + 5)) * 210
+    ctx.globalAlpha = 0.25 + Math.abs(wobble(k)) * 0.5
+    ctx.beginPath()
+    ctx.arc(sx, sy, 1.3, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  // 먼 언덕
+  ctx.fillStyle = LOOK.hillFar
+  ctx.beginPath()
+  ctx.ellipse(-30, 168, 150, 62, 0, 0, Math.PI * 2)
+  ctx.ellipse(W + 40, 190, 160, 70, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = LOOK.hill
+  ctx.beginPath()
+  ctx.ellipse(-70, 300, 150, 90, 0, 0, Math.PI * 2)
+  ctx.ellipse(W + 80, 340, 160, 100, 0, 0, Math.PI * 2)
+  ctx.fill()
+  // 테라코타 길
   ctx.fillStyle = LOOK.road
   ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H)
+  const shade = ctx.createLinearGradient(ROAD_L, 0, ROAD_R, 0)
+  shade.addColorStop(0, 'rgba(0,0,0,0.16)')
+  shade.addColorStop(0.18, 'rgba(0,0,0,0)')
+  shade.addColorStop(0.82, 'rgba(0,0,0,0)')
+  shade.addColorStop(1, 'rgba(0,0,0,0.16)')
+  ctx.fillStyle = shade
+  ctx.fillRect(ROAD_L, 0, ROAD_R - ROAD_L, H)
   ctx.fillStyle = LOOK.edge
-  ctx.fillRect(ROAD_L - 4, 0, 4, H)
-  ctx.fillRect(ROAD_R, 0, 4, H)
-  // 길가 줄무늬 (걷는 느낌)
+  ctx.fillRect(ROAD_L - 3, 0, 3, H)
+  ctx.fillRect(ROAD_R, 0, 3, H)
+  // 길 위 돌멩이 (걷는 느낌)
   ctx.fillStyle = LOOK.dash
-  const off = game.d % 60
-  for (let y = -60 + off; y < H; y += 60) {
-    ctx.fillRect(10, y, 12, 26)
-    ctx.fillRect(W - 22, y, 12, 26)
+  const k0 = Math.floor((game.d - (H - SQUAD_Y)) / 46)
+  for (let k = k0; k < k0 + 16; k++) {
+    const y = screenY(k * 46)
+    const x = ROAD_L + 24 + Math.abs(wobble(k * 5 + 3)) * (ROAD_R - ROAD_L - 48)
+    ctx.globalAlpha = 0.5
+    ctx.beginPath()
+    ctx.ellipse(x, y, 7 + Math.abs(wobble(k)) * 6, 3.4, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  // 크림 달과 종이 비행기 (먼 풍경이라 가만히 있다)
+  const glow = ctx.createRadialGradient(304, 122, 10, 304, 122, 78)
+  glow.addColorStop(0, 'rgba(247, 234, 208, 0.5)')
+  glow.addColorStop(1, 'rgba(247, 234, 208, 0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(216, 34, 144, 176)
+  ctx.fillStyle = LOOK.moon
+  ctx.beginPath()
+  ctx.arc(304, 122, 35, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(250, 243, 227, 0.55)'
+  ctx.lineWidth = 1.4
+  ctx.setLineDash([4, 5])
+  ctx.beginPath()
+  ctx.moveTo(46, 84)
+  ctx.quadraticCurveTo(160, 44, 238, 104)
+  ctx.stroke()
+  ctx.setLineDash([])
+  // 접힌 종이 비행기
+  ctx.fillStyle = LOOK.cream
+  ctx.beginPath()
+  ctx.moveTo(224, 122)
+  ctx.lineTo(302, 92)
+  ctx.lineTo(266, 142)
+  ctx.lineTo(252, 122)
+  ctx.closePath()
+  ctx.fill()
+  ctx.fillStyle = LOOK.castleDark
+  ctx.beginPath()
+  ctx.moveTo(252, 122)
+  ctx.lineTo(302, 92)
+  ctx.lineTo(266, 142)
+  ctx.closePath()
+  ctx.fill()
+  // 길가 나무·덤불
+  const s0 = Math.floor((game.d - (H - SQUAD_Y)) / 92)
+  for (let k = s0; k < s0 + 9; k++) {
+    roadside(k, -1)
+    roadside(k + 40, 1)
   }
   // 운 구간 시작 표시
   const lf = luckFrom()
@@ -583,14 +699,14 @@ function drawRoad() {
     if (y > -20 && y < H) {
       ctx.fillStyle = LOOK.luckBg
       ctx.fillRect(ROAD_L, y - 12, ROAD_R - ROAD_L, 24)
-      text(t('여기부터 운 구간'), W / 2, y, 13, LOOK.luck)
+      text(t('여기부터 운 구간'), W / 2, y, 13, LOOK.luckInk)
     }
   }
 }
 
 function drawGate(row) {
   const y = screenY(row.d) - 20 // 문 아래 끝이 부대 한가운데에 닿을 때 지난다
-  if (y < -60 || y > H + 40) return
+  if (y < -90 || y > H + 40) return
   const n = row.cells.length
   const cw = (ROAD_R - ROAD_L) / n
   const fog = hidden(row.d)
@@ -601,18 +717,46 @@ function drawGate(row) {
     const luckCell = cell.op === '?' || cell.lo !== undefined
     const good = cell.op !== '?' && (goodOp(cell.op) || flippedCell(cell, hit))
     const bg = fog ? LOOK.fogBg : luckCell ? LOOK.luckBg : good ? LOOK.goodBg : LOOK.badBg
-    const fg = fog ? LOOK.soft : luckCell ? LOOK.luck : good ? LOOK.good : LOOK.bad
+    const fg = fog ? LOOK.fogInk : luckCell ? LOOK.luckInk : good ? LOOK.goodInk : LOOK.badInk
     ctx.globalAlpha = row.done && !took ? 0.35 : 1
     // 맞는 중인 − 칸은 살짝 떨린다
     const jig = hit && !row.done && cell.uiHitAt && performance.now() - cell.uiHitAt < 90 ? 1.5 : 0
-    roundRect(x + 3 + jig, y - 22, cw - 6, 44, 10)
+    const gx = x + 4 + jig
+    const gw = cw - 8
+    const top = y - 62 // 아치 꼭대기
+    const foot = y + 22 // 기둥 발
+    const r = Math.min(gw / 2, 46) // 지붕 둥글기
+    // 기둥
+    ctx.fillStyle = bg
+    ctx.fillRect(gx, y - 16, 9, foot - (y - 16))
+    ctx.fillRect(gx + gw - 9, y - 16, 9, foot - (y - 16))
+    // 아치 판: 둥근 지붕 + 연산 표시
+    ctx.beginPath()
+    ctx.moveTo(gx, y - 8)
+    ctx.lineTo(gx, top + r)
+    ctx.arc(gx + r, top + r, r, Math.PI, Math.PI * 1.5)
+    ctx.lineTo(gx + gw - r, top)
+    ctx.arc(gx + gw - r, top + r, r, Math.PI * 1.5, 0)
+    ctx.lineTo(gx + gw, y - 8)
+    ctx.closePath()
     ctx.fillStyle = bg
     ctx.fill()
-    ctx.lineWidth = took ? 3 : 1.5
+    ctx.lineWidth = took ? 3.5 : 2
     ctx.strokeStyle = fg
     ctx.stroke()
+    // 지붕 안쪽 테라코타 띠
+    ctx.beginPath()
+    ctx.moveTo(gx + 8, top + r)
+    ctx.arc(gx + r, top + r, r - 8, Math.PI, Math.PI * 1.5)
+    ctx.lineTo(gx + gw - r, top + 8)
+    ctx.arc(gx + gw - r, top + r, r - 8, Math.PI * 1.5, 0)
+    ctx.lineWidth = 4
+    ctx.strokeStyle = LOOK.flag
+    ctx.globalAlpha *= 0.75
+    ctx.stroke()
+    ctx.globalAlpha = row.done && !took ? 0.35 : 1
     const str = fog ? '···' : row.done && took && row.got ? `${signOf(row.got.op)}${row.got.v}` : label(cell, hit)
-    fitText(str, x + cw / 2 + jig, y + 1, n === 3 ? 22 : 26, cw - 16, fg)
+    fitText(str, x + cw / 2 + jig, y - 26, n === 3 ? 24 : 30, cw - 22, fg)
     ctx.globalAlpha = 1
     // 통: 문 바로 앞, 그 칸 길 위
     if (cell.guard && !cell.passed) {
@@ -621,22 +765,35 @@ function drawGate(row) {
       if (by < H + 30) drawBarrel(x + cw / 2, by, fog ? null : left, cell.uiHitAt, current(game) === row)
     }
   })
-  // 기둥
-  ctx.fillStyle = LOOK.edge
-  for (let k = 1; k < n; k++) ctx.fillRect(ROAD_L + k * cw - 2, y - 26, 4, 52)
 }
 
 // 남은 수 left (음수면 + 로 뒤집힌 것), null 이면 안 보이는 수
 function drawBarrel(x, y, left, hitAt, next = false) {
   const jig = hitAt && performance.now() - hitAt < 90 ? 1.5 : 0
-  if (EMOJI) emoji(ICON.barrel, x + jig, y - 2, 34)
-  else {
-    roundRect(x - 22, y - 16, 44, 32, 8)
-    ctx.fillStyle = LOOK.barrel
-    ctx.fill()
-    ctx.fillStyle = LOOK.barrelTop
-    ctx.fillRect(x - 22, y - 7, 44, 3)
-    ctx.fillRect(x - 22, y + 5, 44, 3)
+  // 나무 통: 배불뚝한 몸통 + 쇠테
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'
+  ctx.beginPath()
+  ctx.ellipse(x + jig, y + 15, 20, 5, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.moveTo(x - 17 + jig, y - 17)
+  ctx.quadraticCurveTo(x - 23 + jig, y, x - 17 + jig, y + 15)
+  ctx.lineTo(x + 17 + jig, y + 15)
+  ctx.quadraticCurveTo(x + 23 + jig, y, x + 17 + jig, y - 17)
+  ctx.closePath()
+  ctx.fillStyle = LOOK.barrel
+  ctx.fill()
+  ctx.beginPath()
+  ctx.ellipse(x + jig, y - 17, 17, 5, 0, 0, Math.PI * 2)
+  ctx.fillStyle = LOOK.barrelTop
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(60, 40, 20, 0.55)'
+  ctx.lineWidth = 3
+  for (const dy of [-8, 6]) {
+    ctx.beginPath()
+    ctx.moveTo(x - 20 + jig, y + dy)
+    ctx.quadraticCurveTo(x + jig, y + dy + 4, x + 20 + jig, y + dy)
+    ctx.stroke()
   }
   const str = left === null ? '?' : left > 0 ? String(left) : `+${-left}`
   pill(str, x, y + 16, 14, left !== null && left <= 0 ? LOOK.good : LOOK.barrel, '#fff8ea')
@@ -707,17 +864,233 @@ const EMOJI = (() => {
   return false
 })()
 
-// 사람 모양 하나 (이모지를 못 그릴 때)
-function person(x, y, body, head, s = 1) {
-  ctx.fillStyle = body
-  roundRect(x - 4 * s, y - 2 * s, 8 * s, 10 * s, 3 * s)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(x, y - 6 * s, 4 * s, 0, Math.PI * 2)
-  ctx.fillStyle = head
-  ctx.fill()
+// 둥근 철모 병사 (뒤에서 본 모습, 머리:몸 1:1). 한 번 그려 두고 복사해 쓴다 (많아도 빠르다)
+const soldierSprites = new Map()
+function soldierSprite() {
+  const key = `${LOOK === DARK ? 'd' : 'l'}|${dpr}`
+  let cv = soldierSprites.get(key)
+  if (cv) return cv
+  const SS = 3 * Math.max(1, dpr) // 또렷하게 크게 그려 줄여 쓴다
+  cv = document.createElement('canvas')
+  cv.width = 40 * SS
+  cv.height = 50 * SS
+  const c = cv.getContext('2d')
+  c.setTransform(SS, 0, 0, SS, 20 * SS, 25 * SS)
+  const rr = (x, y, w, h, r) => {
+    c.beginPath()
+    if (c.roundRect) c.roundRect(x, y, w, h, r)
+    else c.rect(x, y, w, h)
+  }
+  // 그림자
+  c.fillStyle = 'rgba(0,0,0,0.28)'
+  c.beginPath()
+  c.ellipse(0, 21, 14, 4, 0, 0, Math.PI * 2)
+  c.fill()
+  const outline = 'rgba(18, 38, 26, 0.85)'
+  // 다리·군화
+  c.fillStyle = LOOK.soldierDark
+  rr(-11, 14, 9, 8, 3)
+  c.fill()
+  rr(2, 14, 9, 8, 3)
+  c.fill()
+  // 팔
+  c.fillStyle = LOOK.soldier
+  c.strokeStyle = outline
+  c.lineWidth = 1.8
+  c.beginPath()
+  c.arc(-15, 9, 5.5, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  c.beginPath()
+  c.arc(15, 9, 5.5, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  // 몸통 (녹색 군복)
+  rr(-14, -2, 28, 21, 10)
+  c.fill()
+  c.stroke()
+  // 배낭 (몸통보다 밝게, 윤곽으로 또렷하게)
+  c.fillStyle = LOOK.treeTop
+  rr(-9, 1, 18, 15, 5)
+  c.fill()
+  c.strokeStyle = outline
+  c.lineWidth = 1.8
+  c.stroke()
+  c.beginPath()
+  c.moveTo(-9, 6.5)
+  c.lineTo(9, 6.5)
+  c.stroke()
+  rr(-3.5, 8.5, 7, 5, 2)
+  c.stroke()
+  // 목덜미
+  c.fillStyle = LOOK.soldierHead
+  rr(-5, -6, 10, 6, 3)
+  c.fill()
+  // 철모: 둥근 돔 + 챙
+  c.fillStyle = LOOK.soldierDark
+  c.strokeStyle = outline
+  c.lineWidth = 2
+  c.beginPath()
+  c.arc(0, -5, 13, Math.PI, 0)
+  c.closePath()
+  c.fill()
+  c.stroke()
+  c.beginPath()
+  c.ellipse(0, -5, 15, 4, 0, 0, Math.PI * 2)
+  c.fill()
+  c.stroke()
+  // 철모 빛
+  c.strokeStyle = 'rgba(250, 243, 227, 0.45)'
+  c.lineWidth = 2.6
+  c.lineCap = 'round'
+  c.beginPath()
+  c.arc(0, -5, 9, Math.PI * 1.18, Math.PI * 1.52)
+  c.stroke()
+  soldierSprites.set(key, cv)
+  return cv
+}
+function drawSoldier(x, y, sc = 1) {
+  const w = 40 * sc
+  const h = 50 * sc
+  ctx.drawImage(soldierSprite(), x - w / 2, y - h / 2, w, h)
 }
 const wobble = (k) => Math.sin(k * 12.9898) * 43758.5453 % 1 // k 마다 정해진 흔들림 (-1~1)
+
+// 중간 보스: 둥글고 큰 괴물 (뿔·눈·배)
+function drawGiant(x, y, sc = 1) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(sc, sc)
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'
+  ctx.beginPath()
+  ctx.ellipse(0, 34, 30, 7, 0, 0, Math.PI * 2)
+  ctx.fill()
+  // 뿔
+  ctx.fillStyle = LOOK.castleDark
+  for (const s of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(s * 18, -24)
+    ctx.quadraticCurveTo(s * 34, -38, s * 30, -18)
+    ctx.quadraticCurveTo(s * 24, -14, s * 16, -14)
+    ctx.closePath()
+    ctx.fill()
+  }
+  // 몸통
+  ctx.fillStyle = LOOK.enemy
+  ctx.beginPath()
+  ctx.arc(0, 0, 33, 0, Math.PI * 2)
+  ctx.fill()
+  // 팔
+  ctx.beginPath()
+  ctx.arc(-33, 12, 10, 0, Math.PI * 2)
+  ctx.arc(33, 12, 10, 0, Math.PI * 2)
+  ctx.fill()
+  // 배
+  ctx.fillStyle = 'rgba(250, 243, 227, 0.35)'
+  ctx.beginPath()
+  ctx.ellipse(0, 14, 17, 14, 0, 0, Math.PI * 2)
+  ctx.fill()
+  // 눈·입
+  ctx.fillStyle = LOOK.cream
+  ctx.beginPath()
+  ctx.arc(-11, -10, 7, 0, Math.PI * 2)
+  ctx.arc(11, -10, 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#2a1c14'
+  ctx.beginPath()
+  ctx.arc(-11, -9, 3.4, 0, Math.PI * 2)
+  ctx.arc(11, -9, 3.4, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#2a1c14'
+  ctx.lineWidth = 3
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-17, -20)
+  ctx.lineTo(-5, -15)
+  ctx.moveTo(17, -20)
+  ctx.lineTo(5, -15)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(0, 6, 9, Math.PI * 1.15, Math.PI * 1.85)
+  ctx.stroke()
+  ctx.restore()
+}
+
+// 대장 성: 불 켜진 크림 성 (탑·아치 문·깃발). y 는 성 발밑
+function drawCastle(x, y, jig) {
+  ctx.save()
+  ctx.translate(x + jig, y)
+  ctx.fillStyle = 'rgba(0,0,0,0.28)'
+  ctx.beginPath()
+  ctx.ellipse(0, 2, 88, 10, 0, 0, Math.PI * 2)
+  ctx.fill()
+  const tower = (tx, tw, th) => {
+    ctx.fillStyle = LOOK.castle
+    ctx.fillRect(tx - tw / 2, -th, tw, th)
+    for (let k = 0; k < 3; k++) ctx.fillRect(tx - tw / 2 + k * (tw / 3), -th - 9, tw / 3 - 3, 10)
+    ctx.fillStyle = LOOK.castleDark
+    ctx.beginPath()
+    ctx.moveTo(tx - tw / 2 - 3, -th - 8)
+    ctx.lineTo(tx, -th - 34)
+    ctx.lineTo(tx + tw / 2 + 3, -th - 8)
+    ctx.closePath()
+    ctx.fill()
+  }
+  tower(-62, 34, 74)
+  tower(62, 34, 74)
+  // 본채
+  ctx.fillStyle = LOOK.castle
+  ctx.fillRect(-52, -86, 104, 86)
+  for (let k = 0; k < 5; k++) ctx.fillRect(-52 + k * 22, -96, 14, 11)
+  tower(0, 40, 118)
+  // 깃발
+  ctx.strokeStyle = LOOK.castleDark
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(0, -150)
+  ctx.lineTo(0, -172)
+  ctx.stroke()
+  ctx.fillStyle = LOOK.gold
+  ctx.beginPath()
+  ctx.moveTo(0, -172)
+  ctx.lineTo(26, -165)
+  ctx.lineTo(0, -158)
+  ctx.closePath()
+  ctx.fill()
+  // 불 켜진 창
+  ctx.fillStyle = '#f5b95e'
+  const win = (wx, wy, ww = 9, wh = 14) => {
+    ctx.beginPath()
+    ctx.moveTo(wx - ww / 2, wy)
+    ctx.lineTo(wx - ww / 2, wy - wh + ww / 2)
+    ctx.arc(wx, wy - wh + ww / 2, ww / 2, Math.PI, 0)
+    ctx.lineTo(wx + ww / 2, wy)
+    ctx.closePath()
+    ctx.fill()
+  }
+  win(0, -96, 12, 20)
+  win(-62, -48)
+  win(62, -48)
+  win(-32, -58)
+  win(32, -58)
+  win(-32, -28)
+  win(32, -28)
+  // 아치 대문 (빛이 새어 나온다)
+  const glow = ctx.createRadialGradient(0, -8, 4, 0, -8, 46)
+  glow.addColorStop(0, 'rgba(245, 185, 94, 0.55)')
+  glow.addColorStop(1, 'rgba(245, 185, 94, 0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(-48, -56, 96, 56)
+  ctx.fillStyle = '#e89a4a'
+  ctx.beginPath()
+  ctx.moveTo(-16, 0)
+  ctx.lineTo(-16, -26)
+  ctx.arc(0, -26, 16, Math.PI, 0)
+  ctx.lineTo(16, 0)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
+}
 
 // 중간 보스: 길을 막는 큰 괴물 하나. 위에 남은 숫자
 const GIANT = 66
@@ -732,8 +1105,7 @@ function drawCrowd(row, now) {
   const bob = Math.sin(now / 260) * 2
   const jig = hitFresh ? (Math.random() - 0.5) * 3 : 0
   const cy = y - GIANT / 2 + bob
-  if (EMOJI) emoji(ICON.giant, W / 2 + jig, cy, GIANT, hitFresh ? 1.06 : 1)
-  else person(W / 2 + jig, y + bob, LOOK.enemy, LOOK.enemy, 3.4)
+  drawGiant(W / 2 + jig, cy, hitFresh ? 1.06 : 1)
   const top = y - GIANT - 22
   const luckLabel = !known && row.lo !== undefined
   const str = fog ? '?' : luckLabel ? `${row.lo}~${row.hi}` : String(left)
@@ -751,31 +1123,19 @@ function drawCrowd(row, now) {
 function drawBoss(now) {
   const b = game.boss
   const y = screenY(b.d)
-  if (y < -140 || y > H + 60) return
+  if (y < -190 || y > H + 60) return
   const hitFresh = b.uiHitAt && now - b.uiHitAt < 90
   const jig = hitFresh ? (Math.random() - 0.5) * 3 : 0
-  if (EMOJI && !b.done) {
-    emoji(ICON.castle, W / 2 + jig, y - 52, 92)
-    emoji(ICON.boss, W / 2 + jig, y - 112, 34)
-    // 성 양옆 졸개
-    for (let k = 0; k < 6; k++) emoji(ICON.enemy, W / 2 + (k < 3 ? -1 : 1) * (70 + (k % 3) * 22), y - 12 - (k % 3) * 6, 18)
+  if (!b.done) {
+    drawCastle(W / 2, y, jig)
+    // 성 양옆 졸개: 작은 둥근 괴물
+    for (let k = 0; k < 6; k++) drawGiant(W / 2 + (k < 3 ? -1 : 1) * (96 + (k % 3) * 20), y - 16 - (k % 3) * 8, 0.42)
   } else if (EMOJI) {
     emoji(ICON.boom, W / 2, y - 50, 70)
   } else {
-    const x0 = W / 2 - 100
-    ctx.fillStyle = LOOK.castle
-    ctx.fillRect(x0, y - 70, 200, 70)
-    ctx.fillStyle = LOOK.castleDark
-    for (let k = 0; k < 6; k++) ctx.fillRect(x0 + k * 38, y - 84, 20, 16)
-    roundRect(W / 2 - 18, y - 34, 36, 34, 14)
-    ctx.fill()
-    ctx.fillStyle = LOOK.castleDark
-    ctx.fillRect(W / 2 - 1, y - 118, 3, 36)
-    ctx.fillStyle = LOOK.flag
+    ctx.fillStyle = LOOK.bullet
     ctx.beginPath()
-    ctx.moveTo(W / 2 + 2, y - 118)
-    ctx.lineTo(W / 2 + 26, y - 110)
-    ctx.lineTo(W / 2 + 2, y - 102)
+    ctx.arc(W / 2, y - 50, 34, 0, Math.PI * 2)
     ctx.fill()
   }
   if (b.done) return
@@ -790,15 +1150,15 @@ function bossText() {
   return String(Math.max(0, bossHp(b) - killed(game, b)))
 }
 
-// 부대 그림 자리: 가운데부터 육각 고리로 빽빽이 (최대 61명까지 그리고, 그보다 많으면 숫자로)
-const SQUAD_MAX = 61
+// 부대 그림 자리: 가운데부터 육각 고리로 (병사가 커서 최대 37명까지 그리고, 그보다 많으면 숫자로)
+const SQUAD_MAX = 37
 const SPOTS = (() => {
   const out = []
   for (let k = 0; k < SQUAD_MAX; k++) {
     const ring = k === 0 ? 0 : Math.floor((Math.sqrt(12 * k - 3) + 3) / 6)
     const first = ring === 0 ? 0 : 3 * ring * (ring - 1) + 1
     const a = ring === 0 ? 0 : ((k - first) / (6 * ring)) * Math.PI * 2 + ring * 0.4
-    out.push([Math.cos(a) * ring * 17 + wobble(k) * 1.5, Math.sin(a) * ring * 14 + wobble(k + 3) * 1.2])
+    out.push([Math.cos(a) * ring * 22 + wobble(k) * 1.5, Math.sin(a) * ring * 20 + wobble(k + 3) * 1.2])
   }
   return out
 })()
@@ -828,21 +1188,20 @@ function drawSquad(now) {
     if (p < 0) continue
     const sc = p >= 1 ? 1 : 1 + 0.5 * Math.sin(p * Math.PI) - 0.5 * (1 - p) // 툭 튀어나온다
     const bob = walking ? Math.abs(Math.sin(now / 110 + k * 1.3)) * -2.5 : 0
-    if (EMOJI) emoji(ICON.soldier, game.x + dx, SQUAD_Y + dy + bob, 20, Math.max(0.1, sc))
-    else person(game.x + dx, SQUAD_Y + dy + bob, LOOK.soldier, LOOK.soldierHead, Math.max(0.1, sc))
+    drawSoldier(game.x + dx, SQUAD_Y + dy + bob, Math.max(0.1, sc))
   }
   drawBullets(now, many)
   // 병사 수
-  const top = SQUAD_Y - Math.sqrt(many) * 8 - 40
+  const top = SQUAD_Y - Math.sqrt(many) * 10 - 46
   const str = String(game.n)
   const q = (now - bump) / 300
   const size = q >= 0 && q < 1 ? 17 + 7 * Math.sin(q * Math.PI) : 17
   ctx.font = `800 ${size}px ${FONT}`
   const w = Math.max(40, ctx.measureText(str).width + 22)
   roundRect(game.x - w / 2, top - size * 0.78, w, size * 1.56, size * 0.78)
-  ctx.fillStyle = LOOK.soldier
+  ctx.fillStyle = LOOK.cream
   ctx.fill()
-  text(str, game.x, top, size, '#ffffff')
+  text(str, game.x, top, size, LOOK.goodInk)
 }
 
 // 총알: 앞줄 병사들이 지금 쏘는 곳으로 줄줄이
@@ -939,40 +1298,50 @@ function watchHits(now) {
 }
 
 function drawHud() {
-  // 위: 걸어온 길 막대 + 대장 성 체력 (뒤로 지나가는 것과 안 겹쳐 보이게 띠를 깐다)
+  // 위: 걸어온 길 막대 + 대장 성 체력 알약 배지 (뒤 풍경과 안 겹쳐 보이게 띠를 깐다)
   const band = ctx.createLinearGradient(0, 0, 0, 58)
-  band.addColorStop(0, LOOK.road)
-  band.addColorStop(0.7, LOOK.road)
+  band.addColorStop(0, LOOK.sky)
+  band.addColorStop(0.7, LOOK.sky)
   band.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = band
-  ctx.globalAlpha = 0.85
+  ctx.globalAlpha = 0.88
   ctx.fillRect(0, 0, W, 58)
   ctx.globalAlpha = 1
   const p = clamp01(game.d / game.length)
-  roundRect(12, 10, W - 24, 6, 3)
+  roundRect(12, 10, W - 24, 7, 3.5)
   ctx.fillStyle = LOOK.line
   ctx.fill()
-  roundRect(12, 10, Math.max(6, (W - 24) * p), 6, 3)
-  ctx.fillStyle = LOOK.good
+  roundRect(12, 10, Math.max(7, (W - 24) * p), 7, 3.5)
+  ctx.fillStyle = LOOK.flag
+  ctx.fill()
+  // 종이 비행기가 진행 끝에 앉는다
+  const px = 12 + (W - 24) * p
+  ctx.fillStyle = LOOK.cream
+  ctx.beginPath()
+  ctx.moveTo(px - 7, 17)
+  ctx.lineTo(px + 9, 8)
+  ctx.lineTo(px + 2, 19)
+  ctx.lineTo(px - 1, 14)
+  ctx.closePath()
   ctx.fill()
   const lf = luckFrom()
   if (lf < game.length) {
     ctx.fillStyle = LOOK.luck
-    ctx.fillRect(12 + (W - 24) * (lf / game.length), 6, 2, 14)
+    ctx.fillRect(12 + (W - 24) * (lf / game.length), 6, 2, 15)
   }
   const b = game.boss
   const str = t('대장 성 체력 {hp}', { hp: bossText() })
-  ctx.font = `700 13px ${FONT}`
-  const w = ctx.measureText(str).width + 20
-  roundRect(W - 12 - w, 24, w, 24, 12)
-  ctx.fillStyle = LOOK.shade
+  ctx.font = `800 13px ${FONT}`
+  const w = ctx.measureText(str).width + 22
+  roundRect(W - 12 - w, 24, w, 25, 12.5)
+  ctx.fillStyle = LOOK.cream
   ctx.fill()
-  text(str, W - 12 - w / 2, 36, 13, b.lo !== undefined && b.real === undefined ? LOOK.luck : LOOK.bad, 700)
+  text(str, W - 12 - w / 2, 37, 13, b.lo !== undefined && b.real === undefined ? LOOK.luckBg : LOOK.badBg, 800)
   if (game.d >= lf && !game.won && !game.over) {
-    roundRect(12, 24, 78, 24, 12)
+    roundRect(12, 24, 78, 25, 12.5)
     ctx.fillStyle = LOOK.luckBg
     ctx.fill()
-    text(t('운 구간'), 51, 36, 13, LOOK.luck, 700)
+    text(t('운 구간'), 51, 37, 13, LOOK.luckInk, 800)
   }
 }
 
@@ -984,7 +1353,7 @@ function drawFx(now, kind) {
       ctx.globalAlpha = 1 - clamp01((p - 0.5) / 0.5)
       const pop = p < 0.15 ? 0.7 + 2 * p : 1
       ctx.lineWidth = 4
-      ctx.strokeStyle = LOOK.road
+      ctx.strokeStyle = LOOK.sky
       ctx.lineJoin = 'round'
       ctx.font = `800 ${Math.round((f.big ? 26 : 17) * pop)}px ${FONT}`
       ctx.textAlign = 'center'
@@ -1085,9 +1454,9 @@ function drawEnd(now) {
   if (game.over) {
     const lines = [t('같은 길을 처음부터 다시 갑니다')]
     if (clash && clash.kind === game.why) lines.unshift(t('부딪칠 때 병사 {mine} · 상대 {theirs}', clash))
-    return cover(fade, t(WHY[game.why] ?? WHY.gate), lines, ready && t('눌러서 다시'), LOOK.soft)
+    return cover(fade, t(WHY[game.why] ?? WHY.gate), lines, ready && t('눌러서 다시'), LOOK.soldierDark)
   }
-  cover(fade, t('{n}단계 통과', { n: game.level }), [endNote()], ready && t('눌러서 다음 단계 →'), LOOK.gold)
+  cover(fade, t('{n}단계 통과', { n: game.level }), [endNote()], ready && t('눌러서 다음 단계 →'), LOOK.flag)
 }
 
 // 공유 카드에 넣을 그림: 이 단계 길의 첫 화면 (늘 밝은 색)
