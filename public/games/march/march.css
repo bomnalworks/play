@@ -15,7 +15,8 @@
 .mc-wrap { position: relative; aspect-ratio: var(--aspect); margin: 0 auto; }
 .mc-canvas {
   display: block; width: 100%; height: 100%;
-  background: var(--paper-up); border: 1px solid var(--line); border-radius: 14px;
+  /* 봄봄 스타일 밤 행진: 짙은 초록 배경 (캔버스 그림과 같은 색) */
+  background: #22402f; border: 1px solid #2f4a3c; border-radius: 14px;
   touch-action: none; /* 끄는 동안 화면이 밀리거나 확대되지 않게 */
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
@@ -28,10 +29,10 @@
 .mc-ask {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 20px; text-align: center; border-radius: 14px;
-  background: color-mix(in srgb, var(--paper-up) 94%, transparent);
+  background: rgba(23, 42, 32, 0.94);
 }
-.mc-ask-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--ink); }
-.mc-ask-best { margin: 0 0 10px; font-size: 0.9rem; color: var(--ink-soft); }
+.mc-ask-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #faf3e3; }
+.mc-ask-best { margin: 0 0 10px; font-size: 0.9rem; color: #d8cbb2; }
 .mc-ask-best:empty { display: none; }
 .mc-ask-btns { display: flex; flex-direction: column; gap: 8px; width: min(240px, 100%); }
 .mc-ask-btns button { padding: 11px 14px; font-size: 1rem; }
