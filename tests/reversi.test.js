@@ -5,6 +5,7 @@ import {
   EMPTY, BLACK, WHITE, other, startBoard, flipsFor, legalMoves, hasMove, score,
   createGame, play, undoTo, canUndoTo, winner, chooseMove, LEVELS,
   moveSeconds, timeOut, EXPERT_START_SECONDS, EXPERT_MIN_SECONDS,
+  CPU90, SCORE90, score90, timeUpByCount,
 } from '../public/games/reversi/logic.js'
 
 // 글자로 판 그리기: . 빈칸 · X 흑 · O 백 (8줄 × 8칸)
@@ -220,4 +221,64 @@ test('전문가: 시간이 다 되면 돌이 더 많아도 시간을 넘긴 쪽�
   assert.equal(play(g, legalMoves(g.board, WHITE)[0] ?? 0), false)
   assert.equal(timeOut(g, WHITE), false)
   assert.equal(winner(createGame()), null)
+})
+
+/* ---------- 90초 모드 ---------- */
+
+test('90초: 컴퓨터 대기와 탐색 예산이 줄었다', () => {
+  assert.equal(CPU90.waitMs.easy, 200)
+  assert.equal(CPU90.waitMs.normal, 200)
+  assert.ok(CPU90.waitMs.hard <= 200)
+  assert.equal(CPU90.budgetMs, 250)
+  // 줄어든 예산으로도 고급은 둘 수 있는 자리를 고른다
+  const g = createGame()
+  play(g, legalMoves(g.board, BLACK)[0])
+  const m = chooseMove(g.board, WHITE, 'hard', { budgetMs: CPU90.budgetMs })
+  assert.ok(legalMoves(g.board, WHITE).includes(m))
+})
+
+test('90초: 시간이 다 되면 자동 패배가 아니라 그 시점 돌 수로 판정한다', () => {
+  const ahead = createGame()
+  play(ahead, 19) // 흑 4 : 백 1
+  assert.ok(timeUpByCount(ahead))
+  assert.equal(ahead.over, true)
+  assert.equal(ahead.byCount, true)
+  assert.equal(winner(ahead), BLACK) // 돌이 많은 쪽이 이긴다
+  assert.equal(timeUpByCount(ahead), false) // 이미 끝난 판은 다시 끝내지 않는다
+
+  const behind = createGame()
+  play(behind, 19)
+  play(behind, legalMoves(behind.board, WHITE)[0]) // 백이 뒤집어 앞선다
+  const s = score(behind.board)
+  assert.ok(timeUpByCount(behind))
+  assert.equal(winner(behind), s.black === s.white ? 0 : s.black > s.white ? BLACK : WHITE)
+
+  const tied = createGame() // 2 : 2
+  assert.ok(timeUpByCount(tied))
+  assert.equal(winner(tied), 0)
+})
+
+test('90초 점수: 승·무 기본점에 난이도가 반영되고 내 돌×10 이 붙는다', () => {
+  assert.equal(score90('w', 'easy', 40), 600 + 400)
+  assert.equal(score90('w', 'normal', 40), 900 + 400)
+  assert.equal(score90('w', 'hard', 40), 1200 + 400)
+  assert.equal(score90('d', 'easy', 32), 300 + 320)
+  assert.equal(score90('d', 'normal', 32), 450 + 320)
+  assert.equal(score90('d', 'hard', 32), 600 + 320)
+  assert.equal(score90('l', 'hard', 20), 200) // 패는 기본점 0, 돌 점수만
+  // 같은 결과·돌 수면 난이도가 높을수록 점수가 높다 (보드 하나로 줄 세우기 위한 장치)
+  for (const r of ['w', 'd']) {
+    assert.ok(score90(r, 'hard', 32) > score90(r, 'normal', 32))
+    assert.ok(score90(r, 'normal', 32) > score90(r, 'easy', 32))
+  }
+})
+
+test('90초 점수: 남은 초 보너스는 이기거나 비긴 판에만, 90초까지만 붙는다', () => {
+  assert.equal(score90('w', 'easy', 40, 30), 600 + 400 + 90)
+  assert.equal(score90('d', 'easy', 32, 10), 300 + 320 + 30)
+  assert.equal(score90('l', 'easy', 20, 60), 200) // 빨리 져도 보너스는 없다
+  assert.equal(score90('w', 'hard', 64, 999), SCORE90.win.hard + 640 + 270) // 여유모드로 늘어난 시간은 안 센다
+  assert.equal(score90('w', 'hard', 64, 90), 2110) // 이론상 최대
+  assert.equal(score90('l', 'easy', 0), 0)
+  assert.equal(score90('l', 'easy', 1), 10) // 순위표에 올릴 수 있는 가장 작은 점수
 })

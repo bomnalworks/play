@@ -19,6 +19,7 @@ export const en = {
   '봄날 뱀 게임': 'Bomnal Snake',
   '봄날 주차장': 'Bomnal Parking',
   '봄날 틱택토': 'Bomnal Tic-Tac-Toe',
+  '봄날 리버시': 'Bomnal Reversi',
 
   // share.js - 기록 공유
   '보통': 'Normal',

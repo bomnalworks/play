@@ -5,21 +5,6 @@
 //
 // 칸은 0~80 번, 값은 0(빈칸)~9. 후보는 9비트 숫자로 다룹니다 (1<<(d-1)).
 
-// 전문가 모드 제한 시간: (EXPERT_BASE_MIN + EXPERT_STEP_MIN × 레벨)분에서 시작해, 그 레벨을 전문가로 풀 때마다
-// EXPERT_DROP 만큼 줄고, 처음 시간의 EXPERT_FLOOR 아래로는 내려가지 않는다 (2% 면 35번 풀면 바닥).
-// 1레벨 5분 · 3레벨 9분 · 5레벨 13분 · 10레벨 23분 (처음)
-export const EXPERT_BASE_MIN = 3
-export const EXPERT_STEP_MIN = 2
-export const EXPERT_DROP = 0.02
-export const EXPERT_FLOOR = 0.5
-
-/** 전문가 모드에서 이 레벨의 제한 시간(ms, 초 단위로 올림). clears 는 이 레벨을 전문가로 푼 횟수 */
-export function expertLimitMs(level, clears = 0) {
-  const base = (EXPERT_BASE_MIN + EXPERT_STEP_MIN * level) * 60
-  const k = Math.max(EXPERT_FLOOR, (1 - EXPERT_DROP) ** Math.max(0, clears))
-  return Math.ceil(base * k) * 1000
-}
-
 const ALL = 0b111111111
 
 const rowOf = (i) => (i / 9) | 0
@@ -68,6 +53,17 @@ export const maskToDigits = (m) => {
 // 마스크에 그 숫자가 들어 있나
 export const has = (mask, d) => !!(mask & bit(d))
 const lowestDigit = (m) => 32 - Math.clz32(m & -m)
+
+// 씨앗이 같으면 같은 순서 - 90초 문제는 전원에게 같아야 한다 (짝맞추기와 같은 방식)
+export function seededRng(seed) {
+  let t = seed >>> 0
+  return () => {
+    t += 0x6d2b79f5
+    let r = Math.imul(t ^ (t >>> 15), t | 1)
+    r ^= r + Math.imul(r ^ (r >>> 7), r | 61)
+    return ((r ^ (r >>> 14)) >>> 0) / 2 ** 32
+  }
+}
 
 const shuffle = (arr, rnd) => {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -615,3 +611,89 @@ export const wrongCells = (board) =>
 // 빈칸인데 넣을 수 있는 수가 하나도 없는 칸 (막힌 자리 - 앞에서 잘못 넣었다는 뜻)
 export const stuckCells = (board) =>
   [...board.grid].map((v, i) => (!v && legalMask(board, i) === 0 ? i : -1)).filter((i) => i >= 0)
+
+/* ---------- 90초 게임 ---------- */
+
+// 9×9 한 판을 90초에 다 푸는 건 어려우니, 완성 여부가 아니라 맞힌 칸으로 점수를 센다.
+// 판을 완성하면 다음 문제(레벨 +1)로 저절로 넘어가 남은 시간을 채운다.
+// 정답 칸은 그 자리에서 알려 준다(초록) - 틀린 칸도 바로 빨개져서, 잘못 넣은 수가
+// 판을 조용히 막아 버리는 일이 없다. 대신 틀리면 깎이므로 찍기는 손해다.
+export const SCORE90 = { correct: 100, wrong: -50, unit: 150, clear: 500 }
+export const SEED90 = 0x9050d0 // 90초 문제 씨앗. 고정이라 전원에게 같은 문제가 같은 순서로 나온다
+
+/** 90초에서 n번째 문제(0부터)의 레벨 - 1레벨부터 한 판 깰 때마다 1씩 오른다 */
+export const level90 = (n = 0) => clampLevel(1 + Math.max(0, Math.floor(n) || 0))
+
+const seed90 = (n) => SEED90 + Math.max(0, Math.floor(n) || 0) * 7919
+
+/** 90초 n번째 문제. 씨앗이 고정이라 누가 열어도 같은 문제다 */
+export function createPuzzle90(n = 0) {
+  return generate(level90(n), { rnd: seededRng(seed90(n)) })
+}
+
+export function createPuzzle90Async(n = 0, breathe) {
+  return generateAsync(level90(n), { rnd: seededRng(seed90(n)), breathe })
+}
+
+/**
+ * 90초 한 판(여러 문제에 걸친다)의 점수 상태.
+ * scored·awarded·clearAwarded 는 지금 문제 몫이라, 지웠다 다시 넣어도 같은 칸·줄로 두 번 받지 못한다.
+ */
+export const createRun90 = () => ({
+  score: 0,
+  correct: 0, // 맞힌 칸 수 (문제가 바뀌어도 이어 센다)
+  wrong: 0,
+  units: 0, // 완성한 줄·상자 수
+  cleared: 0, // 완성한 문제 수
+  scored: new Set(),
+  awarded: new Set(),
+  clearAwarded: false,
+})
+
+/** 다음 문제로 넘어갈 때 - 점수와 셈은 두고, 지금 문제 몫의 표시만 지운다 */
+export function nextPuzzle90(run) {
+  run.scored.clear()
+  run.awarded.clear()
+  run.clearAwarded = false
+  return run
+}
+
+/**
+ * 90초에서 칸 i 에 숫자 d 를 넣은 결과를 점수에 반영한다 (place() 가 성공한 뒤에 부른다).
+ * 돌려주는 것: { gain, units: 이번에 완성된 줄·상자 번호(UNITS 기준), cleared: 판을 다 풀었나 }
+ */
+export function scorePlace90(run, board, i, d) {
+  if (d !== board.solution[i]) {
+    run.wrong += 1
+    run.score += SCORE90.wrong
+    return { gain: SCORE90.wrong, units: [], cleared: false }
+  }
+  let gain = 0
+  const units = []
+  if (!run.scored.has(i)) {
+    run.scored.add(i)
+    run.correct += 1
+    gain += SCORE90.correct
+  }
+  for (const u of [ROW_OF[i], 9 + COL_OF[i], 18 + BOX_OF[i]]) {
+    if (run.awarded.has(u)) continue
+    if (UNITS[u].every((k) => board.grid[k] === board.solution[k])) {
+      run.awarded.add(u)
+      run.units += 1
+      gain += SCORE90.unit
+      units.push(u)
+    }
+  }
+  let cleared = false
+  if (!run.clearAwarded && board.grid.every((v, k) => v === board.solution[k])) {
+    run.clearAwarded = true
+    run.cleared += 1
+    gain += SCORE90.clear
+    cleared = true
+  }
+  run.score += gain
+  return { gain, units, cleared }
+}
+
+/** 90초 최종 점수 - 부분 진행까지 세되 0 아래로는 안 내려간다 */
+export const finalScore90 = (run) => Math.max(0, run.score)

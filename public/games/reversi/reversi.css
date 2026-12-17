@@ -1,14 +1,16 @@
 /* 봄날 리버시 전용. 이 게임 말고는 아무 데서도 안 읽는다 (이름은 rv- 로 시작) */
+/* 브랜드 3색: 크림 #FAF3E3 · 짙은 초록 #2F4A3C · 테라코타 #C46A4A */
 
 .reversi {
-  --rv-felt: #4d7a3c;
-  --rv-felt-line: #2f5225;
-  --rv-black: #1f1c1a;
-  --rv-white: #f7f3ec;
+  --rv-felt: #2F4A3C;
+  --rv-felt-line: #22382D;
+  --rv-black: #1E2B24;
+  --rv-white: #FAF3E3;
+  --rv-terracotta: #C46A4A;
   max-width: 440px; margin: 0 auto 18px;
 }
 @media (prefers-color-scheme: dark) {
-  .reversi { --rv-felt: #3c6230; --rv-felt-line: #22391b; }
+  .reversi { --rv-felt: #2A4436; --rv-felt-line: #1B2E24; }
 }
 
 .rv-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -17,7 +19,7 @@
 .rv-sides { flex: 2 1 140px; }
 .rv-opt { flex: 1; font-size: 0.9rem; padding: 7px 0; }
 
-.rv-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rv-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .rv-bar .spacer { flex: 1; }
 .rv-bar button { padding: 7px 12px; font-size: 0.85rem; }
 .rv-count { display: inline-flex; align-items: center; gap: 6px; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
@@ -26,7 +28,14 @@
 .rv-turn { font-size: 0.85rem; color: var(--ink-soft); }
 .rv-chip { display: inline-block; width: 18px; height: 18px; border-radius: 50%; }
 .rv-chip.black { background: var(--rv-black); }
-.rv-chip.white { background: var(--rv-white); box-shadow: inset 0 0 0 1px #b9b0a3; }
+.rv-chip.white { background: var(--rv-white); box-shadow: inset 0 0 0 1px #C9B995; }
+
+/* 돌 비율 막대 - 흑 몫(짙은 초록)이 크림 바탕에서 자란다 */
+.rv-share {
+  height: 8px; margin-bottom: 10px; border-radius: 999px; overflow: hidden;
+  background: var(--rv-white); border: 1px solid #C9B995;
+}
+.rv-share i { display: block; height: 100%; width: 50%; background: var(--rv-felt); transition: width 0.3s ease; }
 
 /* 판 - 칸 사이 틈으로 선을 그린다 */
 .rv-wrap { position: relative; }
@@ -42,25 +51,25 @@
 .rv-cell.can { cursor: pointer; }
 .rv-cell.can::after {
   content: ''; position: absolute; inset: 38%; border-radius: 50%;
-  background: rgba(255, 244, 210, 0.36);
+  background: rgba(196, 106, 74, 0.55);
   animation: rv-hint-pulse 1.6s ease-in-out infinite;
 }
-.rv-cell.can:hover::after { inset: 14%; background: rgba(255, 244, 210, 0.28); animation: none; }
+.rv-cell.can:hover::after { inset: 14%; background: rgba(196, 106, 74, 0.45); animation: none; }
 @keyframes rv-hint-pulse { 0%, 100% { transform: scale(0.85); opacity: 0.55; } 50% { transform: scale(1.18); opacity: 1; } }
-.rv-cell:focus-visible { outline: 3px solid #e0b35a; outline-offset: -3px; }
+.rv-cell:focus-visible { outline: 3px solid var(--rv-terracotta); outline-offset: -3px; }
 
 .rv-disc { position: absolute; inset: 9%; border-radius: 50%; }
-.rv-disc.black { background: radial-gradient(circle at 35% 30%, #4a4440, var(--rv-black) 60%); box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); }
-.rv-disc.white { background: radial-gradient(circle at 35% 30%, #fff, var(--rv-white) 55%, #ddd5c8); box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3); }
+.rv-disc.black { background: radial-gradient(circle at 35% 30%, #43534A, var(--rv-black) 60%); box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35); }
+.rv-disc.white { background: radial-gradient(circle at 35% 30%, #FFFDF4, var(--rv-white) 55%, #E2D3B4); box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3); }
 /* 방금 둔 수 */
 .rv-cell.last .rv-disc::after {
-  content: ''; position: absolute; inset: 40%; border-radius: 50%; background: #d1553a;
+  content: ''; position: absolute; inset: 40%; border-radius: 50%; background: var(--rv-terracotta);
 }
 .rv-disc.flip { animation: rv-flip 0.32s ease-out; }
 .rv-disc.drop { animation: rv-drop 0.18s ease-out; }
 @keyframes rv-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0.05); } 100% { transform: scaleX(1); } }
 @keyframes rv-drop { from { transform: scale(0.6); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rv-disc.flip, .rv-disc.drop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-disc.flip, .rv-disc.drop, .rv-share i { animation: none; transition: none; } }
 
 .rv-record { margin: 10px 0 0; font-size: 0.85rem; color: var(--ink-soft); text-align: center; }
 
@@ -71,5 +80,5 @@
   .rv-levels { flex: 3 1 0; }
   .rv-sides { flex: 2.2 1 0; }
   .rv-opt { font-size: 0.82rem; padding: 7px 2px; }
-  .rv-bar { margin-bottom: 6px; }
+  .rv-bar { margin-bottom: 4px; }
 }

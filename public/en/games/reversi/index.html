@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Reversi - Bomnal Arcade</title>
-<meta name="description" content="Free Reversi in your browser: flip black and white discs to own more of the board. Play the computer on easy, medium or hard. Legal moves are shown, and you can undo." />
+<meta name="description" content="90-second Reversi: play one game against the computer on easy, medium or hard inside 90 seconds and score points. When time runs out, the disc count decides. Hall of fame and practice mode." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/reversi/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Reversi - Bomnal Arcade" />
-<meta property="og:description" content="Flip the discs. Play the computer on easy, medium or hard." />
+<meta property="og:description" content="One game of disc-flipping in 90 seconds. Win for up to 1,200 points; your discs and leftover time count too." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/reversi/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -101,6 +101,9 @@
 <link rel="modulepreload" href="/games/reversi/logic.js" />
 <link rel="modulepreload" href="/js/celebrate.js" />
 <link rel="modulepreload" href="/js/record.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -132,7 +135,7 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Reversi</h1>
-  <p class="lead intro">Trap your opponent’s discs between yours and they flip to your color. When the board is full, <strong>whoever has more discs</strong> wins.</p>
+  <p class="lead intro"><strong>One game inside 90 seconds.</strong> Trap your opponent’s discs between yours and they flip to your color. When time runs out, <strong>whoever has more discs</strong> wins.</p>
 
   <div class="reversi play">
     <div class="rv-pick">
@@ -147,14 +150,17 @@
       <span class="spacer"></span>
       <button type="button" class="primary" id="new">New game</button>
     </div>
+    <div class="rv-share" aria-hidden="true"><i id="share-black"></i></div>
 
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false" hidden>Expert ⏱</button>
       </div>
       <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
 
     <div class="rv-wrap fit">
       <div class="rv-board fit-board" id="board" role="group" aria-label="Reversi board"></div>
@@ -170,6 +176,8 @@
     <p class="rv-record" id="record"></p>
   </div>
 
+  <div id="hall-here"></div>
+
   <div id="record-here"></div>
   <div id="record-here-expert" hidden></div>
 
@@ -181,11 +189,15 @@
       <dt>Placing</dt><dd>You can only play on squares marked with a dot. Trap your opponent’s discs between yours in a row, column or diagonal and <strong>every trapped disc flips.</strong></dd>
       <dt>Passing</dt><dd>If you have no move, your turn passes automatically. When neither side can move, the game ends.</dd>
       <dt>Levels</dt><dd><strong>Easy</strong> only looks at the discs in front of it. <strong>Medium</strong> looks two moves ahead, and <strong>Hard</strong> looks nearly ten moves ahead and reads the endgame to the very end.</dd>
-      <dt>Your color</dt><dd>Black moves first. If you pick White, the computer goes first.</dd>
+      <dt>Your color</dt><dd>Black moves first. In 90-second mode you are always Black; in practice you can pick White and let the computer go first.</dd>
       <dt>Tips</dt><dd>Once you take a corner, it can never be flipped back. The squares right next to a corner tend to hand that corner to your opponent.</dd>
-      <dt>Undo</dt><dd>Goes back to just before your last move. You can undo as often as you like (normal mode).</dd>
-      <dt>Expert mode</dt><dd>On each turn you have <strong>15 seconds per move</strong>. If time runs out, you lose that game no matter how many discs you have. Each expert win in a row at that level cuts the time by 2% (12.3 seconds after 10 straight wins), down to 4 seconds; a loss or draw resets it to 15. The clock stops while the computer moves or when your turn is passed, and pauses while you’re on another tab. There’s no undo. Expert results are kept separately from normal.</dd>
-      <dt>Share result</dt><dd>When a game ends, tap ‘Share result’ on the board to post your result as an image to Instagram, TikTok, Threads and more. The image is made in this browser.</dd>
+      <dt>90-second mode</dt><dd>The main mode. Tap a square and the <strong>90-second clock</strong> starts as your first disc lands. If the game ends early, that result stands; <strong>when time runs out, the disc count at that moment decides</strong> (it is not an automatic loss). The computer also plays fast. The clock pauses while you’re on another tab. Relaxed mode gives 35% more time but stays off the global ranking. There’s no undo.</dd>
+      <dt>Scoring</dt><dd>A win is worth <strong>600 points</strong> on Easy, <strong>900</strong> on Medium and <strong>1,200</strong> on Hard; a draw is half that, a loss is 0. Add <strong>10 points per disc</strong> you hold, plus <strong>3 points per second left</strong> if you finish early with a win or draw. The number at the right of the bar is what you would score if the game ended right now.</dd>
+      <dt>Practice mode</dt><dd>The old normal mode: one game at a time with no time limit, and practice results stay off the ranking. Choosing your color (Black or White) is practice-only too.</dd>
+      <dt>Hall of fame</dt><dd>Higher <strong>90-second league</strong> scores rank higher, and if you place you can leave your initials. <strong>Practice mode is excluded</strong>, and relaxed-mode results don’t reach the global ranking either.</dd>
+      <dt>Undo</dt><dd>Practice normal only. Goes back to just before your last move, as often as you like.</dd>
+      <dt>Expert (practice)</dt><dd>An expert toggle inside practice. On each turn you have <strong>15 seconds per move</strong>. If time runs out, you lose that game no matter how many discs you have. Each expert win in a row at that level cuts the time by 2% (12.3 seconds after 10 straight wins), down to 4 seconds; a loss or draw resets it to 15. The clock stops while the computer moves or when your turn is passed, and pauses while you’re on another tab. There’s no undo. Expert results are kept separately from practice normal.</dd>
+      <dt>Share result</dt><dd>When the 90 seconds or a practice game ends, tap ‘Share result’ on the board to post your result as an image to Instagram, TikTok, Threads and more. The image is made in this browser.</dd>
     </dl>
   </section>
 
@@ -193,7 +205,7 @@
     <h2 id="notes-title">Good to know</h2>
     <ul>
       <li>The computer opponent thinks <strong>inside this browser</strong>. Nothing is sent to a server.</li>
-      <li>Your record for each level (games, wins, streaks; normal and expert separately) and your mode setting are saved <strong>only in this browser</strong>, and you can see them under <strong>My record</strong>. Nothing is sent to a server.</li>
+      <li>Your 90-second best, your practice record for each level (games, wins, streaks; normal and expert separately) and your mode setting are saved <strong>only in this browser</strong>, and you can see them under <strong>My record</strong>. Only when you leave your initials in the <strong>hall of fame</strong> are your initials, score and date stored on the ranking server.</li>
       <li>We use Google Analytics cookies to count visits. Only the fact that you started or finished a game is counted; <strong>your moves and results are not sent.</strong></li>
     </ul>
   </section>

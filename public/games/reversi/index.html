@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>봄날 리버시 - 봄날 운세 오락실</title>
-<meta name="description" content="흑백 돌을 뒤집어 더 많이 차지하는 리버시. 초급·중급·고급 컴퓨터와 한 판. 둘 수 있는 자리가 보이고, 되돌리기도 됩니다." />
+<meta name="description" content="90초 리버시. 90초 안에 초급·중급·고급 컴퓨터와 한 판을 두고 점수를 모으세요. 시간이 다 되면 돌 수로 판정합니다. 명예의 전당과 연습 모드." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/games/reversi/" />
@@ -74,7 +74,7 @@
 <meta property="og:site_name" content="봄날 운세 오락실" />
 <meta property="og:locale" content="ko_KR" />
 <meta property="og:title" content="봄날 리버시 - 봄날 운세 오락실" />
-<meta property="og:description" content="흑백 돌 뒤집기. 초급·중급·고급 컴퓨터와 한 판." />
+<meta property="og:description" content="90초 안에 흑백 돌 뒤집기 한 판. 이기면 최대 1,200점, 내 돌과 남은 시간도 점수가 됩니다." />
 <meta property="og:url" content="https://play.bomnalworks.com/games/reversi/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -101,6 +101,9 @@
 <link rel="modulepreload" href="logic.js" />
 <link rel="modulepreload" href="/js/celebrate.js" />
 <link rel="modulepreload" href="/js/record.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -133,7 +136,7 @@
     <a href="/tojeong/">2027 토정비결</a>
   </nav>
   <h1>봄날 리버시</h1>
-  <p class="lead intro">상대 돌을 내 돌 사이에 끼우면 내 색으로 뒤집힙니다. 판이 다 찼을 때 <strong>돌이 더 많은 쪽</strong>이 이깁니다.</p>
+  <p class="lead intro"><strong>90초 안에 한 판을 둡니다.</strong> 상대 돌을 내 돌 사이에 끼우면 내 색으로 뒤집히고, 시간이 다 되면 그때 <strong>돌이 더 많은 쪽</strong>이 이깁니다.</p>
 
   <div class="reversi play">
     <div class="rv-pick">
@@ -148,14 +151,17 @@
       <span class="spacer"></span>
       <button type="button" class="primary" id="new">새 판</button>
     </div>
+    <div class="rv-share" aria-hidden="true"><i id="share-black"></i></div>
 
     <div class="mode-bar">
       <div class="modes" role="group" aria-label="모드">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">보통</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">전문가 ⏱</button>
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90초</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">연습</button>
+        <button type="button" class="plain" id="mode-expert" aria-pressed="false" hidden>전문가 ⏱</button>
       </div>
       <span class="clock" id="clock" hidden></span>
     </div>
+    <div id="ninety"></div>
 
     <div class="rv-wrap fit">
       <div class="rv-board fit-board" id="board" role="group" aria-label="리버시 판"></div>
@@ -171,7 +177,10 @@
     <p class="rv-record" id="record"></p>
   </div>
 
-  <!-- 내 전적 (난이도별 전적·연승). 이 브라우저에만 남는다 - /js/record.js 가 그린다. 보통·전문가 따로, 지금 모드 것만 보인다 -->
+  <!-- 명예의 전당 (90초 리그 1~5등). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <div id="hall-here"></div>
+
+  <!-- 내 전적 (연습 난이도별 전적·연승). 이 브라우저에만 남는다 - /js/record.js 가 그린다. 보통·전문가 따로, 연습에서 지금 것만 보인다 -->
   <div id="record-here"></div>
   <div id="record-here-expert" hidden></div>
 
@@ -184,11 +193,15 @@
       <dt>두기</dt><dd>점이 찍힌 칸에만 둘 수 있습니다. 가로·세로·대각선으로 상대 돌을 내 돌 사이에 끼우면 <strong>끼인 돌이 모두 뒤집힙니다.</strong></dd>
       <dt>넘기기</dt><dd>둘 곳이 없으면 차례가 저절로 넘어갑니다. 둘 다 둘 곳이 없으면 판이 끝납니다.</dd>
       <dt>난이도</dt><dd><strong>초급</strong>은 눈앞의 돌만 봅니다. <strong>중급</strong>은 두 수 앞을, <strong>고급</strong>은 열 수 가까이 앞을 내다보고 끝판은 끝까지 읽습니다.</dd>
-      <dt>내 돌</dt><dd>흑이 먼저 둡니다. 백을 고르면 컴퓨터가 먼저 둡니다.</dd>
+      <dt>내 돌</dt><dd>흑이 먼저 둡니다. 90초 모드에서는 나는 흑으로 고정되고, 연습에서는 백을 골라 컴퓨터가 먼저 두게 할 수 있습니다.</dd>
       <dt>요령</dt><dd>네 귀퉁이는 한 번 잡으면 다시 뒤집히지 않습니다. 귀퉁이 바로 옆자리는 상대에게 귀를 내주기 쉽습니다.</dd>
-      <dt>되돌리기</dt><dd>내가 마지막으로 둔 수 직전으로 돌아갑니다. 몇 번이고 됩니다(보통 모드).</dd>
-      <dt>전문가 모드</dt><dd>내 차례마다 <strong>한 수 15초</strong> 안에 둬야 합니다. 시간이 다 되면 돌 수와 상관없이 그 판은 집니다. 그 난이도에서 전문가로 이길수록 2%씩 줄어(10연승 12.3초) 4초까지 짧아지고, 지거나 비기면 다시 15초. 컴퓨터가 두는 동안과 둘 곳이 없어 넘기는 차례에는 시계가 서 있고, 다른 탭을 보는 동안은 멈춥니다. 되돌리기는 없습니다. 전적은 보통과 따로 셉니다.</dd>
-      <dt>기록 공유</dt><dd>판이 끝나면 판 위 '기록 공유'를 눌러 결과를 이미지로 인스타그램·틱톡·스레드 등에 올릴 수 있습니다. 이미지는 이 브라우저에서 만듭니다.</dd>
+      <dt>90초 모드</dt><dd>메인 모드입니다. 둘 곳을 누르면 <strong>90초 시계</strong>가 돌고 그 자리에 첫 돌이 놓입니다. 판이 먼저 끝나면 그 결과로, <strong>시간이 다 되면 그 시점 돌 수로 판정</strong>합니다(자동 패배가 아닙니다). 컴퓨터도 빨리 둡니다. 다른 탭을 보는 동안은 시계가 멈춥니다. 여유모드에서는 시간이 35% 늘어나지만 글로벌 순위에는 오르지 않습니다. 되돌리기는 없습니다.</dd>
+      <dt>점수</dt><dd>이기면 초급 <strong>600점</strong>·중급 <strong>900점</strong>·고급 <strong>1,200점</strong>, 비기면 그 절반, 지면 0점입니다. 여기에 <strong>내 돌 1개당 10점</strong>을 더하고, 이기거나 비긴 채 일찍 끝나면 <strong>남은 초당 3점</strong>이 붙습니다. 막대 오른쪽 숫자는 지금 이대로 끝나면 받을 점수입니다.</dd>
+      <dt>연습 모드</dt><dd>기존 보통 모드입니다. 시간 제한 없이 한 판씩 두고, 연습 기록은 순위에 오르지 않습니다. 내 돌(흑·백)도 연습에서만 고를 수 있습니다.</dd>
+      <dt>명예의 전당</dt><dd><strong>90초 리그</strong> 점수가 높을수록 위이고, 순위에 들면 이니셜을 남길 수 있습니다. <strong>연습 모드는 순위에서 빠지고</strong>, 여유모드 기록도 글로벌 순위에 오르지 않습니다.</dd>
+      <dt>되돌리기</dt><dd>연습 보통에서만 됩니다. 내가 마지막으로 둔 수 직전으로 돌아가고, 몇 번이고 됩니다.</dd>
+      <dt>전문가 (연습)</dt><dd>연습에서 켜는 전문가입니다. 내 차례마다 <strong>한 수 15초</strong> 안에 둬야 합니다. 시간이 다 되면 돌 수와 상관없이 그 판은 집니다. 그 난이도에서 전문가로 이길수록 2%씩 줄어(10연승 12.3초) 4초까지 짧아지고, 지거나 비기면 다시 15초. 컴퓨터가 두는 동안과 둘 곳이 없어 넘기는 차례에는 시계가 서 있고, 다른 탭을 보는 동안은 멈춥니다. 되돌리기는 없습니다. 전적은 연습 보통과 따로 셉니다.</dd>
+      <dt>기록 공유</dt><dd>90초가 끝나거나 연습 판이 끝나면 판 위 '기록 공유'를 눌러 결과를 이미지로 인스타그램·틱톡·스레드 등에 올릴 수 있습니다. 이미지는 이 브라우저에서 만듭니다.</dd>
     </dl>
   </section>
 
@@ -196,7 +209,7 @@
     <h2 id="notes-title">알려 드립니다</h2>
     <ul>
       <li>컴퓨터 상대는 <strong>이 브라우저 안에서</strong> 생각합니다. 서버로 아무것도 보내지 않습니다.</li>
-      <li>난이도별 전적(몇 전 몇 승, 연승, 보통·전문가 따로)과 모드 설정은 <strong>이 브라우저에만</strong> 남고, <strong>내 전적</strong> 칸에서 볼 수 있습니다. 서버로는 보내지 않습니다.</li>
+      <li>90초 최고 점수, 연습 난이도별 전적(몇 전 몇 승, 연승, 보통·전문가 따로)과 모드 설정은 <strong>이 브라우저에만</strong> 남고, <strong>내 전적</strong> 칸에서 볼 수 있습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다.</li>
       <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·끝냈다는 사실만 집계하며 <strong>수나 결과는 보내지 않습니다.</strong></li>
     </ul>
   </section>

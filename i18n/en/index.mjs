@@ -52,8 +52,8 @@ export default [
     '<span>A 1982-style arcade game: jump the holes and eat all the fruit. Hunger bar, mystery pots, snakes and scorpions. Arrow keys and Space on a computer, on-screen buttons on a phone.</span>',
   ],
   [
-    '<span>1~10레벨 스도쿠. 넣을 수 있는 숫자만 눌리고, 아닌 숫자는 X 로 지워 가며 풉니다. 타이머와 레벨별 최고 기록.</span>',
-    '<span>Sudoku in 10 levels. Only numbers that fit can be placed, and you cross out the rest with X as you go. A timer and your best time for each level.</span>',
+    '<span>90초 동안 맞힌 칸으로 점수를 모으는 스도쿠. 넣을 수 있는 숫자만 눌리고, 아닌 숫자는 X 로 지워 가며 풉니다. 1~10레벨 연습도 됩니다.</span>',
+    '<span>Sudoku scored by the cells you get right in 90 seconds. Only numbers that fit can be placed, and you cross out the rest with X as you go. Practice in 10 levels, too.</span>',
   ],
   [
     '<span>흑백 돌을 뒤집어 더 많이 차지하는 판 놀이. 초급·중급·고급 컴퓨터와 한 판. 둘 곳이 보이고, 되돌리기도 됩니다.</span>',

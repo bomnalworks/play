@@ -13,7 +13,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: var(--aspect);
-  background: #16120f;
+  background: #FAF3E3; /* 브랜드 크림 - 판 배경과 같은 색 */
   border: 1px solid var(--line);
   border-radius: 12px;
   touch-action: none; /* 캔버스를 눌러도 화면이 밀리지 않게 */

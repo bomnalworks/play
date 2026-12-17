@@ -6,7 +6,7 @@ import {
   countSolutions, hasUniqueSolution, fullSolution, rate, generate,
   createBoard, legalMask, openMask, maskToDigits, has, place, erase, toggleMark, undo,
   isFull, checkDone, wrongCells, stuckCells, canErase, canUndo, pressableMask,
-  expertLimitMs, EXPERT_FLOOR,
+  SCORE90, level90, createPuzzle90, createRun90, nextPuzzle90, scorePlace90, finalScore90,
 } from '../public/games/sudoku/logic.js'
 import {
   createTimer, startTimer, pauseTimer, timerMs, isRunning, formatTime,
@@ -182,7 +182,7 @@ test('답대로 채우면 완성이 되고, 틀리게 채우면 틀린 칸을 �
 test('잘못 넣어 막힌 칸이 생기면 알려 준다', () => {
   const made = generate(3)
   const board = createBoard(made)
-  const i = [...board.grid].findIndex((v) => !v)
+  const i = [...board.grid].findIndex((v, k) => !v && maskToDigits(legalMask(board, k)).length >= 2)
   const wrong = maskToDigits(legalMask(board, i)).find((d) => d !== made.solution[i])
   if (wrong === undefined) return // 후보가 하나뿐인 칸이면 이 검사는 건너뛴다
 
@@ -256,13 +256,74 @@ test('기법 판정: 단순한 판은 싱글만으로, 어려운 판은 기본 �
   assert.equal(rate(empty).hardest, TECH.BEYOND) // 빈 판은 답이 여러 개라 논리로 못 푼다
 })
 
-test('전문가 시간: 1레벨 5분 · 10레벨 23분, 풀 때마다 2%씩 줄고 처음의 절반에서 멈춘다', () => {
-  assert.equal(expertLimitMs(1), 5 * 60000)
-  assert.equal(expertLimitMs(5), 13 * 60000)
-  assert.equal(expertLimitMs(10), 23 * 60000)
-  for (let lv = 2; lv <= MAX_LEVEL; lv++) assert.ok(expertLimitMs(lv) > expertLimitMs(lv - 1), `${lv}레벨이 더 짧다`)
-  for (let n = 1; n < 100; n++) assert.ok(expertLimitMs(7, n) <= expertLimitMs(7, n - 1), `${n}번째에 늘었다`)
-  assert.equal(expertLimitMs(7, 1), Math.ceil(17 * 60 * 0.98) * 1000)
-  assert.equal(expertLimitMs(10, 9999), 23 * 60000 * EXPERT_FLOOR)
-  assert.equal(expertLimitMs(3, 0) % 1000, 0) // 초 단위
+test('90초 문제: 씨앗이 고정이라 전원에게 같고, 한 판 깰 때마다 레벨이 오른다', () => {
+  const a = createPuzzle90(0)
+  const b = createPuzzle90(0)
+  assert.deepEqual([...a.puzzle], [...b.puzzle])
+  assert.deepEqual([...a.solution], [...b.solution])
+  assert.equal(a.level, 1)
+  assert.ok(hasUniqueSolution(a.puzzle))
+  assert.equal(level90(0), 1)
+  assert.equal(level90(1), 2)
+  assert.equal(level90(9), MAX_LEVEL)
+  assert.equal(level90(99), MAX_LEVEL)
+  const next = createPuzzle90(1)
+  assert.equal(next.level, 2)
+  assert.notDeepEqual([...next.puzzle], [...a.puzzle])
+})
+
+test('90초 점수: 정답 100 · 오답 -50, 지웠다 다시 넣어도 같은 칸으로 두 번 받지 못한다', () => {
+  const made = createPuzzle90(0)
+  const board = createBoard(made)
+  const run = createRun90()
+  const i = [...board.grid].findIndex((v, k) => !v && maskToDigits(legalMask(board, k)).length >= 2)
+  const wrong = maskToDigits(legalMask(board, i)).find((d) => d !== made.solution[i])
+  assert.ok(wrong !== undefined, '후보가 둘 이상인 칸이 있어야 한다')
+
+  place(board, i, wrong)
+  assert.equal(scorePlace90(run, board, i, wrong).gain, SCORE90.wrong)
+  erase(board, i)
+  place(board, i, made.solution[i])
+  const res = scorePlace90(run, board, i, made.solution[i])
+  assert.ok(res.gain >= SCORE90.correct)
+  assert.equal(run.correct, 1)
+  assert.equal(run.wrong, 1)
+
+  // 맞힌 칸을 지웠다 다시 넣어도 점수는 그대로다
+  const before = run.score
+  erase(board, i)
+  place(board, i, made.solution[i])
+  assert.equal(scorePlace90(run, board, i, made.solution[i]).gain, 0)
+  assert.equal(run.score, before)
+  assert.equal(run.correct, 1)
+})
+
+test('90초 점수: 줄·상자 완성 150, 판 완성 500, 최종 점수는 0 아래로 안 내려간다', () => {
+  const made = createPuzzle90(0)
+  const board = createBoard(made)
+  const run = createRun90()
+  const empties = [...board.grid].map((v, i) => (v ? -1 : i)).filter((i) => i >= 0)
+  // 처음부터 다 주어진 줄은 완성 보너스를 받을 일이 없다
+  const awardable = UNITS.filter((unit) => unit.some((k) => !made.puzzle[k])).length
+
+  let last
+  for (const i of empties) {
+    place(board, i, made.solution[i])
+    last = scorePlace90(run, board, i, made.solution[i])
+  }
+  assert.equal(last.cleared, true)
+  assert.equal(run.correct, empties.length)
+  assert.equal(run.units, awardable)
+  assert.equal(run.cleared, 1)
+  assert.equal(run.score, empties.length * SCORE90.correct + awardable * SCORE90.unit + SCORE90.clear)
+
+  // 다음 문제에서는 같은 칸·줄로 다시 받을 수 있지만 점수와 셈은 이어진다
+  nextPuzzle90(run)
+  assert.equal(run.scored.size, 0)
+  assert.equal(run.awarded.size, 0)
+  assert.equal(run.correct, empties.length)
+
+  const poor = createRun90()
+  poor.score = -300
+  assert.equal(finalScore90(poor), 0)
 })

@@ -88,6 +88,10 @@ export const GAMES = {
   // 주차장·틱택토는 90초 리그부터 순위표가 생긴다 (기존 보통·전문가는 순위 제외)
   parking: { name: '봄날 주차장', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 999990 },
   tictactoe: { name: '봄날 틱택토', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 99990 },
+  // 리버시는 90초 리그부터 순위표가 생긴다 (연습은 순위 제외). 난이도는 점수 기본점에 반영돼 보드는 하나
+  reversi: { name: '봄날 리버시', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 2110 },
+  // 스도쿠 90초: 레벨별 시간 오름차순인 기존 판과 방향이 반대라 열쇠를 분리한다
+  sudoku90: { name: '봄날 스도쿠', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 100, max: () => 999990 },
 }
 
 // 이니셜에 쓰면 안 되는 낱말 (영어 욕설·혐오 표현 몇 가지). 다 막지는 못한다

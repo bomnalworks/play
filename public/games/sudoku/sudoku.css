@@ -1,30 +1,39 @@
 /* 봄날 스도쿠 전용. 이 게임 말고는 아무 데서도 안 읽는다
-   (판·칸·숫자판 같은 흔한 이름이라 공용 시트에 두면 다음 게임과 부딪친다) */
+   (판·칸·숫자판 같은 흔한 이름이라 공용 시트에 두면 다음 게임과 부딪친다)
+   색은 봄봄 브랜드: 크림 #FAF3E3 · 짙은 초록 #2F4A3C · 테라코타 #C46A4A (공용 토큰 --bom-*) */
 
 .sudoku { max-width: 420px; margin: 0 auto 18px; }
 
+/* 컨트롤 2줄 - 1줄: 모드·멈춤·다시, 2줄: 90초 막대(연습은 시계)·빈칸 */
+.sd-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sd-row .spacer { flex: 1; }
+.sd-row button { padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
+.sd-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sd-bar #ninety { flex: 1; min-width: 0; }
+.sudoku .ninety { margin-bottom: 0; }
+.sudoku .ninety[hidden] { display: none; }
+.sd-bar .time { flex: 1; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: var(--bom-green, #2F4A3C); }
+.sd-bar .time[hidden] { display: none; }
+.sd-bar .left { font-size: 0.85rem; color: var(--ink-soft); white-space: nowrap; }
+
+/* 레벨 고르기는 연습에서만 */
 .levels { display: grid; grid-template-columns: repeat(var(--levels, 10), 1fr); gap: 4px; margin-bottom: 12px; }
+.levels[hidden] { display: none; }
 .lv {
   font-size: 0.9rem; padding: 7px 0;
   color: var(--ink-soft); background: var(--paper-soft);
   border-color: var(--line); border-radius: 8px;
 }
-.lv:hover:not(:disabled) { color: var(--brand); }
-.lv.on { background: var(--brand-2); border-color: var(--brand-2); color: var(--on-brand-2); font-weight: 700; }
+.lv:hover:not(:disabled) { color: var(--bom-terracotta, #C46A4A); }
+.lv.on { background: var(--bom-green, #2F4A3C); border-color: var(--bom-green, #2F4A3C); color: var(--bom-cream, #FAF3E3); font-weight: 700; }
 .lv:disabled { opacity: 0.5; cursor: default; }
-
-.bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.bar .spacer { flex: 1; }
-.bar .time { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
-.bar .left { font-size: 0.85rem; color: var(--ink-soft); }
-.bar button { padding: 7px 12px; font-size: 0.85rem; }
 
 /* 판 */
 .boardwrap { position: relative; }
 .board {
   display: grid; grid-template-columns: repeat(9, 1fr);
   background: var(--paper-up);
-  border: 2px solid var(--ink-soft); border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--bom-green, #2F4A3C); border-radius: 10px; overflow: hidden;
   touch-action: manipulation;
 }
 .board.paused { visibility: hidden; }
@@ -32,34 +41,37 @@
   position: relative; aspect-ratio: 1;
   display: flex; align-items: center; justify-content: center;
   font: inherit; font-size: 1.25rem; line-height: 1;
-  color: var(--brand); background: var(--paper-up);
+  color: var(--bom-terracotta, #C46A4A); background: var(--paper-up);
   border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   border-radius: 0; padding: 0; cursor: pointer;
 }
 .cell:nth-child(9n) { border-right: 0; }
 .cell:nth-last-child(-n + 9) { border-bottom: 0; }
-.cell.edge-right { border-right: 2px solid var(--ink-soft); }
-.cell.edge-bottom { border-bottom: 2px solid var(--ink-soft); }
-.cell.fixed { color: var(--ink); font-weight: 700; background: var(--paper-soft); cursor: default; }
+.cell.edge-right { border-right: 2px solid var(--bom-green, #2F4A3C); }
+.cell.edge-bottom { border-bottom: 2px solid var(--bom-green, #2F4A3C); }
+.cell.fixed { color: var(--ink); font-weight: 700; background: color-mix(in srgb, var(--bom-cream, #FAF3E3) 55%, var(--paper-soft)); cursor: default; }
+/* 90초: 맞힌 칸은 짙은 초록으로 가라앉는다 (틀린 칸은 아래 .wrong) */
+.cell.right { color: var(--bom-green, #2F4A3C); font-weight: 600; }
 .cell.near { background: var(--brand-soft); }
 .cell.fixed.near { background: color-mix(in srgb, var(--brand-soft) 70%, var(--paper-soft)); }
-.cell.same { outline: 2px solid var(--brand-2); outline-offset: -2px; }
-.cell.on { background: var(--brand-2); color: var(--on-brand-2); }
-.cell.on.fixed { color: #fff; }
+.cell.same { outline: 2px solid var(--bom-terracotta, #C46A4A); outline-offset: -2px; }
 .cell.wrong { color: #b3261e; background: rgba(179, 38, 30, 0.12); }
 .cell.stuck { background: rgba(179, 38, 30, 0.18); }
 @media (prefers-color-scheme: dark) { .cell.wrong { color: #f2b8b5; } }
+.cell.on { background: var(--bom-green, #2F4A3C); color: var(--bom-cream, #FAF3E3); }
+.cell.on.fixed { color: var(--bom-cream, #FAF3E3); }
 
-/* 전문가 모드: 판을 덮는 '눌러서 시작' / '시간이 다 됐어요' */
+/* 90초 모드: 판을 덮는 '눌러서 시작' / '90초 끝!' */
 .sd-cover {
   position: absolute; inset: 0; z-index: 1;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 20px; text-align: center; border-radius: 10px; cursor: pointer;
   background: color-mix(in srgb, var(--paper-up) 96%, transparent);
 }
-.sd-cover-title { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--ink); }
+.sd-cover-title { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--bom-green, #2F4A3C); }
 .sd-cover-sub { margin: 0 0 10px; font-size: 0.95rem; color: var(--ink-soft); }
 .sd-cover button { padding: 11px 22px; font-size: 1rem; }
+.sd-cover button:disabled { opacity: 0.5; cursor: default; }
 
 /* 칸 안의 큰 숫자와, 빈칸에 작게 보이는 후보 */
 .face { display: flex; align-items: center; justify-content: center; }
@@ -68,16 +80,16 @@
   display: flex; align-items: center; justify-content: center;
   font-style: normal; font-size: 0.56rem; line-height: 1; color: var(--ink-soft); opacity: 0.85;
 }
-.cell.on .cands i { color: rgba(255, 255, 255, 0.85); }
+.cell.on .cands i { color: rgba(250, 243, 227, 0.85); }
 
 /* 숫자판 */
 .numpad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; margin: 10px 0 0; }
 .num {
   font-size: 1.15rem; font-weight: 600; padding: 12px 0;
-  color: var(--brand); background: var(--paper-soft);
+  color: var(--bom-green, #2F4A3C); background: var(--paper-soft);
   border-color: var(--line); border-radius: 8px;
 }
-.num:hover:not(:disabled) { background: var(--brand-soft); }
+.num:hover:not(:disabled) { background: color-mix(in srgb, var(--bom-cream, #FAF3E3) 60%, var(--brand-soft)); }
 .num:disabled { cursor: default; }
 .num.blocked { color: var(--ink-soft); opacity: 0.3; }
 .num.marked { position: relative; color: var(--ink-soft); opacity: 0.55; }
@@ -91,7 +103,8 @@
 @media (max-width: 600px) {
   /* 81칸은 글자 때문에 194px 아래로 줄지 않는다 - 판 자리를 그만큼은 남긴다 (아주 낮은 폰에서는 페이지가 조금 늘어난다) */
   .play > .boardwrap.fit { min-height: 200px; }
+  .sd-row { margin-bottom: 4px; }
+  .sd-bar { margin-bottom: 6px; }
   .levels { margin-bottom: 8px; }
-  .bar { margin-bottom: 6px; }
   .num { padding: 9px 0; }
 }

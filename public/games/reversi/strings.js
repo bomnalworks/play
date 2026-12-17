@@ -14,6 +14,22 @@ export const en = {
   '흑 (먼저)': 'Black (first)',
   '백 (나중)': 'White (second)',
 
+  // 90초 모드
+  '90초 - 둘 곳을 눌러 시작하세요': '90 seconds - tap a square to start',
+  '{n}점': '{n} pts',
+  '90초 최고 {n}점': '90-second best: {n} pts',
+  '90초 최고 기록에 도전해 보세요': 'Set your first 90-second best',
+  '최고 기록': 'new best',
+  '새 판을 누르면 다시 시작': 'tap ‘New game’ to go again',
+  '여유모드': 'Relaxed mode',
+  '돌 수로 판정': 'decided on disc count',
+  '90초 끝! 돌 수로 판정해 이겼어요 {mine} : {theirs} · {n}점': 'Time! You win on disc count, {mine} : {theirs} · {n} pts',
+  '90초 끝! 돌 수로 판정해 졌어요 {mine} : {theirs} · {n}점': 'Time! You lose on disc count, {mine} : {theirs} · {n} pts',
+  '90초 끝! 돌 수로 판정해 비겼어요 {mine} : {theirs} · {n}점': 'Time! A draw on disc count, {mine} : {theirs} · {n} pts',
+  '이겼어요! {mine} : {theirs} · {n}점': 'You win! {mine} : {theirs} · {n} pts',
+  '졌어요. {mine} : {theirs} · {n}점': 'You lose. {mine} : {theirs} · {n} pts',
+  '비겼어요. {mine} : {theirs} · {n}점': 'It’s a draw. {mine} : {theirs} · {n} pts',
+
   // 판 아래 한 줄
   '{level} 컴퓨터와 한 판': 'Playing the computer on {level}',
   '전문가 {level} 컴퓨터와 한 판': 'Expert: playing the computer on {level}',
@@ -36,7 +52,7 @@ export const en = {
 
   // 공유 카드
   '승리': 'Won',
-  '💥 +{n} 뒤집기!': '💥 +{n} flipped!',
+  '+{n} 뒤집기!': '+{n} flipped!',
   '무승부': 'Drew',
   '패배': 'Lost',
   '{level} {result} {mine} : {theirs}': '{result} vs {level} · {mine} : {theirs}',

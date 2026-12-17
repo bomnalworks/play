@@ -18,7 +18,7 @@ import { BOX, W, H, HUD, WALL, FLOOR_Y, LADDER_W } from './logic.js'
 
 const BROWN = '#8d7a67'
 const BROWN_DARK = '#5b4a3c'
-const CREAM = '#efe3d3'
+const CREAM = '#FAF3E3' // 브랜드 크림
 
 /* ---------- 너구리 ---------- */
 
@@ -73,7 +73,7 @@ function drawRaccoon(ctx, w, h, t, opts = {}) {
 
   // 휘날리는 봄날 코랄 스카프 (캐릭터 포인트!)
   ctx.save()
-  ctx.fillStyle = '#de5b33'
+  ctx.fillStyle = '#C46A4A' // 브랜드 테라코타 스카프
   roundRect(ctx, cx - w * 0.36, h * 0.39, w * 0.72, 4.4, 2.2)
   ctx.fill()
   ctx.translate(cx - w * 0.3, h * 0.42)
@@ -159,9 +159,9 @@ const FRUIT_ART = {
   // 버섯
   mushroom(ctx, w, h) {
     const cx = w / 2
-    ctx.fillStyle = '#efe3d3'
+    ctx.fillStyle = '#FAF3E3'
     ctx.fillRect(cx - w * 0.16, h * 0.52, w * 0.32, h * 0.44)
-    ctx.fillStyle = '#c9402f'
+    ctx.fillStyle = '#C46A4A'
     ctx.beginPath()
     ctx.ellipse(cx, h * 0.52, w * 0.46, h * 0.36, 0, Math.PI, 0)
     ctx.fill()
@@ -175,7 +175,7 @@ const FRUIT_ART = {
   // 사과
   apple(ctx, w, h) {
     const cx = w / 2
-    ctx.fillStyle = '#cc3b33'
+    ctx.fillStyle = '#C46A4A'
     ctx.beginPath()
     ctx.arc(cx - w * 0.17, h * 0.62, w * 0.3, 0, Math.PI * 2)
     ctx.arc(cx + w * 0.17, h * 0.62, w * 0.3, 0, Math.PI * 2)
@@ -261,7 +261,7 @@ function drawPot(ctx, w, h, t) {
   ctx.fill()
 
   // 물음표 한 점
-  ctx.fillStyle = '#e0b35a'
+  ctx.fillStyle = '#C46A4A'
   ctx.beginPath()
   ctx.arc(cx, h * 0.66, 2.2, 0, Math.PI * 2)
   ctx.fill()
@@ -391,34 +391,35 @@ function drawSpike(ctx, w, h) {
 
 const PLANK = 8 // 바닥 널 두께
 
-// 바닥 널 한 토막 (너비가 0 이하면 아무것도 안 그린다)
+// 바닥 널 한 토막 (너비가 0 이하면 아무것도 안 그린다). 짙은 초록 널에 테라코타 윗선.
 function plank(ctx, x, y, width) {
   if (width <= 0) return
-  ctx.fillStyle = '#6d5540'
+  ctx.fillStyle = '#2F4A3C'
   ctx.fillRect(x, y, width, PLANK)
-  ctx.fillStyle = '#8a6a4e'
+  ctx.fillStyle = '#C46A4A'
   ctx.fillRect(x, y, width, 2)
-  ctx.fillStyle = '#3a2f26' // 끊긴 자리를 또렷하게
+  ctx.fillStyle = '#1d2f26' // 끊긴 자리를 또렷하게
   ctx.fillRect(x, y, 1.5, PLANK)
   ctx.fillRect(x + width - 1.5, y, 1.5, PLANK)
 }
 
-// 하늘·벽·바닥·사다리·압정을 한 번에 그린다. game.js 가 단계마다 한 번만 부른다.
+// 배경·벽·바닥·사다리·압정을 한 번에 그린다. game.js 가 단계마다 한 번만 부른다.
+// 브랜드 3색: 크림 배경, 짙은 초록 벽·바닥, 테라코타 사다리.
 export function drawBackdrop(ctx, stageData) {
   const sky = ctx.createLinearGradient(0, HUD, 0, H)
-  sky.addColorStop(0, '#241f1b')
-  sky.addColorStop(1, '#16120f')
+  sky.addColorStop(0, '#FAF3E3')
+  sky.addColorStop(1, '#f0e3c8')
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, W, H)
 
-  ctx.fillStyle = '#3a2f26' // 좌우 벽
+  ctx.fillStyle = '#2F4A3C' // 좌우 벽
   ctx.fillRect(0, HUD, WALL, H - HUD)
   ctx.fillRect(W - WALL, HUD, WALL, H - HUD)
 
   for (const l of stageData.ladders) {
     const top = FLOOR_Y[l.top]
     const bottom = FLOOR_Y[l.bottom]
-    ctx.strokeStyle = '#8a6a44'
+    ctx.strokeStyle = '#a85a3e'
     ctx.lineWidth = 3
     ctx.beginPath()
     ctx.moveTo(l.x + 2, top)
@@ -427,7 +428,7 @@ export function drawBackdrop(ctx, stageData) {
     ctx.lineTo(l.x + LADDER_W - 2, bottom)
     ctx.stroke()
     ctx.lineWidth = 2
-    ctx.strokeStyle = '#a5804f'
+    ctx.strokeStyle = '#C46A4A'
     ctx.beginPath()
     for (let y = top + 9; y < bottom; y += 11) {
       ctx.moveTo(l.x + 2, y)

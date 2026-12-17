@@ -165,6 +165,51 @@ export function winner(game) {
   return black === white ? 0 : black > white ? BLACK : WHITE
 }
 
+/* ---------- 90초 모드 (메인 모드) ---------- */
+
+// 벽시계 90초 안에 한 판을 둔다 (나는 흑, 먼저 둔다). 시간이 다 되면 자동 패배가 아니라
+// 그 시점 돌 수로 판정한다 - 뒤집기 게임이라 중간 돌 수가 그대로 승패 기준이 된다.
+// 컴퓨터 대기·탐색은 90초를 갉아먹지 않게 줄인다: 대기 500→200ms, 고급 탐색 예산 700→250ms
+// (고급은 원래 대기가 150ms 라 그대로 두고 탐색만 줄인다 - 수당 최대 약 400ms).
+export const CPU90 = { waitMs: { easy: 200, normal: 200, hard: 150 }, budgetMs: 250 }
+
+/**
+ * 90초가 다 돼 그 시점 돌 수로 판을 끝낸다. 이미 끝난 판이면 false.
+ * timeOut(연습 전문가)과 달리 진 쪽을 정하지 않는다 - winner 가 돌 수로 가린다.
+ */
+export function timeUpByCount(game) {
+  if (game.over) return false
+  game.over = true
+  game.passed = 0
+  game.byCount = true // 화면이 "돌 수로 판정"을 알리는 데 쓴다
+  return true
+}
+
+// 점수: 승·무 기본점에 난이도를 반영한다 (보드는 '90s' 하나 - 초급에서 이기는 것보다
+// 고급에서 이기는 게 어려우니 기본점을 올린다). 여기에 내 돌×10 을 더하고,
+// 이기거나 비긴 채 일찍 끝나면 남은 초×3 보너스가 붙는다 (지고 일찍 끝난 판은 보너스 없음 -
+// 빨리 지는 게 이득이 되면 안 된다). 시간 종료 판정은 남은 시간이 0 이라 보너스가 없다.
+export const SCORE90 = {
+  win: { easy: 600, normal: 900, hard: 1200 },
+  draw: { easy: 300, normal: 450, hard: 600 },
+  lose: 0,
+  perDisc: 10,
+  perSecond: 3,
+  maxRemainingSec: 90, // 여유모드(+35%)로 늘어난 시간까지 보너스로 세지 않는다
+}
+
+/**
+ * 90초 한 판 점수. result 는 'w'|'d'|'l' (사람 기준), mine 은 내 돌 수,
+ * remainingSec 은 판이 끝난 시점 남은 초(올림). 이론상 최대는 고급 승 1200+64×10+90×3=2110.
+ */
+export function score90(result, level, mine, remainingSec = 0) {
+  const base = result === 'w' ? SCORE90.win[level] : result === 'd' ? SCORE90.draw[level] : SCORE90.lose
+  const discs = Math.max(0, Math.floor(mine) || 0) * SCORE90.perDisc
+  const left = Math.max(0, Math.min(SCORE90.maxRemainingSec, Math.ceil(remainingSec) || 0))
+  const bonus = result === 'l' ? 0 : left * SCORE90.perSecond
+  return base + discs + bonus
+}
+
 /* ---------- 컴퓨터 상대 ---------- */
 
 // 자리 값. 귀(모서리)가 가장 좋고, 귀 옆(X·C 자리)은 귀를 내주기 쉬워 나쁘다.

@@ -5,7 +5,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Bomnal Sudoku - Bomnal Arcade</title>
-<meta name="description" content="Free sudoku in 10 levels. Pick a cell and only the numbers that fit can be placed, and you can cross numbers out with an X. Timer and best time for each level." />
+<meta name="description" content="90-second sudoku. Start at level 1 and score points for every cell you get right in 90 seconds; solve the grid and the next level follows. Only numbers that fit can be placed, and you can cross numbers out with an X. Levels 1-10 practice mode and a 90-second Hall of Fame included." />
 <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
 <link rel="canonical" href="https://play.bomnalworks.com/en/games/sudoku/" />
@@ -75,7 +75,7 @@
 <meta property="og:site_name" content="Bomnal Arcade" />
 <meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Bomnal Sudoku - Bomnal Arcade" />
-<meta property="og:description" content="Sudoku in 10 levels. Only numbers that fit can be placed, and you cross out the rest with an X." />
+<meta property="og:description" content="Sudoku where you score for every cell you get right in 90 seconds. Only numbers that fit can be placed, and you cross out the rest with an X." />
 <meta property="og:url" content="https://play.bomnalworks.com/en/games/sudoku/" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
@@ -104,6 +104,7 @@
 <link rel="modulepreload" href="/js/share.js" />
 <link rel="modulepreload" href="/js/scores.js" />
 <link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
 <link rel="modulepreload" href="/games/memory/logic.js" />
 </head>
 <body>
@@ -136,26 +137,26 @@
     <a href="/en/" class="on" aria-current="page">Games</a>
   </nav>
   <h1>Bomnal Sudoku</h1>
-  <p class="lead intro">Pick a cell and <strong>only the numbers that fit</strong> can be placed. Cross out the ones you rule out with an X as you go.</p>
+  <p class="lead intro">Score points for every cell you get right in <strong>90 seconds</strong>. Pick a cell and <strong>only the numbers that fit</strong> can be placed.</p>
 
   <div class="sudoku play">
-    <div class="levels" id="levels" role="group" aria-label="Choose a level"></div>
-
-    <div class="bar">
-      <span class="time" id="timer">00:00</span>
-      <span class="left" id="left">- left</span>
+    <div class="sd-row">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+      </div>
       <span class="spacer"></span>
       <button type="button" class="plain" id="pause">Pause</button>
-      <button type="button" class="primary" id="new">New puzzle</button>
+      <button type="button" class="primary" id="new">Restart</button>
     </div>
 
-    <div class="mode-bar">
-      <div class="modes" role="group" aria-label="Mode">
-        <button type="button" class="plain" id="mode-normal" aria-pressed="true">Normal</button>
-        <button type="button" class="plain" id="mode-expert" aria-pressed="false">Expert ⏱</button>
-      </div>
-      <span class="clock" id="clock" hidden></span>
+    <div class="sd-bar">
+      <div id="ninety"></div>
+      <span class="time" id="timer" hidden>00:00</span>
+      <span class="left" id="left">- left</span>
     </div>
+
+    <div class="levels" id="levels" role="group" aria-label="Choose a level" hidden></div>
 
     <div class="boardwrap fit">
       <div class="board fit-board" id="board" role="group" aria-label="Sudoku board"></div>
@@ -186,23 +187,24 @@
   <section class="card howto" aria-labelledby="howto-title">
     <h2 id="howto-title">How to play</h2>
     <dl>
+      <dt>90-second mode</dt><dd>The main mode. You solve within <strong>90 seconds in total, starting with a level 1 puzzle</strong>. Tap ‘Tap to start’ and the clock runs; solve the grid and <strong>the next level’s puzzle follows automatically</strong> a moment later (your remaining time carries over). The puzzles are <strong>the same for everyone</strong>. The clock pauses while you look at another tab.</dd>
+      <dt>Scoring</dt><dd>A correct cell scores <strong>100 points</strong> and a wrong one <strong>subtracts 50</strong>. Completing a row, column or 3×3 box adds <strong>150 points</strong>, and solving the whole grid adds <strong>500</strong>. Correct cells turn green and wrong ones red right away, and when time runs out <strong>partial progress still counts</strong>. Erasing and re-entering a cell doesn’t score twice.</dd>
       <dt>Placing</dt><dd>Pick a cell and tap a number below. <strong>A number already in the same row, column or box can’t be pressed.</strong></dd>
       <dt>X mark</dt><dd>Turn on <strong>X mark</strong> and tap a number to note “not this number in this cell”. Tap it again to clear the X.</dd>
       <dt>Candidates</dt><dd>The small numbers in an empty cell are the ones that can still go there. Numbers you crossed out with an X disappear.</dd>
-      <dt>Levels</dt><dd>Levels 1 to 10. The fewer numbers you’re given and the harder the techniques needed, the higher the level. <strong>Level 10 can’t be solved by simple elimination alone.</strong></dd>
-      <dt>Time</dt><dd>The timer starts when you place your first number. Your best time for each level is kept in this browser.</dd>
-      <dt>When you solve it</dt><dd>Confetti goes off and <strong>a new puzzle at the same level follows shortly.</strong> To stop, tap a different level. Tap ‘Share result’ to post your result image to Instagram, TikTok, Threads and more (the game won’t move on while you share).</dd>
-      <dt>Expert mode</dt><dd>Solve each level <strong>within a time limit</strong>: 5 minutes at level 1, 2 more minutes per level, 23 minutes at level 10. Each time you solve that level in expert mode the limit shrinks by 2%, down to half the original. The clock starts at ‘Tap to start’, and if time runs out you get a new puzzle at the same level. Expert times don’t go to the Hall of Fame; they stay in this browser.</dd>
-      <dt>Keyboard</dt><dd>Arrows move · 1–9 place · 0/Backspace erase · X mark mode · P pause · N new puzzle · Ctrl+Z undo</dd>
+      <dt>Practice mode</dt><dd>The original level mode. Pick <strong>levels 1 to 10</strong> and solve with <strong>no time limit</strong>. The fewer numbers you’re given and the harder the techniques needed, the higher the level, and <strong>level 10 can’t be solved by simple elimination alone</strong>. The timer starts when you place your first number, and your <strong>best time for each level</strong> is kept in this browser. Practice records <strong>don’t go on the leaderboard</strong>. Solve it and confetti goes off, then a new puzzle at the same level follows shortly (the game won’t move on while you share your result).</dd>
+      <dt>Hall of Fame</dt><dd>There is one <strong>90-second league</strong>. Higher scores rank higher, and if you make the top 5 you can leave your initials. <strong>Practice mode is excluded from the rankings</strong>, and relaxed-mode records don’t go on the global leaderboard either.</dd>
+      <dt>Relaxed mode</dt><dd>Turn it on and the 90 seconds <strong>grow by 35%</strong>, but that run <strong>doesn’t go on the global leaderboard</strong> and is recorded only on your device.</dd>
+      <dt>Keyboard</dt><dd>Arrows move · 1–9 place · 0/Backspace erase · X mark mode · P pause · N restart · Ctrl+Z undo</dd>
     </dl>
   </section>
 
   <section class="card notes" aria-labelledby="notes-title">
     <h2 id="notes-title">Good to know</h2>
     <ul>
-      <li>Each puzzle is <strong>generated fresh in this browser.</strong> Every puzzle has exactly one solution.</li>
-      <li>Your records and settings (normal and expert records kept separately, and the mode) stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, time and date stored on the leaderboard server.</li>
-      <li>We use Google Analytics cookies to count visits. Only whether you started or solved a puzzle is counted; <strong>your times and moves are not sent.</strong></li>
+      <li>The 90-second puzzles are fixed, so they are <strong>the same for everyone</strong>; practice puzzles are <strong>generated fresh in this browser</strong> each time. Every puzzle has exactly one solution.</li>
+      <li>Your best score, practice records and mode setting stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, score and date stored on the leaderboard server.</li>
+      <li>We use Google Analytics cookies to count visits. Only whether you started or solved a puzzle (by mode) is counted; <strong>your score and moves are not sent</strong>.</li>
     </ul>
   </section>
 </main>

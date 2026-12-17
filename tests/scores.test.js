@@ -27,6 +27,11 @@ test('말이 안 되는 점수는 받지 않는다', () => {
   assert.ok(scoreOk('memory', '1', 1200)) // 1단계(4장)는 미리 보기 뒤 1초 남짓에도 깬다
   assert.ok(scoreOk('memory', '1', 2500))
   assert.equal(scoreOk('tetris', 'all', 10), false)
+  assert.ok(scoreOk('reversi', '90s', 2110)) // 고급 승 + 돌 64개 + 잔여 90초가 최대
+  assert.equal(scoreOk('reversi', '90s', 2111), false)
+  assert.equal(scoreOk('reversi', '90s', 9), false)
+  assert.ok(scoreOk('sudoku90', '90s', 100)) // 정답 한 칸
+  assert.equal(scoreOk('sudoku90', '90s', 99), false)
 })
 
 test('스도쿠 레벨 수는 게임 쪽 MAX_LEVEL 과 같다 (규칙 파일에 손으로 적어 둔 값)', () => {
