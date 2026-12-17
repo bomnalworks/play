@@ -4,24 +4,37 @@ const s = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export const en = {
   '봄날 물감 퍼즐': 'Bomnal Paint Puzzle',
-  '전문가': 'Expert',
+  // 90초 모드
+  '90초 게임': '90-Second Game',
+  '90초 게임. 화면을 누르면 시작': '90-second game. Tap the board to start',
+  '1단계부터 · 단계 통과하면 바로 다음 판': 'From level 1 · Clear a level to jump straight to the next',
+  '여유모드 {s}초 · 순위 제외 · 1단계부터': 'Relaxed mode {s}s · Not ranked · From level 1',
+  '여유모드': 'Relaxed mode',
+  '최고 {best}점 · 관 완성 +{tube}점': 'Best {best} pts · Tube complete +{tube} pts',
+  '관 완성 +{tube}점, 통과 보너스까지': 'Tube complete +{tube} pts, plus clear bonuses',
+  '시작! {s}초 동안 물감을 모아 점수를 모으세요': 'Go! Sort the paint and score for {s} seconds',
+  '✈ +{n}점': '✈ +{n} pts',
+  '{n}점': '{n} pts',
+  '{n}단계 통과! +{bonus}점': 'Level {n} cleared! +{bonus} pts',
+  '{n}단계 통과! 다음 단계로 갑니다': 'Level {n} cleared! On to the next level',
+  '막혔어요. 같은 판을 처음부터 다시 합니다': 'Stuck. Restarting the same board',
+  '같은 판을 처음부터 다시 합니다': 'Restarting the same board',
+  '90초 끝!': 'Time’s up!',
+  '90초 끝! {score}점, {n}단계까지 갔어요. 화면을 누르면 한 번 더': ({ score, n }) => `Time’s up! ${score} pts, reached level ${n}. Tap to play again`,
+  '{score}점 · {n}단계까지': '{score} pts · Reached level {n}',
+  '{score}점 · {n}단계까지 · 최고 {best}점': '{score} pts · Reached level {n} · Best {best} pts',
+  '눌러서 한 번 더': 'Tap to play again',
+  '지난번 {n}단계까지 했어요': 'Last time you reached level {n}',
 
   // 판 위 글자 (캔버스)
-  '+{s}초': '+{s}s',
   '완벽해요!': 'Perfect!',
-  '✨ 한 관 완성!': '✨ Tube complete!',
   '통과!': 'Cleared!',
   '가린 판': 'Hidden board',
   '{n}단계': 'Level {n}',
   '{n}단계 통과': 'Level {n} cleared',
-  '시간이 다 됐어요': 'Time’s up',
   '같은 판을 처음부터 다시 합니다': 'Same board, from the start',
-  '눌러서 다시': 'Tap to retry',
   '눌러서 다음 단계 →': 'Tap for the next level →',
   '눌러서 시작': 'Tap to start',
-  '색 {n}가지': '{n} colors',
-  '{s}초 안에': '{s}s limit',
-  '이 단계부터: {rules}': 'From this level: {rules}',
   '부을 곳이 없어요 · 되돌리기나 관 더하기': 'No moves left · Undo or add a tube',
   '관을 누르고, 부을 관을 누르세요': 'Tap a tube, then tap where to pour',
   '길을 못 찾았어요': 'Couldn’t find a way',
@@ -43,7 +56,6 @@ export const en = {
   '{n}번 부어서': ({ n }) => s(n, 'pour', 'pours'),
   '도움 없이': 'no help',
   '관 더하기': 'extra tube',
-  '{s}초 남기고': '{s}s left',
 
   // 위 줄·버튼
   '{n}번': ({ n }) => s(n, 'pour', 'pours'),
@@ -52,15 +64,12 @@ export const en = {
   '힌트 {n}': 'Hint {n}',
   '다시': 'Restart',
   '한 번 더': 'Tap again',
-  '⏱ {s}초': '⏱ {s}s',
 
   // 이어서 할까요?
-  '{mode}지난번 {n}단계까지 했어요': ({ mode, n }) => `Last time you reached ${mode ? 'expert ' : ''}level ${n}`,
   '지금까지 최고 {n}단계 통과': 'Best so far: level {n} cleared',
   '{n}단계부터 이어서': 'Continue from level {n}',
 
   // 화면 읽기 프로그램에 읽어 주는 말
-  '시작! {s}초 안에 색 {n}가지를 모으세요': 'Go! Sort {n} colors in {s} seconds',
   '더 부을 곳이 없어요. 되돌리거나 관을 더하세요': 'No moves left. Undo or add a tube',
   '{n}칸 부었어요': ({ n }) => `Poured ${s(n, 'layer', 'layers')}`,
   '{n}번 관을 들었어요. 부을 관을 고르세요': 'Picked up tube {n}. Choose where to pour',
@@ -74,8 +83,6 @@ export const en = {
   '{text}. 되돌려 보세요 (힌트는 줄지 않았어요)': '{text}. Try undoing (your hint wasn’t used)',
   '{from}번 관을 {to}번 관에 부어 보세요': 'Try pouring tube {from} into tube {to}',
   '{n}단계 통과! {moves}번 부었어요. 화면을 누르면 다음 단계': ({ n, moves }) => `Level ${n} cleared in ${s(moves, 'pour', 'pours')}. Tap for the next level`,
-  '시간이 다 됐어요. 화면을 누르면 이 단계를 처음부터': 'Time’s up. Tap to restart this level',
-  '화면을 누르면 시작': 'Tap the board to start',
   '{n}단계 처음부터': 'Level {n} from the start',
   '지난번 {n}단계까지 했어요. 이어서 할지, 1단계부터 다시 할지 고르세요': 'You got to level {n} last time. Continue, or start over from level 1?',
   '1단계부터 다시 합니다': 'Starting over from level 1',
