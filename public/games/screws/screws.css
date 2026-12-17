@@ -47,3 +47,7 @@
   .sw-bar button { padding: 6px 6px; font-size: 0.78rem; }
   .sw-level { font-size: 1.05rem; }
 }
+
+/* 90초 카운트다운 막대 (공용 .ninety) - 연습 모드에서는 감춘다 */
+.screws .ninety { margin-bottom: 10px; }
+.screws .ninety[hidden] { display: none; }
