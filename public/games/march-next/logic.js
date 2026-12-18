@@ -16,6 +16,8 @@ export const ARMY_Y = H - 105 // 부대가 서 있는 화면 높이
 export const SPEED = 140 // 1초에 걷는 거리
 export const RANGE = 300 // 이만큼 앞까지 쏜다
 export const HORDE_SPEED = 55 // 적 군단이 마주 오는 빠르기
+export const CONTACT = 70
+export const ENEMY_BITE = 1.6
 export const BOARD_GAP = 30 // 문 줄의 판 간격
 export const START = 10
 
@@ -196,7 +198,7 @@ function hit(run, it, amount) {
 export function step(run, dt, x) {
   if (run.over) return run
   run.x = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, x))
-  const before = run.dist
+  if (run.fight) return fightStep(run, dt)
   run.dist += SPEED * dt
   // 적 군단은 마주 걸어온다
   for (const it of run.items) if (it.type === 'horde' && !it.done && it.d - run.dist < RANGE + 160) it.d -= HORDE_SPEED * dt
@@ -262,23 +264,13 @@ export function step(run, dt, x) {
     } else if (it.type === 'barrel' && it.d <= run.dist) {
       it.done = true
       run.events.push({ kind: 'missed', it })
-    } else if (it.type === 'horde' && it.d <= run.dist) {
-      it.done = true
-      const was = run.n
-      run.n -= it.e
-      run.kills += Math.min(it.e, Math.max(0, was))
-      run.events.push({ kind: 'clash', it, lost: Math.min(was, it.e), e: it.e })
-      it.e = 0
-    } else if (it.type === 'boss' && it.d <= run.dist) {
-      it.done = true
-      const left = it.escort + it.hp
-      const was = run.n
-      run.n -= left
-      run.events.push({ kind: 'boss', it, lost: Math.min(was, left), won: run.n > 0 })
-      if (run.n > 0) {
-        run.kills += it.escort
-        run.over = 'win'
-      }
+    } else if ((it.type === 'horde' || it.type === 'boss') && it.d - CONTACT <= run.dist) {
+      // 맞붙으면 멈춰 서서 적을 0으로 만들 때까지 싸운다
+      run.dist = it.d - CONTACT
+      run.fight = it
+      run.melee = 0
+      run.events.push({ kind: 'fight', it })
+      break
     }
     if (run.n <= 0) {
       run.n = 0
@@ -288,6 +280,49 @@ export function step(run, dt, x) {
     }
   }
   if (run.n < 0) run.n = 0
+  return run
+}
+
+
+export const enemyLeft = (it) => (it.type === 'boss' ? it.escort + it.hp : it.e)
+
+/** 맞붙은 동안: 서로 같은 빠르기로 줄고, 화살은 계속 적을 깎는다. 적이 0이 되어야 지나간다. */
+function fightStep(run, dt) {
+  const it = run.fight
+  run.target = it
+  run.carry += dps(run.n) * dt
+  // 적은 붙으면 더 세다: 내 병사가 ENEMY_BITE 명 줄 때 적은 1명 준다
+  const rate = Math.max(12, 0.9 * Math.min(run.n, enemyLeft(it)))
+  run.melee += rate * dt
+  let hits = Math.floor(run.melee)
+  run.melee -= hits
+  let arrows = Math.floor(run.carry)
+  run.carry -= arrows
+  while ((hits > 0 || arrows > 0) && run.n > 0 && enemyLeft(it) > 0) {
+    if (hits > 0) {
+      run.bite = (run.bite || 0) + ENEMY_BITE
+      const lose = Math.floor(run.bite)
+      run.bite -= lose
+      run.n -= lose
+      hits--
+      hit(run, it, 1)
+    }
+    if (arrows > 0 && enemyLeft(it) > 0) {
+      hit(run, it, 1)
+      arrows--
+    }
+  }
+  if (enemyLeft(it) <= 0) {
+    if (!it.done || it.type === 'boss') run.events.push({ kind: it.type === 'boss' ? 'bossdown' : 'wiped', it })
+    it.done = true
+    run.fight = null
+    if (it.type === 'boss') run.over = 'win'
+  } else if (run.n <= 0) {
+    run.n = 0
+    run.fight = null
+    run.over = 'lose'
+    run.why = it.type
+  }
   return run
 }
 

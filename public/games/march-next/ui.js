@@ -1,4 +1,4 @@
-// 봄날 숫자 행진 v14 시험판 - 그림·소리·손가락. 규칙은 logic.js.
+// 봄날 숫자 행진 v15 시험판 - 그림·소리·손가락. 규칙은 logic.js.
 //
 // 90초 동안 1단계부터 이어 간다. 지면 같은 단계를 다시, 이기면 다음 단계 (시간은 계속 흐른다).
 // 시험판이라 명예의 전당에는 안 올리고, 최고 점수만 이 브라우저에 남긴다.
@@ -9,9 +9,9 @@ import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } f
 import {
   W, H, ROAD_L, ROAD_R, MID, ARMY_Y, BOARD_GAP, RANGE,
   createRun, step, dps, clearBonus, sideOf,
-} from './logic.js?v=14'
+} from './logic.js?v=15'
 
-export const VERSION = 14
+export const VERSION = 15
 const BEST_KEY = 'bomnal-march-next-best-v1'
 
 const LIGHT = {
@@ -75,6 +75,8 @@ let arrowCarry = 0
 let shake = 0
 let lastNow = 0
 let clashes = 0
+let meleeAt = 0
+let meleeLost = 0
 
 const say = (text) => (statusBox.textContent = text)
 const fmt = (n) => Math.max(0, Math.round(n)).toLocaleString('ko-KR')
@@ -201,16 +203,16 @@ function react(ev, now) {
     float(MID, sy(ev.it.d) - 20, '적 군단 전멸!', LOOK.gold, 24)
     burst(MID, sy(ev.it.d), LOOK.enemy, 24)
     sound.play('up')
-  } else if (ev.kind === 'clash') {
-    if (ev.lost > 0) float(run.x, ARMY_Y - 60, `−${fmt(ev.lost)}`, LOOK.bad, 32)
+  } else if (ev.kind === 'fight') {
+    float(MID, ARMY_Y - 90, ev.it.type === 'boss' ? '대장과 맞붙었다!' : '맞붙었다!', LOOK.bad, 24)
     burst(run.x, ARMY_Y - 30, LOOK.enemy, 26)
-    shake = 12
+    shake = 10
     clashes++
     sound.play('clash')
-  } else if (ev.kind === 'boss') {
-    burst(MID, sy(ev.it.d), LOOK.boss, 34)
+  } else if (ev.kind === 'bossdown') {
+    float(MID, ARMY_Y - 90, '대장 0!', LOOK.gold, 30)
+    burst(MID, ARMY_Y - 60, LOOK.boss, 40)
     shake = 14
-    if (ev.lost > 0) float(run.x, ARMY_Y - 60, `−${fmt(ev.lost)}`, LOOK.bad, 32)
   }
 }
 
@@ -229,6 +231,16 @@ function tick(now) {
     for (const ev of run.events) react(ev, now)
     run.events.length = 0
     if (run.target) spawnArrows(dt)
+    if (run.fight) {
+      if (run.n < before) meleeLost += before - run.n
+      if (now - meleeAt > 160) {
+        meleeAt = now
+        if (meleeLost > 0) float(run.x + (Math.random() - 0.5) * 60, ARMY_Y - 40, `−${fmt(meleeLost)}`, LOOK.bad, 16)
+        meleeLost = 0
+        burst(MID + (Math.random() - 0.5) * 140, ARMY_Y - 70, LOOK.enemy, 5)
+        shake = Math.max(shake, 4)
+      }
+    } else meleeLost = 0
     if (run.over === 'win') {
       const gain = clearBonus(level, run.n)
       score += run.kills + gain
