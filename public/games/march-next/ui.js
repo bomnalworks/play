@@ -1,4 +1,4 @@
-// 봄날 숫자 행진 v15 시험판 - 그림·소리·손가락. 규칙은 logic.js.
+// 봄날 숫자 행진 v16 시험판 - 그림·소리·손가락. 규칙은 logic.js.
 //
 // 90초 동안 1단계부터 이어 간다. 지면 같은 단계를 다시, 이기면 다음 단계 (시간은 계속 흐른다).
 // 시험판이라 명예의 전당에는 안 올리고, 최고 점수만 이 브라우저에 남긴다.
@@ -9,9 +9,9 @@ import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } f
 import {
   W, H, ROAD_L, ROAD_R, MID, ARMY_Y, BOARD_GAP, RANGE,
   createRun, step, dps, clearBonus, sideOf,
-} from './logic.js?v=15'
+} from './logic.js?v=16'
 
-export const VERSION = 15
+export const VERSION = 16
 const BEST_KEY = 'bomnal-march-next-best-v1'
 
 const LIGHT = {
@@ -196,9 +196,13 @@ function react(ev, now) {
     burst(laneX(ev.side), sy(ev.it.d), LOOK.gold, 14)
     sound.play('flip')
   } else if (ev.kind === 'reward') {
-    float(laneX(ev.it.side), sy(ev.it.d) - 20, `병사 +${ev.n}`, LOOK.good, 24)
-    burst(laneX(ev.it.side), sy(ev.it.d), LOOK.barrelTop, 20)
+    float(barrelX(ev.it.side), sy(ev.it.d) - 20, `병사 +${ev.n}`, LOOK.good, 24)
+    burst(barrelX(ev.it.side), sy(ev.it.d), LOOK.barrelTop, 20)
     sound.play('reward')
+  } else if (ev.kind === 'power') {
+    float(barrelX('left') + 30, sy(ev.it.d) - 20, `화력 ×${ev.power.toFixed(2).replace(/0$/, '')}`, LOOK.gold, 24)
+    burst(barrelX('left'), sy(ev.it.d), LOOK.gold, 22)
+    sound.play('flip')
   } else if (ev.kind === 'wiped') {
     float(MID, sy(ev.it.d) - 20, '적 군단 전멸!', LOOK.gold, 24)
     burst(MID, sy(ev.it.d), LOOK.enemy, 24)
@@ -266,7 +270,7 @@ function tick(now) {
   if ((mode === 'play' || mode === 'pause') && remainingMs(ninety, now) <= 0) finish(now)
 
   levelBox.textContent = `${level}단계`
-  countBox.textContent = `병사 ${fmt(run.n)}`
+  countBox.textContent = run.power > 1.001 ? `병사 ${fmt(run.n)} · 화력 ×${run.power.toFixed(2).replace(/0$/, '')}` : `병사 ${fmt(run.n)}`
   const shown = mode === 'play' || mode === 'pause' ? score + (mode === 'play' ? run.kills : 0) : score
   ninetyBar.update(ninety, now, `${fmt(shown)}점`)
   draw(now)
@@ -276,11 +280,11 @@ function tick(now) {
 function spawnArrows(dt) {
   if (calm()) return
   const t = run.target
-  arrowCarry += Math.min(36, 4 + dps(run.n) * 0.5) * dt
+  arrowCarry += Math.min(40, 4 + dps(run.n, run.power) * 0.5) * dt
   while (arrowCarry >= 1) {
     arrowCarry -= 1
     const spot = armySpot(Math.floor(Math.random() * Math.min(run.n, 60)))
-    const tx = t.type === 'barrel' ? laneX(t.side) : t.type === 'fork' ? laneX(sideOf(run.x)) : run.x + (Math.random() - 0.5) * 120
+    const tx = t.type === 'barrel' ? barrelX(t.side) : t.type === 'fork' ? laneX(sideOf(run.x)) : run.x + (Math.random() - 0.5) * 120
     arrows.push({ x0: run.x + spot.x, y0: ARMY_Y + spot.y - 10, tx: tx + (Math.random() - 0.5) * 30, d: t.d, born: lastNow })
   }
 }
@@ -394,8 +398,9 @@ function drawRail(o, side, d) {
     ctx.fillText(`+${o.k}`, x0 + w / 2, y - 1)
   }
 }
+const barrelX = (side) => (side === 'left' ? ROAD_L + 34 : ROAD_R - 34)
 function drawBarrel(it) {
-  const x = laneX(it.side)
+  const x = barrelX(it.side)
   const y = sy(it.d)
   ctx.fillStyle = 'rgba(0,0,0,0.25)'
   ctx.beginPath()
@@ -411,10 +416,46 @@ function drawBarrel(it) {
   ctx.fillRect(x - 25, y - 12, 50, 4)
   ctx.fillRect(x - 25, y + 8, 50, 4)
   label(fmt(it.hp), x, y - 1, { size: 20, bg: null })
-  // 병사 묶음 표시
-  drawSoldier(x - 12, y - 40, 0.8)
-  drawSoldier(x + 12, y - 40, 0.8)
-  label(`+${it.reward}`, x, y - 64, { size: 14, color: LOOK.good })
+  if (it.col === 'weapon') {
+    // 무기 통: 금빛 활과 화력 표시
+    drawBow(x, y - 44)
+    label(`화력 +${Math.round(it.pow * 100)}%`, x, y - 68, { size: 13, color: LOOK.gold, bg: 'rgba(30,20,14,0.82)', pad: 6 })
+  } else {
+    // 병사 통: 병사 묶음
+    drawSoldier(x - 12, y - 40, 0.8)
+    drawSoldier(x + 12, y - 40, 0.8)
+    label(`+${it.reward}`, x, y - 64, { size: 15, color: LOOK.cream, bg: 'rgba(42,95,140,0.92)', pad: 7 })
+  }
+}
+function drawBow(x, y) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.strokeStyle = LOOK.gold
+  ctx.lineWidth = 4
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.arc(-4, 0, 14, -Math.PI / 2.4, Math.PI / 2.4)
+  ctx.stroke()
+  ctx.lineWidth = 1.5
+  ctx.strokeStyle = LOOK.cream
+  ctx.beginPath()
+  ctx.moveTo(-4 + 14 * Math.cos(-Math.PI / 2.4), 14 * Math.sin(-Math.PI / 2.4))
+  ctx.lineTo(-4 + 14 * Math.cos(Math.PI / 2.4), 14 * Math.sin(Math.PI / 2.4))
+  ctx.stroke()
+  ctx.strokeStyle = LOOK.gold
+  ctx.lineWidth = 2.5
+  ctx.beginPath()
+  ctx.moveTo(-6, 0)
+  ctx.lineTo(16, 0)
+  ctx.stroke()
+  ctx.fillStyle = LOOK.gold
+  ctx.beginPath()
+  ctx.moveTo(20, 0)
+  ctx.lineTo(13, -4)
+  ctx.lineTo(13, 4)
+  ctx.closePath()
+  ctx.fill()
+  ctx.restore()
 }
 
 // 병사 하나 (위에서 본 둥근 철모 궁수). 미리 그려 두고 찍는다
@@ -497,6 +538,7 @@ function drawArmy(now) {
   for (const [i, s] of spots.entries()) drawSoldier(run.x + s.x, ARMY_Y + s.y + (i % 2 ? bob : -bob), sc)
   const top = ARMY_Y - Math.sqrt(shown) * gap * 0.75 - 24
   label(fmt(n), run.x, top, { size: 26, color: LOOK.cream, bg: 'rgba(42,95,140,0.92)', pad: 10 })
+  if (run.power > 1.001) label(`화력 ×${run.power.toFixed(2).replace(/0$/, '')}`, run.x, top - 28, { size: 13, color: LOOK.gold, bg: 'rgba(30,20,14,0.78)', pad: 6 })
 }
 function drawHorde(it) {
   const y = sy(it.d)

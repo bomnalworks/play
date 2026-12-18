@@ -2,7 +2,7 @@
 //
 // 부대는 저절로 앞으로 걷고 쏜다. 길은 왼쪽·오른쪽 두 칸으로 갈린다.
 //  - 갈림길: 두 칸에 하나씩 '+k 문 줄'(지날 때마다 +k), '+v 문'(쏠수록 커짐), '-v 문'(쏘면 줄다가 + 로 뒤집힘), '×2 문'
-//  - 보상 통: 체력을 다 깎으면 병사 묶음이 들어온다
+//  - 통 길: 왼쪽엔 무기 통(깨면 화력이 세진다), 오른쪽엔 병사 통(깨면 병사가 들어온다)이 줄지어 있다
 //  - 적 군단: 마주 걸어온다. 쏜 만큼 줄고, 부딪치면 남은 수만큼 서로 뺀다
 //  - 대장: 길 끝. 호위병과 체력을 다 합친 것보다 병사가 많이 남으면 통과
 // 숫자는 단계 번호로 정해진 길(누구에게나 같음). 기준 부대(무난하게 고르는 사람)로 적 수를 맞춘다.
@@ -20,6 +20,8 @@ export const CONTACT = 70
 export const ENEMY_BITE = 1.6
 export const BOARD_GAP = 30 // 문 줄의 판 간격
 export const START = 10
+export const BARREL_GAP = 62 // 통 길의 통 간격
+export const POWER_STEP = 0.15 // 무기 통 하나에 늘어나는 화력
 
 export function mulberry32(seed) {
   let a = seed >>> 0
@@ -35,7 +37,7 @@ const pick = (rng, list) => list[Math.floor(rng() * list.length)]
 const between = (rng, a, b) => a + rng() * (b - a)
 
 /** 1초에 쏘는 힘 (1 = 적 한 명, 통 체력 1, 문 숫자 1) */
-export const dps = (n) => (n <= 0 ? 0 : 2 + 1.1 * Math.pow(n, 0.75))
+export const dps = (n, power = 1) => (n <= 0 ? 0 : (2 + 1.1 * Math.pow(n, 0.75)) * power)
 
 /** 갈림길 한 칸을 지날 때 기준 부대가 얻는 수 (쏴서 더 얻는 건 빼고 본다 - 그만큼이 사람 몫 여유) */
 export const SHOOT_GAIN = 0.6 // 문 앞에서 쏴서 얻는 몫 가운데 기준 부대가 챙긴다고 보는 비율
@@ -82,6 +84,7 @@ export function generate(L) {
   const items = []
   let n = START // 기준 부대
   let d = 420
+  let power = 1
   const forks = 3 + Math.min(3, Math.floor((L - 1) / 3))
   const hordeEvery = L === 1 ? 3 : 2
   for (let i = 0; i < forks; i++) {
@@ -93,22 +96,35 @@ export function generate(L) {
     n += Math.round(Math.max(optionGain(a, n, true), optionGain(b, n, true)))
     let span = Math.max(a.kind === 'rail' ? (a.m - 1) * BOARD_GAP : 0, b.kind === 'rail' ? (b.m - 1) * BOARD_GAP : 0)
     d += span + 260
-    // 보상 통 (2단계부터, 가끔)
-    if (L >= 2 && rng() < 0.55) {
-      const side = rng() < 0.5 ? 'left' : 'right'
-      const hp = Math.max(8, Math.round(dps(n) * between(rng, 0.9, 1.4)))
-      items.push({ type: 'barrel', d, side, hp, reward: Math.max(4, Math.round(n * between(rng, 0.2, 0.35))) })
-      d += 220
+    // 통 길: 첫 갈림길 뒤에 한 번, 4단계부터는 두 번째도
+    if (i === 0 || (L >= 4 && i === 2)) {
+      const k = Math.min(6, 3 + Math.floor(L / 3))
+      const time = (RANGE + (k - 1) * BARREL_GAP) / SPEED
+      const budget = dps(n, power) * time * 0.75 // 한쪽만 쏘면 거의 다 깰 수 있는 양
+      const weights = Array.from({ length: k }, (_, j) => 1 + j * 0.6)
+      const wsum = weights.reduce((a, b) => a + b, 0)
+      const menTotal = n * between(rng, 0.9, 1.2)
+      for (let j = 0; j < k; j++) {
+        const hp = Math.max(5, Math.round((budget * weights[j]) / wsum))
+        const dj = d + j * BARREL_GAP
+        items.push({ type: "barrel", col: "weapon", d: dj, side: "left", hp: Math.round(hp * 1.25), pow: POWER_STEP })
+        const reward = Math.max(1, Math.round((menTotal * weights[j]) / wsum))
+        items.push({ type: 'barrel', col: 'men', d: dj, side: 'right', hp, reward })
+      }
+      // 기준 부대: 오른쪽 병사 통을 절반쯤, 왼쪽 무기 통을 절반쯤 챙긴다고 본다
+      n += Math.round(menTotal * 0.45)
+      power += POWER_STEP * Math.floor(k / 2) * 0.5
+      d += (k - 1) * BARREL_GAP + 240
     }
     if ((i + 1) % hordeEvery === 0 && i < forks - 1) {
-      const kills = dps(n) * (RANGE / (SPEED + HORDE_SPEED)) * 0.85
+      const kills = dps(n, power) * (RANGE / (SPEED + HORDE_SPEED)) * 0.85
       const loss = Math.round(n * lossShare(L))
       items.push({ type: 'horde', d: d + 200, e: Math.max(5, Math.round(kills + loss)) })
       n -= loss
       d += 420
     }
   }
-  const kills = dps(n) * (RANGE / SPEED) * 0.85
+  const kills = dps(n, power) * (RANGE / SPEED) * 0.85
   const need = Math.round(kills + n * bossShare(L))
   const escort = Math.round(need * 0.45)
   items.push({ type: 'boss', d: d + 160, escort, hp: Math.max(5, need - escort) })
@@ -125,7 +141,7 @@ export function createRun(L) {
     done: false,
     dmg: 0,
   }))
-  return { level: L, items, length: g.length, dist: 0, x: MID, n: START, kills: 0, over: null, carry: 0, events: [] }
+  return { level: L, items, length: g.length, dist: 0, x: MID, n: START, power: 1, kills: 0, over: null, carry: 0, events: [] }
 }
 
 export const sideOf = (x) => (x < MID ? 'left' : 'right')
@@ -170,8 +186,13 @@ function hit(run, it, amount) {
     if (it.hp <= 0) {
       it.hp = 0
       it.done = true
-      run.n += it.reward
-      run.events.push({ kind: 'reward', it, n: it.reward })
+      if (it.col === 'weapon') {
+        run.power += it.pow
+        run.events.push({ kind: 'power', it, power: run.power })
+      } else {
+        run.n += it.reward
+        run.events.push({ kind: 'reward', it, n: it.reward })
+      }
     }
   } else if (it.type === 'horde') {
     const k = Math.min(it.e, amount)
@@ -205,7 +226,7 @@ export function step(run, dt, x) {
   // 쏘기
   const tgt = targetOf(run)
   if (tgt) {
-    run.carry += dps(run.n) * dt
+    run.carry += dps(run.n, run.power) * dt
     const whole = Math.floor(run.carry)
     if (whole > 0) {
       run.carry -= whole
@@ -290,7 +311,7 @@ export const enemyLeft = (it) => (it.type === 'boss' ? it.escort + it.hp : it.e)
 function fightStep(run, dt) {
   const it = run.fight
   run.target = it
-  run.carry += dps(run.n) * dt
+  run.carry += dps(run.n, run.power) * dt
   // 적은 붙으면 더 세다: 내 병사가 ENEMY_BITE 명 줄 때 적은 1명 준다
   const rate = Math.max(12, 0.9 * Math.min(run.n, enemyLeft(it)))
   run.melee += rate * dt
