@@ -9,9 +9,9 @@ import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } f
 import {
   W, H, ROAD_L, ROAD_R, MID, ARMY_Y, BOARD_GAP, RANGE,
   createRun, step, dps, clearBonus, sideOf,
-} from './logic.js?v=17'
+} from './logic.js?v=18'
 
-export const VERSION = 17
+export const VERSION = 18
 const BEST_KEY = 'bomnal-march-next-best-v1'
 
 const LIGHT = {
@@ -418,8 +418,7 @@ function drawBarrel(it) {
   label(fmt(it.hp), x, y - 1, { size: 20, bg: null })
   if (it.col === 'weapon') {
     // 무기 통: 금빛 활 표시 + 화력 꼬리표
-    drawBow(x - 30, y - 40, 0.6)
-    label(`화력+${Math.round(it.pow * 100)}%`, x + 6, y - 40, { size: 12, color: LOOK.gold, bg: 'rgba(30,20,14,0.85)', pad: 5 })
+    label(`화력+${Math.round(it.pow * 100)}%`, x + 8, y - 40, { size: 12, color: LOOK.gold, bg: 'rgba(30,20,14,0.85)', pad: 5 })
   } else {
     // 병사 통: 파란 +꼬리표
     label(`+${it.reward}`, x, y - 40, { size: 15, color: LOOK.cream, bg: 'rgba(42,95,140,0.95)', pad: 8 })
