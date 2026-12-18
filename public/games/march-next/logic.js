@@ -1,0 +1,295 @@
+// 봄날 숫자 행진 v14 시험판 - 판 만들기와 한 걸음씩 움직이기 (그림 없이, 검사할 수 있게)
+//
+// 부대는 저절로 앞으로 걷고 쏜다. 길은 왼쪽·오른쪽 두 칸으로 갈린다.
+//  - 갈림길: 두 칸에 하나씩 '+k 문 줄'(지날 때마다 +k), '+v 문'(쏠수록 커짐), '-v 문'(쏘면 줄다가 + 로 뒤집힘), '×2 문'
+//  - 보상 통: 체력을 다 깎으면 병사 묶음이 들어온다
+//  - 적 군단: 마주 걸어온다. 쏜 만큼 줄고, 부딪치면 남은 수만큼 서로 뺀다
+//  - 대장: 길 끝. 호위병과 체력을 다 합친 것보다 병사가 많이 남으면 통과
+// 숫자는 단계 번호로 정해진 길(누구에게나 같음). 기준 부대(무난하게 고르는 사람)로 적 수를 맞춘다.
+
+export const W = 360
+export const H = 560
+export const ROAD_L = 24
+export const ROAD_R = W - 24
+export const MID = W / 2
+export const ARMY_Y = H - 105 // 부대가 서 있는 화면 높이
+export const SPEED = 140 // 1초에 걷는 거리
+export const RANGE = 300 // 이만큼 앞까지 쏜다
+export const HORDE_SPEED = 55 // 적 군단이 마주 오는 빠르기
+export const BOARD_GAP = 30 // 문 줄의 판 간격
+export const START = 10
+
+export function mulberry32(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+const pick = (rng, list) => list[Math.floor(rng() * list.length)]
+const between = (rng, a, b) => a + rng() * (b - a)
+
+/** 1초에 쏘는 힘 (1 = 적 한 명, 통 체력 1, 문 숫자 1) */
+export const dps = (n) => (n <= 0 ? 0 : 2 + 1.1 * Math.pow(n, 0.75))
+
+/** 갈림길 한 칸을 지날 때 기준 부대가 얻는 수 (쏴서 더 얻는 건 빼고 본다 - 그만큼이 사람 몫 여유) */
+export const SHOOT_GAIN = 0.6 // 문 앞에서 쏴서 얻는 몫 가운데 기준 부대가 챙긴다고 보는 비율
+export function optionGain(o, n, shoot = false) {
+  const extra = shoot ? dps(n) * (RANGE / SPEED) * SHOOT_GAIN : 0
+  if (o.kind === 'rail') return o.k * o.m
+  if (o.op === '+') return o.v + extra
+  if (o.op === '-') return extra - o.v
+  if (o.op === 'x') return n * (o.v - 1)
+  return 0
+}
+
+/** 단계별 여유: 적과 부딪칠 때 기준 부대가 잃는 몫, 대장 앞에서 잃는 몫 */
+export const lossShare = (L) => Math.min(0.55, 0.22 + 0.03 * (L - 1))
+export const bossShare = (L) => Math.min(0.8, 0.45 + 0.035 * (L - 1))
+
+function makeOption(rng, n, good, L) {
+  if (good) {
+    // 지금 병사의 60~100% 쯤 늘려 주는 좋은 칸
+    const want = Math.max(8, Math.round(n * between(rng, 0.8, 1.3)))
+    const r = rng()
+    if (r < 0.45) {
+      const m = Math.round(between(rng, 7, 12))
+      const k = Math.max(1, Math.round(want / m))
+      return { kind: 'rail', k, m }
+    }
+    if (r < 0.7 && n >= 12) return { kind: 'gate', op: 'x', v: 2 }
+    return { kind: 'gate', op: '+', v: want }
+  }
+  // 덜 좋은 칸: 조금 늘리거나, 줄이는 문 (쏘면 뒤집을 수 있다)
+  const r = rng()
+  if (r < 0.35) {
+    const m = Math.round(between(rng, 5, 8))
+    const k = Math.max(1, Math.round((n * between(rng, 0.15, 0.3)) / m))
+    return { kind: 'rail', k, m }
+  }
+  if (r < 0.55 && L >= 2) return { kind: 'gate', op: '+', v: Math.max(2, Math.round(n * between(rng, 0.15, 0.3))) }
+  return { kind: 'gate', op: '-', v: Math.max(3, Math.round(n * between(rng, 0.2, 0.45))) }
+}
+
+/** 단계 L 의 길. 같은 L 이면 늘 같은 길 */
+export function generate(L) {
+  const rng = mulberry32(L * 7919 + 13)
+  const items = []
+  let n = START // 기준 부대
+  let d = 420
+  const forks = 3 + Math.min(3, Math.floor((L - 1) / 3))
+  const hordeEvery = L === 1 ? 3 : 2
+  for (let i = 0; i < forks; i++) {
+    const goodLeft = rng() < 0.5
+    const a = makeOption(rng, n, goodLeft, L)
+    const b = makeOption(rng, n, !goodLeft, L)
+    const fork = { type: 'fork', d, left: a, right: b }
+    items.push(fork)
+    n += Math.round(Math.max(optionGain(a, n, true), optionGain(b, n, true)))
+    let span = Math.max(a.kind === 'rail' ? (a.m - 1) * BOARD_GAP : 0, b.kind === 'rail' ? (b.m - 1) * BOARD_GAP : 0)
+    d += span + 260
+    // 보상 통 (2단계부터, 가끔)
+    if (L >= 2 && rng() < 0.55) {
+      const side = rng() < 0.5 ? 'left' : 'right'
+      const hp = Math.max(8, Math.round(dps(n) * between(rng, 0.9, 1.4)))
+      items.push({ type: 'barrel', d, side, hp, reward: Math.max(4, Math.round(n * between(rng, 0.2, 0.35))) })
+      d += 220
+    }
+    if ((i + 1) % hordeEvery === 0 && i < forks - 1) {
+      const kills = dps(n) * (RANGE / (SPEED + HORDE_SPEED)) * 0.85
+      const loss = Math.round(n * lossShare(L))
+      items.push({ type: 'horde', d: d + 200, e: Math.max(5, Math.round(kills + loss)) })
+      n -= loss
+      d += 420
+    }
+  }
+  const kills = dps(n) * (RANGE / SPEED) * 0.85
+  const need = Math.round(kills + n * bossShare(L))
+  const escort = Math.round(need * 0.45)
+  items.push({ type: 'boss', d: d + 160, escort, hp: Math.max(5, need - escort) })
+  return { level: L, items, length: d + 160, refLeft: Math.max(1, n - Math.round(n * bossShare(L))) }
+}
+
+/** 판 하나: 걸은 거리 dist, 부대 위치 x, 병사 n */
+export function createRun(L) {
+  const g = generate(L)
+  const items = g.items.map((it) => ({
+    ...it,
+    left: it.left && { ...it.left, got: 0 },
+    right: it.right && { ...it.right, got: 0 },
+    done: false,
+    dmg: 0,
+  }))
+  return { level: L, items, length: g.length, dist: 0, x: MID, n: START, kills: 0, over: null, carry: 0, events: [] }
+}
+
+export const sideOf = (x) => (x < MID ? 'left' : 'right')
+
+/** 지금 쏘는 과녁 (앞으로 RANGE 안, 가장 가까운 것) */
+export function targetOf(run) {
+  const side = sideOf(run.x)
+  let best = null
+  for (const it of run.items) {
+    if (it.done) continue
+    const ahead = it.d - run.dist
+    if (ahead < 0 || ahead > RANGE) continue
+    let ok = false
+    if (it.type === 'horde' || it.type === 'boss') ok = true
+    else if (it.type === 'barrel') ok = it.side === side
+    else if (it.type === 'fork') {
+      const o = it[side]
+      ok = o.kind === 'gate' && o.op !== 'x'
+    }
+    if (ok && (!best || it.d < best.d)) best = it
+  }
+  return best
+}
+
+function hit(run, it, amount) {
+  const side = sideOf(run.x)
+  if (it.type === 'fork') {
+    const o = it[side]
+    if (o.op === '-') {
+      o.v -= amount
+      if (o.v < 0) {
+        o.op = '+'
+        o.v = -o.v
+        run.events.push({ kind: 'flip', it, side })
+      } else if (o.v === 0) {
+        o.op = '+'
+        run.events.push({ kind: 'flip', it, side })
+      }
+    } else o.v += amount
+  } else if (it.type === 'barrel') {
+    it.hp -= amount
+    if (it.hp <= 0) {
+      it.hp = 0
+      it.done = true
+      run.n += it.reward
+      run.events.push({ kind: 'reward', it, n: it.reward })
+    }
+  } else if (it.type === 'horde') {
+    const k = Math.min(it.e, amount)
+    it.e -= k
+    run.kills += k
+    if (it.e <= 0) {
+      it.done = true
+      run.events.push({ kind: 'wiped', it })
+    }
+  } else if (it.type === 'boss') {
+    let a = amount
+    const k = Math.min(it.escort, a)
+    it.escort -= k
+    run.kills += k
+    a -= k
+    if (a > 0) it.hp = Math.max(0, it.hp - a)
+  }
+}
+
+/**
+ * dt 초만큼 걷는다. x 는 사람이 원하는 부대 위치 (이미 길 안으로 잘라 넘긴다).
+ * 반환한 run.events 에 이번 걸음에 일어난 일이 쌓인다 (그림 쪽이 꺼내 쓴다).
+ */
+export function step(run, dt, x) {
+  if (run.over) return run
+  run.x = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, x))
+  const before = run.dist
+  run.dist += SPEED * dt
+  // 적 군단은 마주 걸어온다
+  for (const it of run.items) if (it.type === 'horde' && !it.done && it.d - run.dist < RANGE + 160) it.d -= HORDE_SPEED * dt
+  // 쏘기
+  const tgt = targetOf(run)
+  if (tgt) {
+    run.carry += dps(run.n) * dt
+    const whole = Math.floor(run.carry)
+    if (whole > 0) {
+      run.carry -= whole
+      hit(run, tgt, whole)
+    }
+    run.target = tgt
+  } else {
+    run.carry = 0
+    run.target = null
+  }
+  // 지나간 것
+  const side = sideOf(run.x)
+  for (const it of run.items) {
+    if (it.done) continue
+    if (it.type === 'fork') {
+      for (const s of ['left', 'right']) {
+        const o = it[s]
+        if (o.kind !== 'rail') continue
+        while (o.got < o.m && it.d + o.got * BOARD_GAP <= run.dist) {
+          if (s === side) {
+            run.n += o.k
+            run.events.push({ kind: 'board', it, side: s, k: o.k, i: o.got })
+          }
+          o.got++
+        }
+      }
+      const gateSide = ['left', 'right'].find((s) => it[s].kind === 'gate')
+      if (gateSide && !it.gateDone && it.d <= run.dist) {
+        it.gateDone = true
+        const o = it[gateSide]
+        if (side === gateSide) {
+          const was = run.n
+          if (o.op === '+') run.n += o.v
+          else if (o.op === '-') run.n -= o.v
+          else if (o.op === 'x') run.n *= o.v
+          run.events.push({ kind: 'gate', it, side, delta: run.n - was })
+        }
+      }
+      // 양쪽이 다 문이면 두 번째 문도 같은 때 지난다
+      if (it.left.kind === 'gate' && it.right.kind === 'gate' && it.d <= run.dist) {
+        if (!it.bothDone) {
+          it.bothDone = true
+          const other = gateSide === 'left' ? 'right' : 'left'
+          if (side === other) {
+            const o = it[other]
+            const was = run.n
+            if (o.op === '+') run.n += o.v
+            else if (o.op === '-') run.n -= o.v
+            else if (o.op === 'x') run.n *= o.v
+            run.events.push({ kind: 'gate', it, side, delta: run.n - was })
+          }
+        }
+      }
+      const railsDone = ['left', 'right'].every((s) => it[s].kind !== 'rail' || it[s].got >= it[s].m)
+      if (railsDone && it.d <= run.dist) it.done = true
+    } else if (it.type === 'barrel' && it.d <= run.dist) {
+      it.done = true
+      run.events.push({ kind: 'missed', it })
+    } else if (it.type === 'horde' && it.d <= run.dist) {
+      it.done = true
+      const was = run.n
+      run.n -= it.e
+      run.kills += Math.min(it.e, Math.max(0, was))
+      run.events.push({ kind: 'clash', it, lost: Math.min(was, it.e), e: it.e })
+      it.e = 0
+    } else if (it.type === 'boss' && it.d <= run.dist) {
+      it.done = true
+      const left = it.escort + it.hp
+      const was = run.n
+      run.n -= left
+      run.events.push({ kind: 'boss', it, lost: Math.min(was, left), won: run.n > 0 })
+      if (run.n > 0) {
+        run.kills += it.escort
+        run.over = 'win'
+      }
+    }
+    if (run.n <= 0) {
+      run.n = 0
+      run.over = 'lose'
+      run.why = it.type
+      break
+    }
+  }
+  if (run.n < 0) run.n = 0
+  return run
+}
+
+/** 90초 점수: 쓰러뜨린 적 + 통과할 때 남은 병사 + 단계 보너스 */
+export const clearBonus = (L, left) => 50 * L + left
