@@ -9,9 +9,9 @@ import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } f
 import {
   W, H, ROAD_L, ROAD_R, MID, ARMY_Y, BOARD_GAP, RANGE,
   createRun, step, dps, clearBonus, sideOf,
-} from './logic.js?v=18'
+} from './logic.js?v=19'
 
-export const VERSION = 18
+export const VERSION = 19
 const BEST_KEY = 'bomnal-march-next-best-v1'
 
 const LIGHT = {
@@ -155,7 +155,7 @@ canvas.addEventListener('keydown', (e) => {
   if (e.key === 'm' || e.key === 'M') $('#sound').click()
 })
 canvas.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase().replace('arrow', '')))
-const clampX = (x) => Math.max(ROAD_L + 22, Math.min(ROAD_R - 22, x))
+const clampX = (x) => Math.max(ROAD_L + 46, Math.min(ROAD_R - 46, x))
 
 $('#again').addEventListener('click', () => {
   startGame(performance.now())

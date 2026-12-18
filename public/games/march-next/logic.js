@@ -218,7 +218,7 @@ function hit(run, it, amount) {
  */
 export function step(run, dt, x) {
   if (run.over) return run
-  run.x = Math.max(ROAD_L + 20, Math.min(ROAD_R - 20, x))
+  run.x = Math.max(ROAD_L + 46, Math.min(ROAD_R - 46, x))
   if (run.fight) return fightStep(run, dt)
   run.dist += SPEED * dt
   // 적 군단은 마주 걸어온다
