@@ -9,9 +9,9 @@ import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } f
 import {
   W, H, ROAD_L, ROAD_R, MID, ARMY_Y, BOARD_GAP, RANGE,
   createRun, step, dps, clearBonus, sideOf,
-} from './logic.js?v=16'
+} from './logic.js?v=17'
 
-export const VERSION = 16
+export const VERSION = 17
 const BEST_KEY = 'bomnal-march-next-best-v1'
 
 const LIGHT = {
@@ -417,19 +417,18 @@ function drawBarrel(it) {
   ctx.fillRect(x - 25, y + 8, 50, 4)
   label(fmt(it.hp), x, y - 1, { size: 20, bg: null })
   if (it.col === 'weapon') {
-    // 무기 통: 금빛 활과 화력 표시
-    drawBow(x, y - 44)
-    label(`화력 +${Math.round(it.pow * 100)}%`, x, y - 68, { size: 13, color: LOOK.gold, bg: 'rgba(30,20,14,0.82)', pad: 6 })
+    // 무기 통: 금빛 활 표시 + 화력 꼬리표
+    drawBow(x - 30, y - 40, 0.6)
+    label(`화력+${Math.round(it.pow * 100)}%`, x + 6, y - 40, { size: 12, color: LOOK.gold, bg: 'rgba(30,20,14,0.85)', pad: 5 })
   } else {
-    // 병사 통: 병사 묶음
-    drawSoldier(x - 12, y - 40, 0.8)
-    drawSoldier(x + 12, y - 40, 0.8)
-    label(`+${it.reward}`, x, y - 64, { size: 15, color: LOOK.cream, bg: 'rgba(42,95,140,0.92)', pad: 7 })
+    // 병사 통: 파란 +꼬리표
+    label(`+${it.reward}`, x, y - 40, { size: 15, color: LOOK.cream, bg: 'rgba(42,95,140,0.95)', pad: 8 })
   }
 }
-function drawBow(x, y) {
+function drawBow(x, y, k = 1) {
   ctx.save()
   ctx.translate(x, y)
+  ctx.scale(k, k)
   ctx.strokeStyle = LOOK.gold
   ctx.lineWidth = 4
   ctx.lineCap = 'round'

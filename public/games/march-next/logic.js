@@ -20,7 +20,7 @@ export const CONTACT = 70
 export const ENEMY_BITE = 1.6
 export const BOARD_GAP = 30 // 문 줄의 판 간격
 export const START = 10
-export const BARREL_GAP = 62 // 통 길의 통 간격
+export const BARREL_GAP = 84 // 통 길의 통 간격
 export const POWER_STEP = 0.15 // 무기 통 하나에 늘어나는 화력
 
 export function mulberry32(seed) {
@@ -113,7 +113,7 @@ export function generate(L) {
       }
       // 기준 부대: 오른쪽 병사 통을 절반쯤, 왼쪽 무기 통을 절반쯤 챙긴다고 본다
       n += Math.round(menTotal * 0.45)
-      power += POWER_STEP * Math.floor(k / 2) * 0.5
+      power += POWER_STEP * Math.floor(k / 2) * 0.3
       d += (k - 1) * BARREL_GAP + 240
     }
     if ((i + 1) % hordeEvery === 0 && i < forks - 1) {
