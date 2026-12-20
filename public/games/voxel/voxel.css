@@ -108,7 +108,7 @@
   color: #67e8f9; background: rgba(8, 51, 68, 0.8); border: 1px solid rgba(34, 211, 238, 0.45);
 }
 .vx-title {
-  margin: 2px 0; font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 900; letter-spacing: 0.06em; line-height: 1.05;
+  margin: 2px 0; font-family: Pretendard, 'Malgun Gothic', system-ui, sans-serif; font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 900; letter-spacing: 0.06em; line-height: 1.05;
   background: linear-gradient(90deg, #22d3ee, #60a5fa, #fb7185); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .vx-lead { margin: 0; max-width: 30em; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; }

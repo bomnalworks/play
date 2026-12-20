@@ -3,6 +3,7 @@
 export const en = {
   '봄날 복셀 슬래셔': 'Bomnal Voxel Slasher',
   '3D 그림 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.': 'The 3D graphics library didn’t load. Check your connection and refresh the page.',
+  '이 브라우저에서는 3D 그림을 그릴 수 없어요. 다른 브라우저나 기기로 열어 주세요.': 'This browser can’t draw 3D graphics. Try another browser or device.',
 
   // 난이도 (logic.js 이름표)
   '쉬움': 'Easy',
