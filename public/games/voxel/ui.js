@@ -12,14 +12,14 @@ import { createHall } from '../../js/scores.js'
 import { createShell } from '../../js/shell.js'
 import { createNinety, startNinety, pauseNinety, remainingMs, mountNinetyBar } from '../../js/ninety.js'
 import { makeT, num } from '../../js/lang.js'
-import * as dicts from './strings.js?v=2'
+import * as dicts from './strings.js?v=3'
 import {
   MAX_WAVE, ARENA_RADIUS, LAVA_RADIUS, DIFFS, RANKED_DIFF, DIFF_CONFIG, UPGRADES,
   freshUpgrades, upgradeChoices, applyUpgrade, seeded, waveRoster, swordSpeed, waveBonus, score90,
-} from './logic.js?v=2'
+} from './logic.js?v=3'
 
 // 화면 구석에 보이는 판 번호. 고칠 때마다 올리고, index.html 과 import 의 ?v= 도 같이 바꾼다 (캐시를 깨려고)
-export const VERSION = 2
+export const VERSION = 3
 
 const SAVE_KEY = 'bomnal-voxel-save-v1' // 연습: 난이도마다 웨이브 시작 때의 상태
 const BEST_KEY = 'bomnal-voxel-best-v1' // 연습: 난이도마다 가장 멀리 간 웨이브

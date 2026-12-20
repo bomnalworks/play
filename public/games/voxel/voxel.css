@@ -17,6 +17,7 @@
 /* 판 상자: 3D 캔버스 위에 표시·덮개가 겹친다 */
 .vx-wrap {
   position: relative; aspect-ratio: var(--aspect); margin: 0 auto; overflow: hidden;
+  max-height: calc(100vh - 90px); max-height: calc(100svh - 90px); /* 낮은 PC 창에서도 판이 한 화면에 들어오게 */
   background: #07070c; border: 1px solid #1e293b; border-radius: 14px;
   color: #f1f5f9;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
