@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/voxel/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Voxel Slasher - Bomnal Arcade</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="A free 3D arena action game: slice voxel robots apart, limb by limb, with an energy sword. Clear waves for 90 seconds to score knockouts and cuts, and upgrade your sword, bow and dash after every wave. On phones, play with an on-screen stick and buttons." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/voxel/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/voxel/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/voxel/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/voxel/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Voxel Slasher - Bomnal Arcade" />
+<meta property="og:description" content="Slice voxel robots apart limb by limb for 90 seconds and play wave after wave for points." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/voxel/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/voxel/voxel.css?v=1" />
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="/games/voxel/ui.js?v=1" />
+<link rel="modulepreload" href="/games/voxel/logic.js?v=1" />
+<link rel="modulepreload" href="/games/voxel/strings.js?v=1" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/voxel/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/voxel/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="Bomnal Works Menu">
+      <a href="https://bomnalworks.com/work">Work</a>
+      <a href="https://bomnalworks.com/books">Books</a>
+      <a href="https://bomnalworks.com/app">Apps</a>
+      <a href="https://seo.bomnalworks.com/">SEO Tool</a>
+      <a href="/en/" class="on" aria-current="page">Play</a>
+      <a href="https://bomnalworks.com/blog/">Blog</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="Light" data-light="Dark" aria-label="Toggle theme">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="Play Menu">
+    <a href="/en/" class="on" aria-current="page">Games</a>
+  </nav>
+  <h1>Bomnal Voxel Slasher</h1>
+  <p class="lead intro">Voxel robots swarm a 3D arena, and you cut off their arms, legs and heads with an <strong>energy sword</strong>. Clear wave after wave for <strong>90 seconds</strong>, and pick one <strong>upgrade</strong> each time you clear a wave.</p>
+
+  <div class="voxel play">
+    <div class="vx-bar">
+      <span class="vx-wave" id="wave">Wave 1</span>
+      <span class="vx-count" id="count"></span>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="again">Retry</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+    <div class="mode-bar">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+      </div>
+    </div>
+    <div id="ninety"></div>
+    <div class="fit">
+      <div class="vx-wrap fit-board" id="stage" tabindex="0" aria-label="Bomnal Voxel Slasher arena. Move with WASD and aim with the mouse. On phones, drag on the left to move and use the buttons on the right to attack.">
+        <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+        <div class="vx-hud" id="hud" hidden>
+          <div class="vx-status">
+            <span class="vx-clones" id="clones" role="img" aria-label="Clones left">🤖🤖</span>
+            <span class="vx-energy" aria-hidden="true"><span class="vx-energy-fill" id="energy-fill"></span></span>
+            <span class="vx-badges">
+              <span class="vx-badge">Energy sword</span>
+              <span class="vx-badge bow" id="badge-bow" hidden>Bow</span>
+              <span class="vx-badge fire" id="badge-fire" hidden>Flame sword</span>
+            </span>
+          </div>
+          <button type="button" class="vx-cam" id="cam">View: above</button>
+        </div>
+        <p class="vx-say" id="say" aria-hidden="true"></p>
+
+        <div class="vx-touch" id="touch" hidden>
+          <div class="vx-stick" id="stick" aria-hidden="true"><span class="vx-knob" id="knob"></span></div>
+          <p class="vx-stick-hint" aria-hidden="true">Drag here to move</p>
+          <div class="vx-pad">
+            <button type="button" class="vx-tbtn bow locked" id="t-bow">Bow</button>
+            <button type="button" class="vx-tbtn dash" id="t-dash">Dash</button>
+            <button type="button" class="vx-tbtn slash" id="t-slash">Slash</button>
+          </div>
+        </div>
+
+        <div class="vx-cover" id="menu">
+          <p class="vx-tag">3D VOXEL ARENA</p>
+          <h2 class="vx-title">VOXEL SLASHER</h2>
+          <p class="vx-lead" id="menu-lead">Slice robots wave after wave for 90 seconds and collect points.</p>
+          <div class="vx-diffs" id="diffs" role="group" aria-label="Difficulty" hidden>
+            <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
+            <button type="button" data-diff="normal" aria-pressed="false">Normal</button>
+            <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+          </div>
+          <button type="button" class="primary vx-start" id="start">Enter the arena</button>
+          <p class="vx-keys only-fine">WASD move · Mouse to aim · Left click slash · Right click (E) bow · Space dash</p>
+          <p class="vx-keys only-touch">Drag on the left to move · Buttons on the right to slash, dash and shoot</p>
+        </div>
+
+        <div class="vx-cover" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+          <p class="vx-ask-title" id="ask-title">Last time you reached wave 2</p>
+          <p class="vx-ask-best" id="ask-best"></p>
+          <div class="vx-ask-btns">
+            <button type="button" class="primary" id="ask-continue">Continue</button>
+            <button type="button" class="plain" id="ask-restart">Start again from wave 1</button>
+          </div>
+        </div>
+
+        <div class="vx-cover vx-upgrade" id="upgrade" role="dialog" aria-labelledby="upgrade-title" hidden>
+          <p class="vx-tag">WAVE CLEARED</p>
+          <h2 class="vx-up-title" id="upgrade-title">Wave 1 cleared!</h2>
+          <p class="vx-up-sub">Pick one upgrade</p>
+          <div class="vx-cards" id="cards"></div>
+        </div>
+
+        <div class="vx-cover vx-over" id="over" role="dialog" aria-labelledby="over-title" hidden>
+          <h2 class="vx-over-title" id="over-title">All clones destroyed</h2>
+          <p class="vx-over-score" id="over-score"></p>
+          <dl class="vx-stats">
+            <div><dt>Wave reached</dt><dd id="stat-wave">1</dd></div>
+            <div><dt>KOs</dt><dd id="stat-kills">0</dd></div>
+            <div><dt>Cuts</dt><dd id="stat-parts">0</dd></div>
+          </dl>
+          <p class="vx-over-best" id="over-best"></p>
+          <div class="vx-ask-btns">
+            <button type="button" class="primary" id="over-retry">Try again</button>
+            <button type="button" class="plain" id="over-first" hidden>From wave 1</button>
+          </div>
+        </div>
+        <p class="vx-ver" id="ver" aria-hidden="true"></p>
+      </div>
+    </div>
+    <p id="status" class="sr" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Moving</dt><dd>On a computer, move with <strong>WASD</strong> (or the arrow keys); your robot faces <strong>wherever the mouse is</strong>. On a phone, <strong>press and drag on the left side of the screen</strong> to walk that way.</dd>
+      <dt>Slash</dt><dd>Swing your energy sword with a <strong>left click</strong> (on phones, the <strong>Slash</strong> button; hold it to keep slashing). Robots you hit lose arms, legs and heads, and go down once the <strong>head or body</strong> is cut. Robots without legs slow down.</dd>
+      <dt>Dash</dt><dd>Press <strong>Space</strong> (Shift, or the <strong>Dash</strong> button on phones) to burst forward. Nothing can hit you mid-dash, so use it to dodge. It costs booster energy.</dd>
+      <dt>Bow</dt><dd>Once you get it from an upgrade, shoot with <strong>right click or E</strong> (the <strong>Bow</strong> button on phones). It aims at the robot in front of you on its own; hold and release for an arrow that pierces.</dd>
+      <dt>Enemy robots</dt><dd>Before they attack, <strong>a ring flashes under their feet</strong>. That’s your cue to dodge. Yellow <strong>archers</strong> shoot from afar (pillars block their arrows), and red <strong>hammer</strong> robots are big and slow but reach far. Robots that walk into the <strong>lava</strong> in the middle break apart; you bounce out (except on Hard, where you break too).</dd>
+      <dt>Clones</dt><dd>One hit breaks your robot, and a <strong>backup clone</strong> steps in. Lose every clone and it’s over.</dd>
+      <dt>90-second mode</dt><dd>The main mode. Clear waves <strong>from wave 1 for 90 seconds</strong>. Points: <strong>100 per KO + 20 per cut + wave clear (500 + 100 × wave) + 200 per clone left when time runs out</strong>. The clock stops while you pick an upgrade, and the run ends early if you lose every clone. Everyone plays on <strong>Normal</strong> with the same waves.</dd>
+      <dt>Practice mode</dt><dd>No time limit; pick <strong>Easy, Normal or Hard</strong>. It isn’t ranked, and every wave you clear is saved so you can <strong>continue</strong> next time.</dd>
+      <dt>Hall of Fame</dt><dd>Ranked by your <strong>90-second league</strong> score. When the 90 seconds end and you make the top, you can leave your initials. Time spent in another tab doesn’t count toward the 90 seconds. Scores made in relaxed mode (+35% time) aren’t sent to the global ranking.</dd>
+      <dt>Keyboard</dt><dd>WASD/arrows move · Mouse aim · Left click (J) slash · Space (Shift) dash · Right click (E) bow · 1·2·3 pick an upgrade · M sound</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>The 3D graphics are drawn in this browser with <strong>three.js</strong> (MIT). The library file is loaded from cdnjs.</li>
+      <li>Your practice wave, best records, best 90-second score and mode are saved <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are your initials, score and date stored on the ranking server.</li>
+      <li>When the 90 seconds end, or when you lose every clone in practice, and you tap ‘Share result’, the image is <strong>made in this browser</strong> and goes straight to the app you pick (Instagram, TikTok, Threads and so on). Nothing is sent to Bomnal Works’ servers.</li>
+      <li>We use Google Analytics cookies to count visits. Only the fact that you started or cleared a wave is counted; <strong>your waves and moves are not sent.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook Bomnal Works</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        No install, no sign-up. Tap and play.<br />
+        Contact · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module" src="/games/voxel/ui.js?v=1"></script>
+</body>
+</html>

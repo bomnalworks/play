@@ -1,0 +1,188 @@
+/* 봄날 복셀 슬래셔 전용. 이 게임 말고는 아무 데서도 안 읽는다 (이름은 vx- 로 시작) */
+
+.voxel {
+  --aspect: calc(16 / 10); /* 게임 화면 모양 - 폰에서 남는 높이에 맞출 때 쓴다 (game.css .fit) */
+  max-width: 960px; margin: 0 auto 18px;
+}
+@media (max-width: 600px) {
+  .voxel { --aspect: calc(3 / 4); }
+}
+
+.vx-bar { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.vx-bar .spacer { flex: 1; }
+.vx-bar button { padding: 7px 12px; font-size: 0.85rem; align-self: center; }
+.vx-wave { font-size: 1.4rem; font-weight: 800; color: var(--brand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vx-count { font-size: 0.9rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* 판 상자: 3D 캔버스 위에 표시·덮개가 겹친다 */
+.vx-wrap {
+  position: relative; aspect-ratio: var(--aspect); margin: 0 auto; overflow: hidden;
+  background: #07070c; border: 1px solid #1e293b; border-radius: 14px;
+  color: #f1f5f9;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.vx-wrap:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+.vx-canvas { display: block; width: 100%; height: 100%; }
+.vx-wrap.hurt::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, transparent 55%, rgba(239, 68, 68, 0.6) 100%);
+}
+
+/* HUD */
+.vx-hud {
+  position: absolute; inset: 0 0 auto 0; z-index: 1; padding: 10px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none;
+}
+.vx-status {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px 10px; min-width: 150px;
+  background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(51, 65, 85, 0.9); border-radius: 12px;
+}
+.vx-clones { font-size: 0.95rem; line-height: 1; letter-spacing: 1px; }
+.vx-energy { display: block; height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+.vx-energy-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #06b6d4, #60a5fa); transition: width 0.1s; }
+.vx-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.vx-badge { font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; color: #67e8f9; background: rgba(8, 51, 68, 0.85); border: 1px solid rgba(34, 211, 238, 0.3); }
+.vx-badge.bow { color: #fcd34d; background: rgba(69, 26, 3, 0.85); border-color: rgba(245, 158, 11, 0.3); }
+.vx-badge.fire { color: #fda4af; background: rgba(76, 5, 25, 0.85); border-color: rgba(244, 63, 94, 0.3); }
+.vx-badge[hidden] { display: none; }
+.vx-cam {
+  pointer-events: auto; padding: 6px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 10px;
+  color: #e2e8f0; background: rgba(2, 6, 23, 0.72); border: 1px solid #334155;
+}
+.vx-ver { position: absolute; left: 8px; bottom: 4px; margin: 0; font-size: 10px; color: #64748b; z-index: 1; pointer-events: none; }
+
+/* 해설자 한마디 */
+.vx-say {
+  position: absolute; left: 50%; top: 64px; z-index: 1; margin: 0; max-width: 88%; width: max-content;
+  padding: 7px 14px; border-radius: 14px; font-size: 0.85rem; font-weight: 800; text-align: center;
+  color: #fde68a; background: rgba(2, 6, 23, 0.88); border: 1px solid rgba(251, 191, 36, 0.6);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.25); pointer-events: none; opacity: 0;
+  transform: translate(-50%, -10px);
+}
+.vx-say.pop { animation: vx-pop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes vx-pop {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.94); }
+  12%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -8px) scale(0.97); }
+}
+
+/* 휴대폰 조작 */
+.vx-touch { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.vx-stick {
+  position: absolute; left: 22%; top: 78%; width: 104px; height: 104px; margin: -52px 0 0 -52px;
+  border-radius: 50%; border: 2px solid rgba(148, 163, 184, 0.35); background: rgba(15, 23, 42, 0.35);
+  opacity: 0.55; transition: opacity 0.15s;
+}
+.vx-stick.on { opacity: 1; }
+.vx-knob {
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: rgba(34, 211, 238, 0.55); box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+}
+.vx-stick-hint { position: absolute; left: 8%; bottom: 6px; margin: 0; font-size: 0.7rem; color: #94a3b8; }
+.vx-pad {
+  position: absolute; right: 10px; bottom: 12px; display: grid; gap: 8px;
+  grid-template-columns: 62px 72px; grid-template-areas: 'bow .' 'dash slash';
+  align-items: end; pointer-events: auto;
+}
+.vx-tbtn {
+  border-radius: 50%; font-weight: 900; font-size: 0.85rem; color: #0f172a; border: 0;
+  touch-action: none; -webkit-user-select: none; user-select: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); transition: transform 0.06s;
+}
+.vx-tbtn.down { transform: scale(0.92); filter: brightness(1.15); }
+.vx-tbtn.slash { grid-area: slash; width: 72px; height: 72px; background: linear-gradient(135deg, #22d3ee, #3b82f6); color: #fff; }
+.vx-tbtn.dash { grid-area: dash; width: 58px; height: 58px; background: #e2e8f0; }
+.vx-tbtn.bow { grid-area: bow; width: 54px; height: 54px; background: #f59e0b; }
+.vx-tbtn.bow.locked { opacity: 0.35; }
+
+/* 덮개: 시작·이어 하기·강화·끝 */
+.vx-cover {
+  position: absolute; inset: 0; z-index: 2; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 18px 16px; text-align: center; background: rgba(2, 6, 23, 0.9);
+}
+.vx-cover[hidden] { display: none; }
+.vx-tag {
+  margin: 0; padding: 2px 10px; border-radius: 99px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em;
+  color: #67e8f9; background: rgba(8, 51, 68, 0.8); border: 1px solid rgba(34, 211, 238, 0.45);
+}
+.vx-title {
+  margin: 2px 0; font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 900; letter-spacing: 0.06em; line-height: 1.05;
+  background: linear-gradient(90deg, #22d3ee, #60a5fa, #fb7185); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.vx-lead { margin: 0; max-width: 30em; font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; }
+.vx-diffs { display: flex; gap: 8px; margin-top: 4px; }
+.vx-diffs[hidden] { display: none; }
+.vx-diffs button {
+  min-width: 76px; padding: 8px 12px; border-radius: 12px; font-weight: 800; font-size: 0.9rem;
+  color: #cbd5e1; background: rgba(15, 23, 42, 0.9); border: 2px solid #334155;
+}
+.vx-diffs button[aria-pressed='true'] { color: #a5f3fc; border-color: #22d3ee; background: rgba(8, 51, 68, 0.8); box-shadow: 0 0 14px rgba(34, 211, 238, 0.3); }
+.vx-start { margin-top: 6px; min-width: min(260px, 90%); padding: 13px 20px; font-size: 1.1rem; font-weight: 900; border-radius: 14px; }
+.vx-keys { margin: 4px 0 0; font-size: 0.75rem; color: #94a3b8; }
+.only-touch { display: none; }
+@media (pointer: coarse) {
+  .only-touch { display: block; }
+  .only-fine { display: none; }
+}
+
+.vx-ask-title { margin: 0; font-size: 1.2rem; font-weight: 800; color: #f8fafc; }
+.vx-ask-best { margin: 0 0 8px; font-size: 0.9rem; color: #94a3b8; }
+.vx-ask-best:empty { display: none; }
+.vx-ask-btns { display: flex; flex-direction: column; gap: 8px; width: min(260px, 100%); }
+.vx-ask-btns button { padding: 11px 14px; font-size: 1rem; }
+.vx-ask-btns button[hidden] { display: none; }
+
+/* 강화 카드 */
+.vx-upgrade { justify-content: flex-start; padding-top: 16px; }
+.vx-up-title { margin: 0; font-size: 1.5rem; font-weight: 900; color: #f8fafc; }
+.vx-up-sub { margin: 0 0 4px; font-size: 0.85rem; color: #94a3b8; }
+.vx-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 760px; margin-top: auto; margin-bottom: auto; }
+.vx-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px;
+  text-align: center; border-radius: 16px; color: #e2e8f0; background: rgba(15, 23, 42, 0.95); border: 2px solid #334155;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.vx-card:hover, .vx-card:focus-visible { transform: translateY(-4px); border-color: #22d3ee; box-shadow: 0 0 22px rgba(34, 211, 238, 0.3); outline: none; }
+.vx-card-icon { font-size: 2rem; line-height: 1; }
+.vx-card-text { display: flex; flex-direction: column; gap: 4px; }
+.vx-card strong { font-size: 1rem; color: #67e8f9; }
+.vx-card small { font-size: 0.8rem; line-height: 1.45; color: #cbd5e1; }
+.vx-card kbd { position: absolute; top: 8px; left: 10px; font-size: 0.7rem; color: #64748b; font-family: inherit; }
+@media (max-width: 600px) {
+  .vx-cards { grid-template-columns: 1fr; gap: 8px; }
+  .vx-card { flex-direction: row; text-align: left; padding: 10px 12px; gap: 10px; }
+  .vx-card-icon { font-size: 1.6rem; }
+  .vx-card kbd { display: none; }
+}
+@media (pointer: coarse) { .vx-card kbd { display: none; } }
+
+/* 끝 */
+.vx-over { padding-bottom: 64px; } /* 공유 단추(아래 가운데)와 겹치지 않게 */
+.vx-over-title { margin: 0; font-size: 1.35rem; font-weight: 900; color: #fb7185; }
+.vx-over-score { margin: 0; font-size: 2.2rem; font-weight: 900; color: #fde68a; font-variant-numeric: tabular-nums; }
+.vx-over-score[hidden] { display: none; }
+.vx-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 2px 0; width: min(320px, 100%);
+  padding: 10px; border-radius: 14px; background: rgba(15, 23, 42, 0.9); border: 1px solid #1e293b;
+}
+.vx-stats div { margin: 0; }
+.vx-stats dt { font-size: 0.72rem; color: #94a3b8; }
+.vx-stats dd { margin: 0; font-size: 1.4rem; font-weight: 900; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.vx-over-best { margin: 0 0 4px; font-size: 0.85rem; color: #94a3b8; }
+.vx-over-best:empty { display: none; }
+
+@media (max-width: 600px) {
+  .vx-bar { gap: 8px; margin-bottom: 6px; }
+  .vx-bar button { padding: 7px 9px; }
+  .vx-wave { font-size: 1.2rem; }
+  .vx-count { font-size: 0.78rem; }
+  .vx-status { min-width: 120px; padding: 6px 8px; }
+  .vx-say { top: 74px; font-size: 0.78rem; }
+}
+@media (max-width: 360px) {
+  .vx-bar { gap: 5px; }
+  .vx-bar button { padding: 6px 6px; font-size: 0.78rem; }
+  .vx-wave { font-size: 1.05rem; }
+}

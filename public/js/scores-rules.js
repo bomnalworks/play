@@ -66,6 +66,8 @@ export const GAMES = {
     name: '봄날 숫자 행진', better: 'high', unit: 'stage-time', boards: ['all', 'expert', '90s'], onePerName: true, points90: { min: 10, max: 999999 },
     label: (b) => label90(b, (x) => [x === 'expert' ? '전문가 리그' : '보통 리그']), min: () => SPAN, max: () => stageTimeScore(9999, 0),
   },
+  // 복셀 슬래셔: 90초 리그부터 순위표가 생긴다 (연습은 순위 제외). 처치·절단·웨이브 보너스·남은 클론 점수
+  voxel: { name: '봄날 복셀 슬래셔', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 999990 },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   // 종이비행기 90초: 거리(m)에 아슬아슬·완주 보너스를 더한 점수라 판을 분리한다
   plane90: { name: '봄날 종이비행기', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 999990 },

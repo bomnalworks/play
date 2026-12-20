@@ -1,7 +1,7 @@
 // 봄날 운세 오락실 배경음악(BGM) 신시사이저 - 음원 파일 없이 Web Audio 로 따뜻한 레트로 멜로디를 연주한다.
 //
 // 4가지 게임 분위기별 테마:
-//   - arcade : 경쾌한 오락실 모험 (너구리 · 뱀 · 숫자 행진)
+//   - arcade : 경쾌한 오락실 모험 (너구리 · 뱀 · 숫자 행진 · 복셀 슬래셔)
 //   - sky    : 몽환적 활공 (종이비행기)
 //   - puzzle : 포근한 오르골/로파이 퍼즐 (블록 · 화살 · 물감 · 나사 · 주차장 · 스도쿠 · 짝맞추기)
 //   - board  : 경쾌한 보드게임 리듬 (리버시 · 틱택토)
@@ -103,6 +103,7 @@ const GAME_THEME = {
   neoguri: 'arcade',
   snake: 'arcade',
   march: 'arcade',
+  voxel: 'arcade',
   plane: 'sky',
   blocks: 'puzzle',
   arrows: 'puzzle',
