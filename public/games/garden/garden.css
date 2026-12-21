@@ -1,6 +1,6 @@
 /* 봄날 꽃밭 전용. 이 게임 말고는 아무 데서도 안 읽는다
    색은 봄봄 브랜드: 크림 #FAF3E3 · 짙은 초록 #2F4A3C · 테라코타 #C46A4A (공용 토큰 --bom-*)
-   화단 색은 옅은 꽃밭 빛 10가지 - 색만으로 나누지 않도록 화단 경계는 굵은 선으로도 긋는다 */
+   화단 색 10가지 (ui.js 의 BEDS 와 같은 순서, 맞닿은 화단끼리 먼 색을 고른다) - 색만으로 나누지 않도록 화단 경계는 굵은 선으로도 긋는다 */
 
 .garden {
   max-width: 440px; margin: 0 auto 18px;
@@ -79,13 +79,11 @@
 .gd-cell .dot { width: 16%; height: 16%; color: var(--dot); }
 .gd-cell .fl { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.12)); }
 .gd-cell .fl .petal { fill: var(--flower); stroke: var(--flower-edge); stroke-width: 4; }
-.gd-cell .fl .core { stroke: var(--flower-edge); stroke-width: 3; }
-.gd-cell .fl .core { fill: var(--flower-core); }
+.gd-cell .fl .core { fill: var(--flower-core); stroke: var(--flower-edge); stroke-width: 3; }
 .gd-cell.bad { background: repeating-linear-gradient(135deg, var(--bed), var(--bed) 6px, rgba(179, 38, 30, 0.22) 6px, rgba(179, 38, 30, 0.22) 12px); }
 .gd-cell.bad .fl .petal { fill: #e0473a; stroke: #7a120c; }
 .gd-board.won .gd-cell .fl { animation: gd-bloom 0.6s ease-out both; }
-.gd-board.won .gd-cell .fl .petal { fill: var(--flower); stroke: var(--flower-edge); stroke-width: 4; }
-.gd-cell .fl .core { stroke: var(--flower-edge); stroke-width: 3; }
+.gd-board.won .gd-cell .fl .petal { fill: var(--flower); stroke: var(--flower-edge); }
 @keyframes gd-bloom { 0% { transform: scale(0.6) rotate(-30deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .gd-board.won .gd-cell .fl { animation: none; } }
 
