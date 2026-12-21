@@ -3,7 +3,7 @@
 // 4가지 게임 분위기별 테마:
 //   - arcade : 경쾌한 오락실 모험 (너구리 · 뱀 · 숫자 행진 · 복셀 슬래셔)
 //   - sky    : 몽환적 활공 (종이비행기)
-//   - puzzle : 포근한 오르골/로파이 퍼즐 (블록 · 화살 · 물감 · 나사 · 주차장 · 스도쿠 · 짝맞추기)
+//   - puzzle : 포근한 오르골/로파이 퍼즐 (블록 · 화살 · 물감 · 나사 · 주차장 · 스도쿠 · 짝맞추기 · 꽃밭)
 //   - board  : 경쾌한 보드게임 리듬 (리버시 · 틱택토)
 import { store } from './browser.js'
 
@@ -112,6 +112,7 @@ const GAME_THEME = {
   parking: 'puzzle',
   sudoku: 'puzzle',
   memory: 'puzzle',
+  garden: 'puzzle',
   reversi: 'board',
   tictactoe: 'board',
 }

@@ -17,6 +17,7 @@ export const en = {
   '봄날 나사 풀기': 'Bomnal Screw Puzzle',
   '봄날 숫자 행진': 'Bomnal Number March',
   '봄날 복셀 슬래셔': 'Bomnal Voxel Slasher',
+  '봄날 꽃밭': 'Bomnal Flower Beds',
   '봄날 뱀 게임': 'Bomnal Snake',
   '봄날 주차장': 'Bomnal Parking',
   '봄날 틱택토': 'Bomnal Tic-Tac-Toe',

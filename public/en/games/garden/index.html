@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/garden/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bomnal Flower Beds - Bomnal Arcade</title>
+<meta name="description" content="One flower in every coloured bed, one in every row and column, and no two flowers touching. A logic puzzle where you fill flower beds from level 1 for 90 seconds to score points. Every garden has exactly one solution and can be solved without guessing. Levels 1-10 practice mode and a 90-second Hall of Fame included." />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/garden/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/garden/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/garden/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/garden/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Bomnal Flower Beds - Bomnal Arcade" />
+<meta property="og:description" content="One flower per coloured bed, one per row and column, no two touching. A 90-second logic puzzle for filling flower beds." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/garden/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/garden/garden.css" />
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="/games/garden/ui.js" />
+<link rel="modulepreload" href="/games/garden/logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+<link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/js/share.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
+<link rel="modulepreload" href="/games/memory/logic.js" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/garden/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/garden/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="Bomnal Works Menu">
+      <a href="https://bomnalworks.com/work">Work</a>
+      <a href="https://bomnalworks.com/books">Books</a>
+      <a href="https://bomnalworks.com/app">Apps</a>
+      <a href="https://seo.bomnalworks.com/">SEO Tool</a>
+      <a href="/en/" class="on" aria-current="page">Play</a>
+      <a href="https://bomnalworks.com/blog/">Blog</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="Light" data-light="Dark" aria-label="Toggle theme">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="Play Menu">
+    <a href="/en/" class="on" aria-current="page">Games</a>
+  </nav>
+  <h1>Bomnal Flower Beds</h1>
+  <p class="lead intro"><strong>One flower</strong> in every coloured bed, and <strong>one</strong> in every row and column. Flowers <strong>must not touch</strong> (diagonals included). Tap a cell once for an X, twice for a flower.</p>
+
+  <div class="garden play">
+    <div class="gd-row">
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90 sec</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">Practice</button>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="pause">Pause</button>
+      <button type="button" class="primary" id="new">Restart</button>
+    </div>
+
+    <div class="gd-bar">
+      <div id="ninety"></div>
+      <span class="time" id="timer" hidden>00:00</span>
+      <span class="left" id="left">- flowers</span>
+    </div>
+
+    <div class="levels" id="levels" role="group" aria-label="Choose a level" hidden></div>
+
+    <div class="boardwrap fit">
+      <div class="gd-board fit-board" id="board" role="grid" aria-label="Flower bed board"></div>
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      <div class="gd-cover" id="cover" hidden>
+        <p class="gd-cover-title" id="cover-title"></p>
+        <p class="gd-cover-sub" id="cover-sub"></p>
+        <button type="button" class="primary" id="cover-go">Tap to start</button>
+      </div>
+    </div>
+    <p class="note" id="note" role="status" aria-live="polite"></p>
+
+    <div class="tools">
+      <button type="button" class="plain" id="direct" aria-pressed="false">Flower first</button>
+      <button type="button" class="plain" id="autox" aria-pressed="true">Show blocked</button>
+      <button type="button" class="plain" id="undo">Undo</button>
+      <button type="button" class="plain" id="clear">Clear all</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+
+  <div id="hall-here"></div>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Rules</dt><dd>The board is split into coloured flower beds. Plant flowers so that there is <strong>① one per bed ② one per row ③ one per column</strong>. <strong>Flowers must not touch</strong> (up, down, sideways or diagonally). There is always exactly one solution, and you can reach it by reasoning without guessing.</dd>
+      <dt>Planting</dt><dd><strong>Tap a cell once for an X</strong> (no flower here), <strong>twice for a flower</strong>, and once more to clear it. Turn on <strong>Flower first</strong> and a single tap plants a flower. <strong>Press and drag</strong> to paint X marks on every empty cell you pass.</dd>
+      <dt>Show blocked</dt><dd>When on, cells that can no longer hold a flower because of the flowers you planted get a faint dot. Flowers that break a rule turn red.</dd>
+      <dt>90-second mode</dt><dd>The main mode. You solve within <strong>90 seconds in total, starting at level 1 (5×5)</strong>. Tap ‘Tap to start’ and the clock runs; finish a garden and <strong>the next level’s garden follows automatically</strong> a moment later (your remaining time carries over). The gardens are <strong>the same for everyone</strong>. The clock pauses while you look at another tab.</dd>
+      <dt>Scoring</dt><dd>Finish a garden to earn <strong>100 points per flower</strong> plus <strong>500</strong> for completing it. When time runs out, the garden you were working on counts <strong>100 points for each correct flower and minus 50 for each wrong one</strong> (that garden never scores below zero). You’re not told whether a flower is correct while you solve.</dd>
+      <dt>Practice mode</dt><dd>Pick <strong>levels 1 to 10</strong> and solve with <strong>no time limit</strong>. As the level rises the board grows from 5×5 to 10×10 and needs deeper reasoning. Finish a garden to move on to the next level; finished levels keep a flower mark. <strong>The garden you’re working on stays in this browser</strong>, so you can pick it up next time. Practice records don’t go on the leaderboard.</dd>
+      <dt>Hall of Fame</dt><dd>There is one <strong>90-second league</strong>. Higher scores rank higher, and if you make the top 5 you can leave your initials. Practice mode is excluded from the rankings, and relaxed-mode records don’t go on the global leaderboard either.</dd>
+      <dt>Relaxed mode</dt><dd>Turn it on and the 90 seconds <strong>grow by 35%</strong>, but that run <strong>doesn’t go on the global leaderboard</strong> and is recorded only on your device.</dd>
+      <dt>Keyboard</dt><dd>Arrows move · Space/Enter tap · F flower · X mark · 0/Backspace clear · P pause · N restart · Ctrl+Z undo</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>The 90-second gardens are fixed, so they are <strong>the same for everyone</strong>; practice gardens are <strong>generated fresh in this browser</strong> each time. Every garden has exactly one solution.</li>
+      <li>Your best score, practice progress and mode setting stay <strong>only in this browser</strong>. Only when you leave your initials in the <strong>Hall of Fame</strong> are the initials, score and date stored on the leaderboard server.</li>
+      <li>We use Google Analytics cookies to count visits. Only whether you started or finished a garden (by mode) is counted; <strong>your score and moves are not sent</strong>.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook Bomnal Works</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        No install, no sign-up. Tap and play.<br />
+        Contact · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="/games/garden/ui.js"></script>
+</body>
+</html>

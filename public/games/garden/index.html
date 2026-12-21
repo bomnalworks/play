@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>봄날 꽃밭 - 봄날 운세 오락실</title>
+<meta name="description" content="색 화단마다 꽃 한 송이, 가로줄·세로줄마다 한 송이, 꽃끼리는 붙지 않게. 90초 동안 1레벨부터 꽃밭을 채워 점수를 모으는 논리 퍼즐입니다. 답은 늘 하나이고 찍지 않고 풀 수 있습니다. 1~10레벨 연습 모드와 90초 명예의 전당 포함." />
+<meta name="robots" content="noindex, nofollow" /><!-- 공개 전: 홈 목록·사이트맵에 없음. 파파 확인 뒤 이 줄을 뺀다 -->
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/games/garden/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/garden/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/garden/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/garden/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="봄날 운세 오락실" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="봄날 꽃밭 - 봄날 운세 오락실" />
+<meta property="og:description" content="색 화단마다 꽃 한 송이, 줄마다 한 송이, 꽃끼리는 붙지 않게. 90초 동안 꽃밭을 채우는 논리 퍼즐." />
+<meta property="og:url" content="https://play.bomnalworks.com/games/garden/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="garden.css" />
+<!-- 방문 통계(Google 애널리틱스). 문제·기록·조작은 보내지 않고, 시작·완성했다는 사실만 남긴다. -->
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+<link rel="modulepreload" href="ui.js" />
+<link rel="modulepreload" href="logic.js" />
+<link rel="modulepreload" href="/js/celebrate.js" />
+<link rel="modulepreload" href="/js/timer.js" />
+<link rel="modulepreload" href="/js/share.js" />
+<link rel="modulepreload" href="/js/scores.js" />
+<link rel="modulepreload" href="/js/scores-rules.js" />
+<link rel="modulepreload" href="/js/ninety.js" />
+<link rel="modulepreload" href="/games/memory/logic.js" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="봄날웍스 메인으로 이동"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>봄날웍스</span></a><a class="brand-sub" href="/">· 놀이</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>한국어</span></summary>
+      <ul>
+        <li><a href="/games/garden/" hreflang="ko" lang="ko" aria-current="true">한국어</a></li>
+        <li><a href="/en/games/garden/" hreflang="en" lang="en">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="봄날웍스 메뉴">
+      <a href="https://bomnalworks.com/work">손</a>
+      <a href="https://bomnalworks.com/books">책</a>
+      <a href="https://bomnalworks.com/app">앱</a>
+      <a href="https://seo.bomnalworks.com/">도구</a>
+      <a href="/" class="on" aria-current="page">놀이</a>
+      <a href="https://bomnalworks.com/blog/">기록</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="밝게" data-light="어둡게" aria-label="화면 밝기 전환">어둡게</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="놀이 메뉴">
+    <a href="/" class="on" aria-current="page">추억의 게임</a>
+    <a href="/tojeong/">2027 토정비결</a>
+  </nav>
+  <h1>봄날 꽃밭</h1>
+  <p class="lead intro">색 화단마다 꽃 <strong>한 송이</strong>, 가로줄·세로줄에도 <strong>한 송이씩</strong>. 꽃끼리는 <strong>붙으면 안 됩니다</strong>(대각선도). 칸을 한 번 누르면 X, 두 번 누르면 꽃입니다.</p>
+
+  <div class="garden play">
+    <!-- 컨트롤 2줄: 1줄 모드·멈춤·다시, 2줄 90초 막대(연습은 시계)·남은 꽃. 레벨 고르기는 연습에서만 한 줄 더 -->
+    <div class="gd-row">
+      <div class="modes" role="group" aria-label="모드">
+        <button type="button" class="plain" id="mode-90" aria-pressed="true">90초</button>
+        <button type="button" class="plain" id="mode-practice" aria-pressed="false">연습</button>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" class="plain" id="pause">잠깐 멈춤</button>
+      <button type="button" class="primary" id="new">다시</button>
+    </div>
+
+    <div class="gd-bar">
+      <div id="ninety"></div>
+      <span class="time" id="timer" hidden>00:00</span>
+      <span class="left" id="left">꽃 -</span>
+    </div>
+
+    <div class="levels" id="levels" role="group" aria-label="레벨 고르기" hidden></div>
+
+    <div class="boardwrap fit">
+      <div class="gd-board fit-board" id="board" role="grid" aria-label="꽃밭 판"></div>
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      <!-- 90초 모드: 판을 가리고 '눌러서 시작' / 끝나면 점수와 '한 번 더' -->
+      <div class="gd-cover" id="cover" hidden>
+        <p class="gd-cover-title" id="cover-title"></p>
+        <p class="gd-cover-sub" id="cover-sub"></p>
+        <button type="button" class="primary" id="cover-go">눌러서 시작</button>
+      </div>
+    </div>
+    <p class="note" id="note" role="status" aria-live="polite"></p>
+
+    <div class="tools">
+      <button type="button" class="plain" id="direct" aria-pressed="false">꽃 바로</button>
+      <button type="button" class="plain" id="autox" aria-pressed="true">막힌 칸 보기</button>
+      <button type="button" class="plain" id="undo">되돌리기</button>
+      <button type="button" class="plain" id="clear">모두 지우기</button>
+      <button type="button" class="plain" id="sound" aria-pressed="true">소리 켜짐</button>
+    </div>
+  </div>
+
+  <!-- 명예의 전당 (90초 리그 1~5등). 순위표 서버가 있을 때만 /js/scores.js 가 그린다 -->
+  <div id="hall-here"></div>
+
+  <!-- 광고 자리. 페이지를 열면 바로 쿠팡 광고가 들어온다 (/js/ad.js) -->
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">놀이 방법</h2>
+    <dl>
+      <dt>규칙</dt><dd>판은 색 화단으로 나뉘어 있습니다. 꽃을 심어 <strong>① 화단마다 한 송이 ② 가로줄마다 한 송이 ③ 세로줄마다 한 송이</strong>가 되게 하세요. <strong>꽃끼리는 붙으면 안 됩니다</strong>(위아래·옆·대각선 모두). 답은 늘 하나이고, 찍지 않고 따져서 풀 수 있습니다.</dd>
+      <dt>심기</dt><dd>칸을 <strong>한 번 누르면 X</strong>(여기는 꽃이 아니다), <strong>두 번 누르면 꽃</strong>, 한 번 더 누르면 비웁니다. <strong>꽃 바로</strong>를 켜면 한 번에 꽃이 됩니다. 칸을 <strong>누른 채 끌면</strong> 지나간 빈칸에 X 가 한꺼번에 칠해집니다.</dd>
+      <dt>막힌 칸 보기</dt><dd>켜 두면 심은 꽃 때문에 더는 꽃이 올 수 없는 칸에 옅은 점이 찍힙니다. 규칙을 어긴 꽃은 빨갛게 보입니다.</dd>
+      <dt>90초 모드</dt><dd>메인 모드입니다. <strong>1레벨(5×5)부터 전체 90초</strong> 동안 풉니다. '눌러서 시작'을 누르면 시계가 돌고, 판을 다 풀면 잠깐 뒤 <strong>다음 레벨 판으로 저절로</strong> 넘어갑니다(남은 시간은 그대로 이어집니다). 판은 <strong>모두에게 같습니다</strong>. 다른 탭을 보는 동안은 시계가 멈춥니다.</dd>
+      <dt>점수</dt><dd>판을 다 풀면 <strong>꽃 한 송이에 100점</strong>과 완성 <strong>500점</strong>을 받습니다. 시간이 끝났을 때 풀던 판은 <strong>맞게 심은 꽃 100점, 틀린 꽃 50점 빼기</strong>로 셉니다(그 판 몫은 0점 아래로 내려가지 않습니다). 풀이 중에는 맞았는지 알려 주지 않습니다.</dd>
+      <dt>연습 모드</dt><dd><strong>1~10레벨</strong>을 골라 <strong>시간 제한 없이</strong> 풉니다. 레벨이 오르면 판이 5×5에서 10×10까지 커지고, 더 깊이 따져야 풀립니다. 다 풀면 다음 레벨로 넘어가고, 푼 레벨에는 꽃 표시가 남습니다. <strong>풀던 판은 이 브라우저에 남아</strong> 다음에 와서 이어서 풀 수 있어요. 연습 기록은 순위에 오르지 않습니다.</dd>
+      <dt>명예의 전당</dt><dd><strong>90초 리그</strong> 하나입니다. 점수가 높을수록 위이고, 순위에 들면 이니셜을 남길 수 있습니다. 연습 모드는 순위에서 빠지고, 여유모드 기록도 글로벌 순위에 오르지 않습니다.</dd>
+      <dt>여유모드</dt><dd>켜면 90초가 <strong>35% 늘어나지만</strong>, 그 판은 <strong>글로벌 순위에 오르지 않고</strong> 내 기기에만 기록됩니다.</dd>
+      <dt>자판</dt><dd>화살표 이동 · 스페이스/엔터 누르기 · F 꽃 · X 표시 · 0/Backspace 비우기 · P 멈춤 · N 다시 · Ctrl+Z 되돌리기</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">알려 드립니다</h2>
+    <ul>
+      <li>90초 판은 정해져 있어 <strong>모두에게 같고</strong>, 연습 판은 열 때마다 <strong>이 브라우저에서 새로 만듭니다.</strong> 답이 하나뿐인 판만 냅니다.</li>
+      <li>최고 점수와 연습 진행, 모드 설정은 <strong>이 브라우저에만</strong> 남습니다. <strong>명예의 전당</strong>에 이니셜을 남길 때만 이니셜·점수·날짜를 순위표 서버에 저장합니다.</li>
+      <li>방문 통계를 보려고 Google 애널리틱스 쿠키를 씁니다. 시작·완성 여부(모드 구분)만 집계하며 <strong>점수나 조작은 보내지 않습니다.</strong></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>봄날 운세 오락실 · 봄날웍스가 만듭니다</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook 봄날웍스</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        설치도 가입도 없이, 눌러서 바로 한 판.<br />
+        문의 · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">봄날웍스 홈</a> · <a href="https://seo.bomnalworks.com/">무료 SEO 진단</a> · <a href="https://bomnalworks.com/privacy" rel="noopener">개인정보처리방침</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>봄날의곰 (Bomnal Works)</span><span>사업자등록번호 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="ui.js"></script>
+</body>
+</html>

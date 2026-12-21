@@ -1,0 +1,111 @@
+/* 봄날 꽃밭 전용. 이 게임 말고는 아무 데서도 안 읽는다
+   색은 봄봄 브랜드: 크림 #FAF3E3 · 짙은 초록 #2F4A3C · 테라코타 #C46A4A (공용 토큰 --bom-*)
+   화단 색은 옅은 꽃밭 빛 10가지 - 색만으로 나누지 않도록 화단 경계는 굵은 선으로도 긋는다 */
+
+.garden {
+  max-width: 440px; margin: 0 auto 18px;
+  --bed-0: #f6d6cc; --bed-1: #dcebc8; --bed-2: #f8e8b0; --bed-3: #d3e4f3; --bed-4: #ead7f1;
+  --bed-5: #f9d9e6; --bed-6: #cfeee6; --bed-7: #eadfc9; --bed-8: #fbe1c4; --bed-9: #dfe3d0;
+  --bed-line: #2F4A3C;
+  --flower: #C46A4A; --flower-core: #f3c34a;
+  --dot: rgba(47, 74, 60, 0.38);
+}
+:root.dark .garden {
+  --bed-0: #5a3b33; --bed-1: #3c4e33; --bed-2: #5a4f2a; --bed-3: #2f4558; --bed-4: #4a3a55;
+  --bed-5: #593745; --bed-6: #2c4f47; --bed-7: #4d4434; --bed-8: #5c4430; --bed-9: #40453a;
+  --bed-line: #F6ECD4;
+  --flower: #f0a183; --flower-core: #f6d36b;
+  --dot: rgba(246, 236, 212, 0.42);
+}
+
+/* 컨트롤 2줄 - 1줄: 모드·멈춤·다시, 2줄: 90초 막대(연습은 시계)·남은 꽃 */
+.gd-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.gd-row .spacer { flex: 1; }
+.gd-row button { padding: 7px 12px; font-size: 0.85rem; white-space: nowrap; }
+.gd-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.gd-bar #ninety { flex: 1; min-width: 0; }
+.garden .ninety { margin-bottom: 0; }
+.garden .ninety[hidden] { display: none; }
+.gd-bar .time { flex: 1; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: var(--bom-green, #2F4A3C); }
+.gd-bar .time[hidden] { display: none; }
+.gd-bar .left { font-size: 0.85rem; color: var(--ink-soft); white-space: nowrap; }
+
+/* 레벨 고르기는 연습에서만. 푼 레벨에는 작은 꽃 */
+.levels { display: grid; grid-template-columns: repeat(var(--levels, 10), 1fr); gap: 4px; margin-bottom: 12px; }
+.levels[hidden] { display: none; }
+.lv {
+  position: relative; font-size: 0.9rem; padding: 7px 0;
+  color: var(--ink-soft); background: var(--paper-soft);
+  border-color: var(--line); border-radius: 8px;
+}
+.lv:hover:not(:disabled) { color: var(--bom-terracotta, #C46A4A); }
+.lv.on { background: var(--bom-green, #2F4A3C); border-color: var(--bom-green, #2F4A3C); color: var(--bom-cream, #FAF3E3); font-weight: 700; }
+.lv.cleared::after {
+  content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--bom-terracotta, #C46A4A);
+}
+.lv:disabled { opacity: 0.5; cursor: default; }
+
+/* 판 */
+.boardwrap { position: relative; }
+.gd-board {
+  --n: 5;
+  display: grid; grid-template-columns: repeat(var(--n), 1fr);
+  background: var(--paper-up);
+  border: 3px solid var(--bed-line); border-radius: 10px; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.gd-board.paused { visibility: hidden; }
+.gd-cell {
+  position: relative; aspect-ratio: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; margin: 0; border-radius: 0; cursor: pointer;
+  background: var(--bed, var(--paper-up));
+  border: 0; border-right: 1px solid rgba(47, 74, 60, 0.18); border-bottom: 1px solid rgba(47, 74, 60, 0.18);
+  -webkit-tap-highlight-color: transparent;
+}
+:root.dark .gd-cell { border-right-color: rgba(246, 236, 212, 0.14); border-bottom-color: rgba(246, 236, 212, 0.14); }
+.gd-cell.last-col { border-right: 0; }
+.gd-cell.last-row { border-bottom: 0; }
+/* 화단 경계: 옆 칸이 다른 화단이면 굵은 선 */
+.gd-cell.wall-r { border-right: 2.5px solid var(--bed-line); }
+.gd-cell.wall-b { border-bottom: 2.5px solid var(--bed-line); }
+.gd-cell:focus-visible { outline: 3px solid var(--bom-terracotta, #C46A4A); outline-offset: -3px; z-index: 1; }
+.gd-cell.sel { box-shadow: inset 0 0 0 3px var(--bom-terracotta, #C46A4A); }
+
+.gd-cell svg { width: 78%; height: 78%; pointer-events: none; }
+.gd-cell .x { width: 38%; height: 38%; color: var(--bed-line); opacity: 0.55; }
+.gd-cell .dot { width: 16%; height: 16%; color: var(--dot); }
+.gd-cell .fl { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.12)); }
+.gd-cell .fl .petal { fill: var(--flower); }
+.gd-cell .fl .core { fill: var(--flower-core); }
+.gd-cell.bad { background: repeating-linear-gradient(135deg, var(--bed), var(--bed) 6px, rgba(179, 38, 30, 0.22) 6px, rgba(179, 38, 30, 0.22) 12px); }
+.gd-cell.bad .fl .petal { fill: #b3261e; }
+:root.dark .gd-cell.bad .fl .petal { fill: #f2b8b5; }
+.gd-board.won .gd-cell .fl { animation: gd-bloom 0.6s ease-out both; }
+.gd-board.won .gd-cell .fl .petal { fill: var(--flower); }
+@keyframes gd-bloom { 0% { transform: scale(0.6) rotate(-30deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .gd-board.won .gd-cell .fl { animation: none; } }
+
+/* 90초 모드: 판을 덮는 '눌러서 시작' / '90초 끝!' */
+.gd-cover {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 20px; text-align: center; border-radius: 10px; cursor: pointer;
+  background: color-mix(in srgb, var(--paper-up) 96%, transparent);
+}
+.gd-cover-title { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--bom-green, #2F4A3C); }
+:root.dark .gd-cover-title { color: var(--bom-cream, #FAF3E3); }
+.gd-cover-sub { margin: 0 0 10px; font-size: 0.95rem; color: var(--ink-soft); }
+.gd-cover button { padding: 11px 22px; font-size: 1rem; }
+.gd-cover button:disabled { opacity: 0.5; cursor: default; }
+
+.garden .tools button[aria-pressed='true'] { background: var(--brand-soft); }
+
+/* 폰: 판 크기는 game.css 의 .play/.fit 이 남는 높이에 맞춘다. 여기는 줄 사이만 촘촘하게 */
+@media (max-width: 600px) {
+  .play > .boardwrap.fit { min-height: 240px; }
+  .gd-row { margin-bottom: 4px; }
+  .gd-bar { margin-bottom: 6px; }
+  .levels { margin-bottom: 8px; }
+}

@@ -68,6 +68,8 @@ export const GAMES = {
   },
   // 복셀 슬래셔: 90초 리그부터 순위표가 생긴다 (연습은 순위 제외). 처치·절단·웨이브 보너스·남은 클론 점수
   voxel: { name: '봄날 복셀 슬래셔', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 10, max: () => 999990 },
+  // 꽃밭: 90초 리그부터 순위표가 생긴다 (연습은 순위 제외). 판을 다 풀면 꽃마다 100점 + 완성 500점, 풀던 판은 맞게 심은 꽃만
+  garden: { name: '봄날 꽃밭', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 100, max: () => 999900 },
   plane: { name: '봄날 종이비행기', better: 'high', unit: 'm', boards: ['all'], min: () => 1, max: () => 100000 },
   // 종이비행기 90초: 거리(m)에 아슬아슬·완주 보너스를 더한 점수라 판을 분리한다
   plane90: { name: '봄날 종이비행기', better: 'high', unit: '점', boards: ['90s'], label: (b) => label90(b, () => []), min: () => 1, max: () => 999990 },
