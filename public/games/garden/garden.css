@@ -7,13 +7,15 @@
   --bed-0: #f2a99a; --bed-1: #b9dc8f; --bed-2: #f5d76e; --bed-3: #9fcbef; --bed-4: #c9b3ec;
   --bed-5: #f3b3cf; --bed-6: #8fd6c4; --bed-7: #e0c79b; --bed-8: #f7bd7e; --bed-9: #c6ccd6;
   --bed-line: #2F4A3C;
+  --grid-line: rgba(47, 74, 60, 0.18);
   --flower: #fffaf0; --flower-edge: #8a3b25; --flower-core: #f0b429;
   --dot: rgba(47, 74, 60, 0.45);
 }
 :root.dark .garden {
-  --bed-0: #7a4038; --bed-1: #4a6535; --bed-2: #75652a; --bed-3: #2f5270; --bed-4: #55447a;
-  --bed-5: #77405a; --bed-6: #2c6a5b; --bed-7: #6a5838; --bed-8: #7a5228; --bed-9: #4a505a;
+  --bed-0: #9a4f43; --bed-1: #557a37; --bed-2: #8c7a26; --bed-3: #2f6a96; --bed-4: #6a54a0;
+  --bed-5: #9a4670; --bed-6: #2a8070; --bed-7: #7a6a4a; --bed-8: #a0622a; --bed-9: #5a6270;
   --bed-line: #F6ECD4;
+  --grid-line: rgba(246, 236, 212, 0.16);
   --flower: #fff6e6; --flower-edge: #2a1a12; --flower-core: #f6c445;
   --dot: rgba(246, 236, 212, 0.5);
 }
@@ -61,15 +63,14 @@
   display: flex; align-items: center; justify-content: center;
   padding: 0; margin: 0; border-radius: 0; cursor: pointer;
   background: var(--bed, var(--paper-up));
-  border: 0; border-right: 1px solid rgba(47, 74, 60, 0.18); border-bottom: 1px solid rgba(47, 74, 60, 0.18);
+  border: 0; border-right: 1px solid var(--grid-line); border-bottom: 1px solid var(--grid-line);
   -webkit-tap-highlight-color: transparent;
 }
-:root.dark .gd-cell { border-right-color: rgba(246, 236, 212, 0.14); border-bottom-color: rgba(246, 236, 212, 0.14); }
 .gd-cell.last-col { border-right: 0; }
 .gd-cell.last-row { border-bottom: 0; }
 /* 화단 경계: 옆 칸이 다른 화단이면 굵은 선 */
-.gd-cell.wall-r { border-right: 2.5px solid var(--bed-line); }
-.gd-cell.wall-b { border-bottom: 2.5px solid var(--bed-line); }
+.gd-cell.wall-r { border-right: 3px solid var(--bed-line); }
+.gd-cell.wall-b { border-bottom: 3px solid var(--bed-line); }
 .gd-cell:focus-visible { outline: 3px solid var(--bom-terracotta, #C46A4A); outline-offset: -3px; z-index: 1; }
 .gd-cell.sel { box-shadow: inset 0 0 0 3px var(--bom-terracotta, #C46A4A); }
 
