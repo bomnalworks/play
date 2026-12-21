@@ -119,6 +119,51 @@ const FLOWER_SVG =
 const X_SVG = '<svg class="x" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
 const DOT_SVG = '<svg class="dot" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="5" fill="currentColor"/></svg>'
 
+/* ---------- 화단 색 고르기 ---------- */
+
+// 화단 색 10가지 (밝은 화면 기준 - garden.css 의 --bed-0~9 와 같은 순서, 공유 카드에도 쓴다)
+const BEDS = ['#f2a99a', '#b9dc8f', '#f5d76e', '#9fcbef', '#c9b3ec', '#f3b3cf', '#8fd6c4', '#e0c79b', '#f7bd7e', '#c6ccd6']
+const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16))
+const colorGap = (a, b) => {
+  const [x, y] = [rgb(BEDS[a]), rgb(BEDS[b])]
+  return Math.hypot(x[0] - y[0], (x[1] - y[1]) * 1.2, x[2] - y[2])
+}
+// 맞닿은 화단끼리 색이 가장 멀어지게 고른다 (화단 번호 → 색 번호)
+function bedColors(n, regions) {
+  const touch = Array.from({ length: n }, () => new Set())
+  for (let i = 0; i < n * n; i++) {
+    const r = Math.floor(i / n)
+    const c = i % n
+    if (c < n - 1 && regions[i + 1] !== regions[i]) {
+      touch[regions[i]].add(regions[i + 1])
+      touch[regions[i + 1]].add(regions[i])
+    }
+    if (r < n - 1 && regions[i + n] !== regions[i]) {
+      touch[regions[i]].add(regions[i + n])
+      touch[regions[i + n]].add(regions[i])
+    }
+  }
+  const order = [...Array(n).keys()].sort((a, b) => touch[b].size - touch[a].size)
+  const pick = new Array(n).fill(-1)
+  const used = new Set()
+  for (const reg of order) {
+    let best = -1
+    let bestGap = -1
+    for (let k = 0; k < BEDS.length; k++) {
+      if (used.has(k)) continue
+      let gap = Infinity
+      for (const o of touch[reg]) if (pick[o] >= 0) gap = Math.min(gap, colorGap(k, pick[o]))
+      if (gap > bestGap) {
+        bestGap = gap
+        best = k
+      }
+    }
+    pick[reg] = best
+    used.add(best)
+  }
+  return pick
+}
+
 /* ---------- 판 칸 만들기 (판 크기가 바뀔 때마다) ---------- */
 
 let cells = []
@@ -126,6 +171,7 @@ let shown = [] // 칸마다 지금 그린 모양 ('' | 'x' | 'dot' | 'fl') - 같
 
 function buildCells(board) {
   const n = board.n
+  board.colors = bedColors(n, board.regions)
   boardBox.style.setProperty('--n', String(n))
   boardBox.replaceChildren()
   cells = []
@@ -145,7 +191,7 @@ function buildCells(board) {
     else if (board.regions[i + n] !== board.regions[i]) klass += ' wall-b'
     cell.className = klass
     cell.dataset.base = klass
-    cell.style.setProperty('--bed', `var(--bed-${board.regions[i] % 10})`)
+    cell.style.setProperty('--bed', `var(--bed-${board.colors[board.regions[i]]})`)
     boardBox.appendChild(cell)
     cells.push(cell)
     shown.push(null)
@@ -155,7 +201,7 @@ function buildCells(board) {
 /* ---------- 누르기·끌기 (휴대폰 손가락 그대로) ---------- */
 
 // 누른 칸에서 손을 떼면 한 번 누르기, 누른 채 다른 칸으로 끌면 지나간 칸을 칠하기(빈칸→X, 첫 칸이 X 였으면 X→빈칸)
-const drag = { id: null, start: -1, moved: false, paint: MARK, seen: null }
+const drag = { id: null, start: -1, last: -1, moved: false, paint: MARK, seen: null }
 
 const cellAt = (x, y) => {
   const el = document.elementFromPoint(x, y)?.closest?.('.gd-cell')
@@ -170,6 +216,9 @@ boardBox.addEventListener('pointerdown', (e) => {
   e.preventDefault()
   drag.id = e.pointerId
   drag.start = i
+  drag.last = i
+  drag.x0 = e.clientX
+  drag.y0 = e.clientY
   drag.moved = false
   drag.paint = view.board.cells[i] === MARK ? EMPTY : MARK
   drag.seen = new Set([i])
@@ -178,14 +227,18 @@ boardBox.addEventListener('pointerdown', (e) => {
 
 boardBox.addEventListener('pointermove', (e) => {
   if (e.pointerId !== drag.id || !playable()) return
+  // 누르다 살짝 흔들린 것은 끌기가 아니다 (작은 칸 경계를 넘어도 한 번 누르기로 둔다)
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) return
   const i = cellAt(e.clientX, e.clientY)
-  if (i < 0 || drag.seen.has(i)) return
-  const list = [i]
+  if (i < 0 || i === drag.last) return
+  // 손가락이 빨리 지나가면 칸을 건너뛴다 - 지난 칸에서 이 칸까지 곧게 이어 칠한다
+  const list = lineCells(drag.last, i).filter((k) => !drag.seen.has(k))
+  drag.last = i
   if (!drag.moved) {
     drag.moved = true
     list.unshift(drag.start) // 끌기를 시작한 칸도 칠한다
   }
-  drag.seen.add(i)
+  for (const k of list) drag.seen.add(k)
   const changed = drag.paint === MARK ? paintMarks(view.board, list) : wipeMarks(view.board, list)
   if (changed) {
     // 한 번 끈 줄은 되돌리기 한 번에 돌아가게 합친다
@@ -194,6 +247,16 @@ boardBox.addEventListener('pointermove', (e) => {
     afterChange(false)
   }
 })
+
+// 칸 a 다음부터 칸 b 까지 곧은 줄 위의 칸들
+function lineCells(a, b) {
+  const n = view.board.n
+  const [r0, c0, r1, c1] = [Math.floor(a / n), a % n, Math.floor(b / n), b % n]
+  const steps = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0))
+  const out = []
+  for (let s = 1; s <= steps; s++) out.push(Math.round(r0 + ((r1 - r0) * s) / steps) * n + Math.round(c0 + ((c1 - c0) * s) / steps))
+  return out
+}
 
 let dragHistoryAt = -1
 function mergeDragHistory() {
@@ -210,6 +273,7 @@ function endDrag(e) {
   const i = drag.start
   drag.id = null
   drag.start = -1
+  drag.last = -1
   drag.seen = null
   dragHistoryAt = -1
   if (tap && e.type === 'pointerup') press(i)
@@ -595,7 +659,6 @@ async function advance90() {
 
 /* ---------- 공유 카드에 넣을 판 (늘 밝은 크림 바탕) ---------- */
 
-const SHOT_BEDS = ['#f6d6cc', '#dcebc8', '#f8e8b0', '#d3e4f3', '#ead7f1', '#f9d9e6', '#cfeee6', '#eadfc9', '#fbe1c4', '#dfe3d0']
 function gardenShot(board) {
   const n = board.n
   const S = Math.floor(540 / n)
@@ -608,7 +671,7 @@ function gardenShot(board) {
   for (let i = 0; i < n * n; i++) {
     const x = pad + (i % n) * S
     const y = pad + Math.floor(i / n) * S
-    ctx.fillStyle = SHOT_BEDS[board.regions[i] % 10]
+    ctx.fillStyle = BEDS[(board.colors ?? bedColors(n, board.regions))[board.regions[i]]]
     ctx.fillRect(x, y, S, S)
   }
   ctx.strokeStyle = 'rgba(47,74,60,0.2)'
@@ -647,7 +710,9 @@ function gardenShot(board) {
     const cx = pad + (i % n) * S + S / 2
     const cy = pad + Math.floor(i / n) * S + S / 2
     const k = S / 100 * 0.78
-    ctx.fillStyle = '#C46A4A'
+    ctx.fillStyle = '#fffaf0'
+    ctx.strokeStyle = '#8a3b25'
+    ctx.lineWidth = Math.max(1.5, 4 * k)
     for (let a = 0; a < 5; a++) {
       ctx.save()
       ctx.translate(cx, cy)
@@ -655,12 +720,14 @@ function gardenShot(board) {
       ctx.beginPath()
       ctx.ellipse(0, -24 * k, 15 * k, 22 * k, 0, 0, Math.PI * 2)
       ctx.fill()
+      ctx.stroke()
       ctx.restore()
     }
-    ctx.fillStyle = '#f3c34a'
+    ctx.fillStyle = '#f0b429'
     ctx.beginPath()
     ctx.arc(cx, cy, 13 * k, 0, Math.PI * 2)
     ctx.fill()
+    ctx.stroke()
   }
   return cv
 }

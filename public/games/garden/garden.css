@@ -4,18 +4,18 @@
 
 .garden {
   max-width: 440px; margin: 0 auto 18px;
-  --bed-0: #f6d6cc; --bed-1: #dcebc8; --bed-2: #f8e8b0; --bed-3: #d3e4f3; --bed-4: #ead7f1;
-  --bed-5: #f9d9e6; --bed-6: #cfeee6; --bed-7: #eadfc9; --bed-8: #fbe1c4; --bed-9: #dfe3d0;
+  --bed-0: #f2a99a; --bed-1: #b9dc8f; --bed-2: #f5d76e; --bed-3: #9fcbef; --bed-4: #c9b3ec;
+  --bed-5: #f3b3cf; --bed-6: #8fd6c4; --bed-7: #e0c79b; --bed-8: #f7bd7e; --bed-9: #c6ccd6;
   --bed-line: #2F4A3C;
-  --flower: #C46A4A; --flower-core: #f3c34a;
-  --dot: rgba(47, 74, 60, 0.38);
+  --flower: #fffaf0; --flower-edge: #8a3b25; --flower-core: #f0b429;
+  --dot: rgba(47, 74, 60, 0.45);
 }
 :root.dark .garden {
-  --bed-0: #5a3b33; --bed-1: #3c4e33; --bed-2: #5a4f2a; --bed-3: #2f4558; --bed-4: #4a3a55;
-  --bed-5: #593745; --bed-6: #2c4f47; --bed-7: #4d4434; --bed-8: #5c4430; --bed-9: #40453a;
+  --bed-0: #7a4038; --bed-1: #4a6535; --bed-2: #75652a; --bed-3: #2f5270; --bed-4: #55447a;
+  --bed-5: #77405a; --bed-6: #2c6a5b; --bed-7: #6a5838; --bed-8: #7a5228; --bed-9: #4a505a;
   --bed-line: #F6ECD4;
-  --flower: #f0a183; --flower-core: #f6d36b;
-  --dot: rgba(246, 236, 212, 0.42);
+  --flower: #fff6e6; --flower-edge: #2a1a12; --flower-core: #f6c445;
+  --dot: rgba(246, 236, 212, 0.5);
 }
 
 /* 컨트롤 2줄 - 1줄: 모드·멈춤·다시, 2줄: 90초 막대(연습은 시계)·남은 꽃 */
@@ -77,13 +77,14 @@
 .gd-cell .x { width: 38%; height: 38%; color: var(--bed-line); opacity: 0.55; }
 .gd-cell .dot { width: 16%; height: 16%; color: var(--dot); }
 .gd-cell .fl { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.12)); }
-.gd-cell .fl .petal { fill: var(--flower); }
+.gd-cell .fl .petal { fill: var(--flower); stroke: var(--flower-edge); stroke-width: 4; }
+.gd-cell .fl .core { stroke: var(--flower-edge); stroke-width: 3; }
 .gd-cell .fl .core { fill: var(--flower-core); }
 .gd-cell.bad { background: repeating-linear-gradient(135deg, var(--bed), var(--bed) 6px, rgba(179, 38, 30, 0.22) 6px, rgba(179, 38, 30, 0.22) 12px); }
-.gd-cell.bad .fl .petal { fill: #b3261e; }
-:root.dark .gd-cell.bad .fl .petal { fill: #f2b8b5; }
+.gd-cell.bad .fl .petal { fill: #e0473a; stroke: #7a120c; }
 .gd-board.won .gd-cell .fl { animation: gd-bloom 0.6s ease-out both; }
-.gd-board.won .gd-cell .fl .petal { fill: var(--flower); }
+.gd-board.won .gd-cell .fl .petal { fill: var(--flower); stroke: var(--flower-edge); stroke-width: 4; }
+.gd-cell .fl .core { stroke: var(--flower-edge); stroke-width: 3; }
 @keyframes gd-bloom { 0% { transform: scale(0.6) rotate(-30deg); } 70% { transform: scale(1.15) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .gd-board.won .gd-cell .fl { animation: none; } }
 
@@ -108,4 +109,9 @@
   .gd-row { margin-bottom: 4px; }
   .gd-bar { margin-bottom: 6px; }
   .levels { margin-bottom: 8px; }
+}
+
+/* 판은 남는 자리의 위쪽에 붙인다 (가운데에 두면 막대와 판 사이가 비어 보인다) */
+@supports (width: 1cqh) {
+  @media (max-width: 600px) { .garden.play > .boardwrap.fit { place-items: start center; } }
 }
