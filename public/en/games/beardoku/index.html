@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- 만든 파일: scripts/build-i18n.mjs 가 /games/beardoku/ 한국어 페이지와 i18n/en/ 사전으로 만든다. 여기를 고치지 말 것 -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Beardoku - Color Logic Puzzle - Bomnal Arcade</title>
+<meta name="description" content="One bear per color region, row and column! A cozy pure-logic puzzle with 70 bear costumes and live leaderboards. Play right in your browser with no install." />
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1e1a16" media="(prefers-color-scheme: dark)" />
+<link rel="canonical" href="https://play.bomnalworks.com/en/games/beardoku/" />
+<link rel="alternate" hreflang="ko" href="https://play.bomnalworks.com/games/beardoku/" />
+<link rel="alternate" hreflang="en" href="https://play.bomnalworks.com/en/games/beardoku/" />
+<link rel="alternate" hreflang="x-default" href="https://play.bomnalworks.com/en/games/beardoku/" />
+<script data-lang>
+;(() => {
+  const KEY = 'bomnal-lang-v1'
+  const SAY = { ko: ['한국어로 보기', '닫기'], en: ['View this page in English', 'Close'] }
+  const here = document.documentElement.lang
+  const read = () => {
+    try {
+      return localStorage.getItem(KEY)
+    } catch {
+      return null
+    }
+  }
+  const keep = (lang) => {
+    try {
+      localStorage.setItem(KEY, lang)
+    } catch {}
+  }
+  const page = (lang) => {
+    const link = document.querySelector(`link[rel="alternate"][hreflang="${lang}"]`)
+    return link && new URL(link.href).pathname + location.search + location.hash
+  }
+  const saved = read()
+  if (saved && saved !== here && page(saved)) return location.replace(page(saved))
+  const remember = (e) => {
+    const a = e.target.closest?.('a[hreflang]')
+    if (a) keep(a.hreflang)
+  }
+  document.addEventListener('auxclick', (e) => e.button === 1 && remember(e))
+  document.addEventListener('click', (e) => {
+    remember(e)
+    const open = document.querySelector('details.langs[open]')
+    if (open && !open.contains(e.target)) open.open = false
+  })
+  if (saved) return
+  const first = (navigator.languages?.length ? navigator.languages : [navigator.language])
+    .map((l) => String(l).slice(0, 2).toLowerCase())
+    .find((l) => l === here || page(l))
+  if (!first || first === here || !SAY[first]) return
+  document.addEventListener('DOMContentLoaded', () => {
+    const bar = document.createElement('div')
+    bar.className = 'lang-bar'
+    bar.lang = first
+    const go = document.createElement('a')
+    go.href = page(first)
+    go.hreflang = first
+    go.textContent = `${SAY[first][0]} →`
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = '×'
+    close.setAttribute('aria-label', SAY[first][1])
+    close.addEventListener('click', () => {
+      keep(here)
+      bar.remove()
+    })
+    bar.append(go, close)
+    document.body.prepend(bar)
+  })
+})()
+</script>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Bomnal Arcade" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="Beardoku — Color Logic Puzzle" />
+<meta property="og:description" content="One bear per color region, row and column! Pure-logic wooden workshop puzzle & 70 bear costumes." />
+<meta property="og:url" content="https://play.bomnalworks.com/en/games/beardoku/" />
+<meta property="og:image" content="https://play.bomnalworks.com/games/beardoku/og-feature.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="https://bomnalworks.com/fonts/home-fonts.css" />
+<link rel="stylesheet" href="/assets/style.css" />
+<script src="/js/theme.js"></script>
+<link rel="stylesheet" href="/assets/game.css" />
+<link rel="stylesheet" href="/games/beardoku/beardoku.css?v=1" />
+<script>
+  // GA only on the real domain: skip localhost / LAN dev views
+  if (location.hostname === 'play.bomnalworks.com') {
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { dataLayer.push(arguments) }
+    gtag('js', new Date())
+    gtag('config', 'G-VFY32V5YRJ', { anonymize_ip: true })
+    const ga = document.createElement('script')
+    ga.async = true
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-VFY32V5YRJ'
+    document.head.appendChild(ga)
+  }
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-inner">
+    <p class="brand"><a class="brand-link" href="https://bomnalworks.com/" title="Go to Bomnal Works Home"><span class="brand-mark"><img class="only-light" src="/assets/bomnal-symbol.svg" alt="" width="30" height="30"><img class="only-dark" src="/assets/bomnal-symbol-ivory.svg" alt="" width="30" height="30"></span><span>Bomnal Works</span></a><a class="brand-sub" href="/en/">· Play</a></p>
+    <details class="langs">
+      <summary><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 8h13M8 1.5c2 2 2.6 4.2 2.6 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.4 5.7 5.4 8S6 12.5 8 14.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span>English</span></summary>
+      <ul>
+        <li><a href="/games/beardoku/" hreflang="ko" lang="ko">한국어</a></li>
+        <li><a href="/en/games/beardoku/" hreflang="en" lang="en" aria-current="true">English</a></li>
+      </ul>
+    </details>
+    <nav class="site-nav" aria-label="Bomnal Works Menu">
+      <a href="https://bomnalworks.com/work">Work</a>
+      <a href="https://bomnalworks.com/books">Books</a>
+      <a href="https://bomnalworks.com/app">Apps</a>
+      <a href="https://seo.bomnalworks.com/">SEO Tool</a>
+      <a href="/en/" class="on" aria-current="page">Play</a>
+      <a href="https://bomnalworks.com/blog/">Blog</a>
+      <button type="button" id="theme-toggle" class="theme-btn" data-dark="Light" data-light="Dark" aria-label="Toggle theme">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <nav class="play-tabs" aria-label="Play Menu">
+    <a href="/en/" class="on" aria-current="page">Games</a>
+  </nav>
+  <h1>Beardoku — Color Logic Puzzle</h1>
+  <p class="lead intro">Place one bear in every color region, row and column—without guessing! Play our cozy spring forest logic puzzle and collect 70 bear costumes right in your browser.</p>
+
+  <section class="card play beardoku-play" aria-label="Beardoku playable web game">
+    <div class="bd-bar">
+      <div class="bd-meta">
+        <span class="bd-pill">6×6 ~ 11×11</span>
+        <span>Live leaderboards · Instant web play</span>
+      </div>
+      <div class="bd-actions" id="bd-actions">
+        <a class="bd-btn bd-btn-primary" href="/games/beardoku/app/" target="_blank" rel="noopener">Play fullscreen ↗</a>
+      </div>
+    </div>
+
+    <div class="bd-stage">
+      <div class="bd-frame-wrap">
+        <iframe
+          class="bd-frame"
+          src="/games/beardoku/app/"
+          title="Beardoku Color Logic Puzzle"
+          allow="autoplay"
+        ></iframe>
+      </div>
+    </div>
+
+    <p class="bd-tip">Want a bigger view on mobile or desktop? Tap <strong>Play fullscreen</strong> above.</p>
+  </section>
+
+  <div id="bd-store-here"></div>
+
+  <section class="card" aria-labelledby="shots-title">
+    <h2 id="shots-title">Screenshots</h2>
+    <ul class="bd-gallery">
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/01-lobby.webp" alt="Beardoku main lobby" width="320" height="569" loading="lazy" />
+          <figcaption>Cozy wooden workshop lobby</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/02-play.webp" alt="7×7 color region puzzle gameplay" width="320" height="569" loading="lazy" />
+          <figcaption>One bear per color, row &amp; column!</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/03-costumes-holo.webp" alt="70 animal costumes and hologram legendaries" width="320" height="569" loading="lazy" />
+          <figcaption>70 costumes &amp; 0.1% hologram legendaries</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/04-frames.webp" alt="10 avatar frames" width="320" height="569" loading="lazy" />
+          <figcaption>10 custom avatar frames</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/05-moods.webp" alt="12 discoverable bear moods and reactions" width="320" height="569" loading="lazy" />
+          <figcaption>12 hidden bear reaction moods</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="/games/beardoku/shots/06-daily-rank.webp" alt="Fair daily time-attack leaderboard" width="320" height="569" loading="lazy" />
+          <figcaption>Fair daily time-attack leaderboard</figcaption>
+        </figure>
+      </li>
+    </ul>
+  </section>
+
+  <div id="ad-here"></div>
+
+  <section class="card howto" aria-labelledby="howto-title">
+    <h2 id="howto-title">How to play</h2>
+    <dl>
+      <dt>Rule 1 · One each</dt><dd>Place exactly one bear in every <strong>colored region</strong>, every <strong>row</strong>, and every <strong>column</strong>.</dd>
+      <dt>Rule 2 · No touching</dt><dd>No two bears may touch—<strong>not even diagonally</strong>. Mark ruled-out squares with a wooden ✕ stamp and deduce the single unique solution without guessing.</dd>
+      <dt>Controls</dt><dd>Tap or drag empty cells to place <strong>✕ stamps</strong>, and double-tap to place a <strong>bear</strong>. New players can learn in 1 minute with the interactive 4×4 tutorial.</dd>
+      <dt>6 progressive stages</dt><dd>Climb 6 stages from 6×6 Easy to 11×11 Master Workshop, with 720 built-in puzzles and endless generation.</dd>
+      <dt>Daily challenge</dt><dd>A fair daily time-attack matched to your stage size—<strong>one attempt per day, no items</strong>. Compete for fastest clear time and win rate.</dd>
+      <dt>70 costumes &amp; collection</dt><dd>Collect 60 animal &amp; insect hood costumes across 6 series, 10 Special Hologram Legendaries (0.1% clear drop), 10 avatar frames, and 12 discoverable bear moods.</dd>
+    </dl>
+  </section>
+
+  <section class="card notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">Good to know</h2>
+    <ul>
+      <li>Progress, stage clears, costume collection and profile are saved in this browser’s <strong>localStorage</strong>.</li>
+      <li>Live overall and daily leaderboards connect to the Beardoku ranking API; you can delete your server record anytime from the Rank tab.</li>
+      <li>Optional rewarded ads are disabled in the web version—all puzzles and collections are playable ad-free.</li>
+      <li>We use Google Analytics cookies to count visits. Your puzzle moves are never sent.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="bm-footer">
+  <div class="bm-footer-wrap">
+    <div class="bm-footer-in">
+      <div>
+        <a class="bm-footer-brand" href="https://bomnalworks.com/" rel="noopener">
+          <img src="/assets/bomnal-symbol.svg" alt="" width="52" height="52" loading="lazy" />
+          <span class="wordmark">BOMNALWORKS<small>Bomnal Arcade · made by Bomnal Works</small></span>
+        </a>
+        <div class="bm-sns">
+          <a href="https://www.threads.com/@bomnalworks" target="_blank" rel="noopener">Threads @bomnalworks</a>
+          <a href="https://www.instagram.com/bomnalworks/" target="_blank" rel="noopener">Instagram @bomnalworks</a>
+          <a href="https://www.facebook.com/profile.php?id=61596834332851" target="_blank" rel="noopener">Facebook Bomnal Works</a>
+        </div>
+      </div>
+      <p class="bm-footer-meta">
+        No install, no sign-up. Tap and play.<br />
+        Contact · <a href="mailto:contact@bomnalworks.com">contact@bomnalworks.com</a><br />
+        <a href="https://bomnalworks.com/" rel="noopener">Bomnal Works</a> · <a href="https://seo.bomnalworks.com/">Free SEO check (Korean)</a> · <a href="https://bomnalworks.com/privacy#english" rel="noopener">Privacy</a>
+      </p>
+    </div>
+    <div class="bm-footer-bottom"><span>Bomnal Works (봄날의곰)</span><span>Korean business registration no. 264-01-02496</span><span>© 2026 BOMNALWORKS</span></div>
+  </div>
+</footer>
+
+<script type="module" src="/games/beardoku/ui.js?v=1"></script>
+</body>
+</html>

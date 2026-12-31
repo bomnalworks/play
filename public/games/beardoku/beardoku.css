@@ -1,0 +1,223 @@
+/* 봄도쿠 (Beardoku) 임베드 플레이 스테이지 · Google Play 배너 · 스크린샷 미리보기 */
+.card.play.beardoku-play {
+  max-width: 720px;
+  padding: 16px;
+}
+
+.bd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.bd-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.bd-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.bd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+}
+
+.bd-btn:hover {
+  border-color: var(--brand-2);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.bd-btn-primary {
+  background: var(--brand-2);
+  border-color: var(--brand-2);
+  color: var(--on-brand-2);
+}
+
+.bd-btn-primary:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand-2);
+}
+
+.bd-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.bd-frame-wrap {
+  width: min(440px, 100%);
+  height: clamp(640px, 80vh, 820px);
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: #e6f2d9;
+  box-shadow: 0 12px 28px rgba(44, 32, 21, 0.14);
+}
+
+:root.dark .bd-frame-wrap {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.bd-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #e6f2d9;
+}
+
+.bd-tip {
+  margin: 12px 0 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Google Play 앱 안내 카드 */
+.bd-store {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.bd-store-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  flex: none;
+  display: block;
+}
+
+.bd-store-body {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.bd-store-body h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+}
+
+.bd-store-body p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.bd-store-cta {
+  flex: none;
+}
+
+/* 스크린샷 미리보기 */
+.bd-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd-gallery figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bd-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 320 / 569;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--paper-soft);
+}
+
+.bd-gallery figcaption {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .card.play.beardoku-play {
+    padding: 10px;
+    min-height: 0;
+  }
+
+  .bd-bar {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .bd-actions {
+    width: 100%;
+  }
+
+  .bd-btn {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+  }
+
+  .bd-frame-wrap {
+    width: 100%;
+    height: min(760px, 82svh);
+    border-radius: 16px;
+  }
+
+  .bd-gallery {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+
+  .bd-gallery li {
+    flex: 0 0 156px;
+    scroll-snap-align: start;
+  }
+}

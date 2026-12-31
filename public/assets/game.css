@@ -67,6 +67,8 @@ button { -webkit-tap-highlight-color: transparent; }
 /* 광고 자리는 카드 안이 아니라 본문에 바로 붙는다 (토정비결은 결과 카드 안이라 필요 없다).
    .card 는 위 여백이 없으니 아래 카드와 붙지 않게 여기서 띄운다. */
 #ad-here .ad { margin-bottom: 20px; }
+#ad-here .ad-adsense { max-width: 720px; margin-left: auto; margin-right: auto; }
+.ad-adsense ins.adsbygoogle { display: block; width: 100%; }
 
 /* 명예의 전당 - 1~5등 (js/scores.js 가 서버가 있을 때만 그린다) */
 .hall h2 small { font-size: 0.8rem; font-weight: 400; color: var(--ink-soft); margin-left: 4px; }

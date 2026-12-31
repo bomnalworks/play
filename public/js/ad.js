@@ -1,13 +1,16 @@
-// 쿠팡 광고 한 자리. ad/coupang.html 에 광고 태그가 들어 있을 때만 자리가 그려진다.
-// 토정비결 결과와 게임 페이지가 같이 쓴다. 라벨·대가성 문구까지 여기서 만든다 -
-// 페이지마다 마크업을 복사해 두면 문구 한 줄 고칠 때 세 군데를 고쳐야 한다.
+// 사이트 공통 광고 한 자리 (#ad-here).
+// 설정(public/js/ad-config.js)에서 provider 를 'coupang' | 'adsense' | 'off' 로 전환한다.
+// - coupang : ad/coupang.html 에 태그가 있을 때만 한국어 페이지에 노출 (라벨·대가성 문구 포함)
+// - adsense : 승인된 ca-pub / slot 이 입력되어 있으면 반응형 <ins class="adsbygoogle"> 를 직접 마운트
 import { track } from './browser.js'
 import { LANG } from './lang.js'
+import { AD_CONFIG } from './ad-config.js'
 
 const SRC = '/ad/coupang.html'   // /games/… 안에서도 같은 파일을 보도록 절대 경로
 const ANCHOR = 'ad-here'   // 게임 페이지가 광고 자리로 비워 두는 곳. 붙일 데를 호출부마다 적지 않는다
 const NOTICE = '이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
 const FALLBACK_H = '240'   // 광고 높이를 읽기 전에 쓰는 임시값. 지금 광고(상품 카드) 높이로 둬서 다 뜬 뒤 칸이 덜 출렁인다
+const PROD_HOST = 'play.bomnalworks.com'
 
 let adReady
 function hasBanner() {
@@ -70,10 +73,67 @@ function settle(frame, box) {
   track('ad_shown')   // 화면에 실제로 그려진 것만 센다 (틀은 보일 때 뜨는 lazy 다)
 }
 
-/** 광고 자리를 한 번 만든다. 배너가 없거나 이미 붙어 있으면 아무것도 하지 않는다. */
-export async function mountAd(target = document.getElementById(ANCHOR)) {
+let adsenseScriptPromise = null
+function loadAdSenseScript(client) {
+  if (adsenseScriptPromise) return adsenseScriptPromise
+  const existing = document.querySelector('script[data-adsense-client]')
+  if (existing) {
+    adsenseScriptPromise = Promise.resolve(true)
+    return adsenseScriptPromise
+  }
+  adsenseScriptPromise = new Promise((resolve) => {
+    const s = document.createElement('script')
+    s.async = true
+    s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`
+    s.crossOrigin = 'anonymous'
+    s.dataset.adsenseClient = client
+    s.addEventListener('load', () => resolve(true), { once: true })
+    s.addEventListener('error', () => { adsenseScriptPromise = null; resolve(false) }, { once: true })
+    document.head.appendChild(s)
+  })
+  return adsenseScriptPromise
+}
+
+async function mountAdSense(target, cfg) {
+  const client = String(cfg?.client || '').trim()
+  const slot = String(cfg?.slot || '').trim()
+  if (!client || !slot) return
+  if (LANG !== 'ko' && !cfg?.allowEn) return
+  // 로컬·미리보기 환경에서는 실광고 요청을 보내지 않는다 (무효 트래픽 방지)
+  if (location.hostname !== PROD_HOST) return
+
+  const box = document.createElement('div')
+  box.className = 'ad ad-adsense'
+  box.innerHTML = `<span class="ad-label">${LANG === 'ko' ? '광고' : 'Advertisement'}</span><div class="ad-slot"></div>`
+  target.appendChild(box)
+
+  const slotEl = box.querySelector('.ad-slot')
+  if (getComputedStyle(box).display === 'none' || getComputedStyle(slotEl).display === 'none') {
+    box.remove()
+    return
+  }
+
+  const ins = document.createElement('ins')
+  ins.className = 'adsbygoogle'
+  ins.style.display = 'block'
+  ins.dataset.adClient = client
+  ins.dataset.adSlot = slot
+  ins.dataset.adFormat = cfg?.format || 'auto'
+  ins.dataset.fullWidthResponsive = cfg?.fullWidthResponsive === false ? 'false' : 'true'
+  slotEl.appendChild(ins)
+
+  try {
+    const loaded = await loadAdSenseScript(client)
+    if (!loaded) { box.remove(); return }
+    ;(window.adsbygoogle = window.adsbygoogle || []).push({})
+    track('ad_shown')
+  } catch {
+    box.remove()
+  }
+}
+
+async function mountCoupang(target) {
   if (LANG !== 'ko') return // 쿠팡은 국내 쇼핑몰이라 외국어 페이지에는 광고를 붙이지 않는다 (대가성 문구도 한국어뿐)
-  if (!target || target.querySelector('.ad')) return
 
   // 배너가 있는지 알아보기 전에 빈 자리를 먼저 붙여 둔다. 그래야 알아보는 사이에 한 번 더
   // 불려도 바로 위 가드에 걸린다. 아직 숨겨 둬서 테두리가 번쩍하지는 않는다.
@@ -108,4 +168,16 @@ export async function mountAd(target = document.getElementById(ANCHOR)) {
   } catch {
     box.remove()   // 광고가 없어도 운세와 놀이는 그대로 된다
   }
+}
+
+/** 광고 자리를 한 번 만든다. 배너가 없거나 이미 붙어 있으면 아무것도 하지 않는다. */
+export async function mountAd(target = document.getElementById(ANCHOR)) {
+  if (!target || target.querySelector('.ad')) return
+  const provider = AD_CONFIG?.provider || 'coupang'
+  if (provider === 'off') return
+  if (provider === 'adsense') {
+    await mountAdSense(target, AD_CONFIG.adsense)
+    return
+  }
+  await mountCoupang(target)
 }

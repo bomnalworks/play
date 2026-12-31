@@ -18,7 +18,12 @@ export default [
   ],
   ['\n  <p class="to-tojeong"><a href="/tojeong/">2027 토정비결 보러 오셨나요? 여기서 바로 보세요 →</a></p>', ''],
   ['<em class="new">새 게임</em>', '<em class="new">New</em>'],
-  ['<strong>봄날 복셀 슬래셔 ', '<strong>Bomnal Voxel Slasher '],
+  ['<strong>봄도쿠 (Beardoku) ', '<strong>Beardoku '],
+  [
+    '<span>색·가로·세로마다 곰 한 마리! 찍기 없이 순수 논리로 푸는 힐링 색 영역 퍼즐 &amp; 70종 곰 코스튬 도감.</span>',
+    '<span>One bear per color region, row &amp; column! A cozy pure-logic puzzle with 70 bear costumes and live leaderboards.</span>',
+  ],
+  ['<strong>봄날 복셀 슬래셔</strong>', '<strong>Bomnal Voxel Slasher</strong>'],
   [
     '<span>몰려오는 복셀 로봇들을 에너지 검으로 베어 팔·다리·머리를 잘라 내는 3D 아레나 액션. 90초 동안 웨이브를 이어 가며 처치·절단 점수를 모으고, 웨이브마다 검·활·대시를 강화하세요.</span>',
     '<span>A 3D arena action game: slice the oncoming voxel robots with an energy sword and cut off their arms, legs and heads. Clear waves for 90 seconds to score knockouts and cuts, and upgrade your sword, bow and dash after every wave.</span>',
